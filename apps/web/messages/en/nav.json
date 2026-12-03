@@ -23,5 +23,6 @@
   "system": "System status",
   "theme": "Theme",
   "account": "My account",
+  "devices": "Devices",
   "logout": "Sign out"
 }

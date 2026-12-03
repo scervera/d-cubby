@@ -23,5 +23,6 @@
   "system": "Systemstatus",
   "theme": "Design",
   "account": "Mein Konto",
+  "devices": "Geräte",
   "logout": "Abmelden"
 }

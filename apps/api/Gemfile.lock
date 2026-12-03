@@ -1,4 +1,12 @@
 GIT
+  remote: https://github.com/scervera/dam-sync.git
+  revision: 12e7ed7d663c1c914db713ca94f94af452eeaf96
+  tag: v0.1.0
+  specs:
+    dam-sync (0.1.0)
+      dam (~> 0.4)
+
+GIT
   remote: https://github.com/scervera/dam.git
   revision: cb62975973c41664fbd9557830ae515bf465701a
   tag: v0.4.0
@@ -459,6 +467,7 @@ DEPENDENCIES
   brakeman
   bundler-audit
   dam!
+  dam-sync!
   debug
   dotenv-rails (~> 3.2)
   image_processing (~> 1.2)

@@ -116,6 +116,22 @@
       "error": "Problem"
     }
   },
+  "devices": {
+    "title": "Devices",
+    "description": "Macs signed in to your account with the D-cubby app. They stay signed in when you change your password.",
+    "loading": "Loading…",
+    "loadFailed": "Couldn't load your devices.",
+    "empty": "No devices",
+    "emptyHint": "To add a Mac, sign in to the D-cubby app on it.",
+    "lastUsed": "Last used {time}",
+    "added": "Added {date}",
+    "revoke": "Revoke",
+    "revokeTitle": "Revoke access?",
+    "revokeConfirm": "{name} will be signed out of D-cubby.",
+    "revoked": "Access revoked.",
+    "revokeFailed": "Couldn't revoke access.",
+    "cancel": "Cancel"
+  },
   "account": {
     "title": "My account",
     "profile": "Profile",

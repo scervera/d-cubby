@@ -116,6 +116,22 @@
       "error": "Pwoblèm"
     }
   },
+  "devices": {
+    "title": "Aparèy",
+    "description": "Mac ki konekte sou kont ou ak aplikasyon D-cubby a. Yo rete konekte lè ou chanje modpas ou.",
+    "loading": "Y ap chaje…",
+    "loadFailed": "Nou pa rive chaje aparèy ou yo.",
+    "empty": "Pa gen aparèy",
+    "emptyHint": "Pou ajoute yon Mac, konekte nan aplikasyon D-cubby a sou li.",
+    "lastUsed": "Dènye itilizasyon: {time}",
+    "added": "Ajoute: {date}",
+    "revoke": "Revoke",
+    "revokeTitle": "Revoke aksè a?",
+    "revokeConfirm": "{name} ap dekonekte de D-cubby.",
+    "revoked": "Aksè a revoke.",
+    "revokeFailed": "Nou pa rive revoke aksè a.",
+    "cancel": "Anile"
+  },
   "account": {
     "title": "Kont mwen",
     "profile": "Pwofil",

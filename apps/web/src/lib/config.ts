@@ -27,6 +27,12 @@ export const API_ENDPOINTS = {
     CHECK: (name: string) => `/system/checks/${name}`,
   },
 
+  // Desktop sync (the dam-sync gem; only when config.features.desktop_sync is on)
+  DEVICES: {
+    LIST: '/sync/devices',
+    REVOKE: (id: number | string) => `/sync/devices/${id}`,
+  },
+
   // DAM (the dam gem)
   ASSETS: {
     LIST: '/assets',

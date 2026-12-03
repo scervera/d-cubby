@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_222244) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -267,6 +267,35 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_000000) do
     t.index ["user_id", "sort_order"], name: "index_dam_smart_folders_on_user_id_and_sort_order"
     t.index ["user_id"], name: "index_dam_smart_folders_on_user_id"
     t.index ["visibility_level"], name: "index_dam_smart_folders_on_visibility_level"
+  end
+
+  create_table "dam_sync_changes", primary_key: ["item_type", "item_id"], force: :cascade do |t|
+    t.string "item_type", null: false
+    t.bigint "item_id", null: false
+    t.bigint "tenant_id", null: false
+    t.bigserial "position", null: false
+    t.datetime "changed_at", null: false
+    t.index ["tenant_id", "position"], name: "index_dam_sync_changes_on_tenant_id_and_position", unique: true
+  end
+
+  create_table "dam_sync_devices", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "name", null: false
+    t.string "token_digest", null: false
+    t.datetime "last_seen_at", null: false
+    t.datetime "revoked_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["token_digest"], name: "index_dam_sync_devices_on_token_digest", unique: true
+    t.index ["user_id"], name: "index_dam_sync_devices_on_user_id"
+  end
+
+  create_table "dam_sync_pins", force: :cascade do |t|
+    t.bigint "device_id", null: false
+    t.bigint "asset_id", null: false
+    t.datetime "created_at", null: false
+    t.index ["asset_id"], name: "index_dam_sync_pins_on_asset_id"
+    t.index ["device_id", "asset_id"], name: "index_dam_sync_pins_on_device_id_and_asset_id", unique: true
   end
 
   create_table "dam_tags", force: :cascade do |t|
@@ -551,6 +580,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_000000) do
   add_foreign_key "dam_smart_folders", "dam_groups", column: "group_id", on_delete: :nullify
   add_foreign_key "dam_smart_folders", "organizations", column: "tenant_id"
   add_foreign_key "dam_smart_folders", "users"
+  add_foreign_key "dam_sync_changes", "organizations", column: "tenant_id", on_delete: :cascade
+  add_foreign_key "dam_sync_devices", "users", on_delete: :cascade
+  add_foreign_key "dam_sync_pins", "dam_assets", column: "asset_id", on_delete: :cascade
+  add_foreign_key "dam_sync_pins", "dam_sync_devices", column: "device_id", on_delete: :cascade
   add_foreign_key "dam_tags", "organizations", column: "tenant_id"
   add_foreign_key "dam_watch_folder_notifications", "dam_watched_folders", column: "watched_folder_id"
   add_foreign_key "dam_watch_folder_notifications", "organizations", column: "tenant_id"

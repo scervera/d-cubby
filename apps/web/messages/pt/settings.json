@@ -116,6 +116,22 @@
       "error": "Problema"
     }
   },
+  "devices": {
+    "title": "Dispositivos",
+    "description": "Macs conectados à sua conta pelo app D-cubby. Eles continuam conectados quando você altera a senha.",
+    "loading": "Carregando…",
+    "loadFailed": "Não foi possível carregar seus dispositivos.",
+    "empty": "Nenhum dispositivo",
+    "emptyHint": "Para adicionar um Mac, entre no app D-cubby nele.",
+    "lastUsed": "Último uso: {time}",
+    "added": "Adicionado: {date}",
+    "revoke": "Revogar",
+    "revokeTitle": "Revogar o acesso?",
+    "revokeConfirm": "{name} será desconectado do D-cubby.",
+    "revoked": "Acesso revogado.",
+    "revokeFailed": "Não foi possível revogar o acesso.",
+    "cancel": "Cancelar"
+  },
   "account": {
     "title": "Minha conta",
     "profile": "Perfil",

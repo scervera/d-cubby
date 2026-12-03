@@ -5,12 +5,13 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { api } from '@/lib/api'
 import { API_ENDPOINTS } from '@/lib/config'
 
-/** GET /api/v1/config. Feature flags are present only when signed in. */
+/** GET /api/v1/config. The optional fields are present only when signed in. */
 export interface AppConfig {
   app_version: string
   setup_needed: boolean
   organization: { name: string; default_locale: string; logo_url: string | null } | null
   password_reset_by_email: boolean
+  features: { desktop_sync: boolean }
   max_file_size_gb?: number | null
   ai_tagging_enabled?: boolean
   ai_provider?: string | null

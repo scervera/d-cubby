@@ -116,6 +116,22 @@
       "error": "Problem"
     }
   },
+  "devices": {
+    "title": "Geräte",
+    "description": "Macs, die mit der D-cubby-App bei deinem Konto angemeldet sind. Sie bleiben angemeldet, wenn du dein Passwort änderst.",
+    "loading": "Wird geladen…",
+    "loadFailed": "Deine Geräte konnten nicht geladen werden.",
+    "empty": "Keine Geräte",
+    "emptyHint": "Um einen Mac hinzuzufügen, melde dich dort in der D-cubby-App an.",
+    "lastUsed": "Zuletzt verwendet: {time}",
+    "added": "Hinzugefügt: {date}",
+    "revoke": "Widerrufen",
+    "revokeTitle": "Zugriff widerrufen?",
+    "revokeConfirm": "{name} wird von D-cubby abgemeldet.",
+    "revoked": "Zugriff widerrufen.",
+    "revokeFailed": "Der Zugriff konnte nicht widerrufen werden.",
+    "cancel": "Abbrechen"
+  },
   "account": {
     "title": "Mein Konto",
     "profile": "Profil",
