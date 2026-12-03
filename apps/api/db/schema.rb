@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_24_203113) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -91,6 +91,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_24_203113) do
     t.index ["tenant_id", "created_at"], name: "index_dam_assets_on_tenant_id_and_created_at"
     t.index ["tenant_id", "deleted_at", "created_at"], name: "index_dam_assets_on_tenant_id_and_deleted_at_and_created_at"
     t.index ["tenant_id", "lineage_id"], name: "index_dam_assets_on_tenant_id_and_lineage_id"
+    t.index ["tenant_id", "updated_at", "id"], name: "index_dam_assets_on_tenant_id_and_updated_at_and_id"
     t.index ["tenant_id"], name: "index_dam_assets_on_tenant_id"
     t.index ["user_id"], name: "index_dam_assets_on_user_id"
     t.index ["visibility_level"], name: "index_dam_assets_on_visibility_level"
