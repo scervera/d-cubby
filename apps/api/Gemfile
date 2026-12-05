@@ -50,7 +50,7 @@ gem "dam", git: "https://github.com/scervera/dam.git", tag: "v0.4.0"
 # Private add-on for the Mac app. Off by default: installing it needs BUNDLE_WITH=sync and
 # loading it needs RAILS_GROUPS=sync, so set both.
 group :sync, optional: true do
-  gem "dam-sync", git: "https://github.com/scervera/dam-sync.git", tag: "v0.1.0"
+  gem "dam-sync", git: "https://github.com/scervera/dam-sync.git", tag: "v0.1.1"
 end
 
 # Auth: bcrypt passwords + HS256 JWTs (see app/services/auth_token.rb).

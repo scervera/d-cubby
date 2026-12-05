@@ -118,7 +118,7 @@
   },
   "devices": {
     "title": "Devices",
-    "description": "Macs signed in to your account with the D-cubby app. They stay signed in when you change your password.",
+    "description": "Macs signed in to your account with the D-cubby app.",
     "loading": "Loading…",
     "loadFailed": "Couldn't load your devices.",
     "empty": "No devices",

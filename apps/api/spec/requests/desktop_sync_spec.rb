@@ -38,6 +38,18 @@ RSpec.describe "Desktop sync", type: :request, if: Gem.loaded_specs.key?("dam-sy
     expect(response).to have_http_status(:unauthorized)
   end
 
+  it "signs out a user's devices when an admin resets their password" do
+    device = pair(viewer)
+    get "/api/v1/assets", headers: device_headers(device)
+    expect(response).to have_http_status(:ok)
+
+    post "/api/v1/users/#{viewer.id}/reset_password", headers: auth_headers(owner)
+    expect(response).to have_http_status(:ok)
+
+    get "/api/v1/assets", headers: device_headers(device)
+    expect(response).to have_http_status(:unauthorized)
+  end
+
   it "lists and revokes only the signed-in user's devices" do
     device = pair(viewer)
 

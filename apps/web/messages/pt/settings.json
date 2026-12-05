@@ -118,7 +118,7 @@
   },
   "devices": {
     "title": "Dispositivos",
-    "description": "Macs conectados à sua conta pelo app D-cubby. Eles continuam conectados quando você altera a senha.",
+    "description": "Macs conectados à sua conta pelo app D-cubby.",
     "loading": "Carregando…",
     "loadFailed": "Não foi possível carregar seus dispositivos.",
     "empty": "Nenhum dispositivo",

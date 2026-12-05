@@ -118,7 +118,7 @@
   },
   "devices": {
     "title": "Geräte",
-    "description": "Macs, die mit der D-cubby-App bei deinem Konto angemeldet sind. Sie bleiben angemeldet, wenn du dein Passwort änderst.",
+    "description": "Macs, die mit der D-cubby-App bei deinem Konto angemeldet sind.",
     "loading": "Wird geladen…",
     "loadFailed": "Deine Geräte konnten nicht geladen werden.",
     "empty": "Keine Geräte",

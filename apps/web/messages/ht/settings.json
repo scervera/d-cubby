@@ -118,7 +118,7 @@
   },
   "devices": {
     "title": "Aparèy",
-    "description": "Mac ki konekte sou kont ou ak aplikasyon D-cubby a. Yo rete konekte lè ou chanje modpas ou.",
+    "description": "Mac ki konekte sou kont ou ak aplikasyon D-cubby a.",
     "loading": "Y ap chaje…",
     "loadFailed": "Nou pa rive chaje aparèy ou yo.",
     "empty": "Pa gen aparèy",

@@ -118,7 +118,7 @@
   },
   "devices": {
     "title": "Dispositivos",
-    "description": "Equipos Mac con la sesión iniciada en tu cuenta mediante la app de D-cubby. La sesión sigue abierta aunque cambies tu contraseña.",
+    "description": "Equipos Mac con la sesión iniciada en tu cuenta mediante la app de D-cubby.",
     "loading": "Cargando…",
     "loadFailed": "No se pudieron cargar tus dispositivos.",
     "empty": "No hay dispositivos",

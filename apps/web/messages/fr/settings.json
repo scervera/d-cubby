@@ -118,7 +118,7 @@
   },
   "devices": {
     "title": "Appareils",
-    "description": "Les Mac connectés à votre compte avec l’app D-cubby. Ils restent connectés lorsque vous changez de mot de passe.",
+    "description": "Les Mac connectés à votre compte avec l’app D-cubby.",
     "loading": "Chargement…",
     "loadFailed": "Impossible de charger vos appareils.",
     "empty": "Aucun appareil",
