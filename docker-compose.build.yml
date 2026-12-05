@@ -1,21 +1,38 @@
 # Build the images from this checkout instead of pulling them (CI and local testing):
 #   docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 #   ./install.sh --build ...
+#
+# With desktop sync (the private dam-sync gem; the token needs read access to its repo):
+#   OPTIONAL_GEMS=sync DAM_SYNC_GITHUB_TOKEN=... docker compose -f ... build api worker
+# With OPTIONAL_GEMS set, the api and worker images are named d-cubby-api-sync, so they
+# can't be mistaken for the public image. They contain dam-sync's code: never push them
+# to a public registry. Keep OPTIONAL_GEMS set when you run `up`, or Compose looks for
+# the public name.
 services:
   api:
+    image: ghcr.io/scervera/d-cubby-api${OPTIONAL_GEMS:+-sync}:${APP_VERSION:-latest}
     build:
       context: .
       dockerfile: apps/api/Dockerfile
       args:
         APP_VERSION: ${APP_VERSION:-0.0.0-dev}
+        OPTIONAL_GEMS: ${OPTIONAL_GEMS:-}
+      secrets: [github_token]
   worker:
+    image: ghcr.io/scervera/d-cubby-api${OPTIONAL_GEMS:+-sync}:${APP_VERSION:-latest}
     build:
       context: .
       dockerfile: apps/api/Dockerfile
       args:
         APP_VERSION: ${APP_VERSION:-0.0.0-dev}
+        OPTIONAL_GEMS: ${OPTIONAL_GEMS:-}
+      secrets: [github_token]
   web:
     build:
       context: ./apps/web
       args:
         APP_VERSION: ${APP_VERSION:-0.0.0-dev}
+
+secrets:
+  github_token:
+    environment: DAM_SYNC_GITHUB_TOKEN

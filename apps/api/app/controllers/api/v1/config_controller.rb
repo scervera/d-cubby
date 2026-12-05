@@ -12,7 +12,9 @@ module Api
           app_version: DCubby::VERSION,
           setup_needed: !User.exists?,
           organization: org && OrganizationPresenter.public(org),
-          password_reset_by_email: Integrations.smtp_enabled?
+          password_reset_by_email: Integrations.smtp_enabled?,
+          # Read by the Mac app before it signs in.
+          features: { desktop_sync: Dam.feature_flags[:desktop_sync] == true }
         }
         if current_user
           ai = Integrations.ai_status

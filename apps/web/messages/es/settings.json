@@ -116,6 +116,22 @@
       "error": "Problema"
     }
   },
+  "devices": {
+    "title": "Dispositivos",
+    "description": "Equipos Mac con la sesión iniciada en tu cuenta mediante la app de D-cubby.",
+    "loading": "Cargando…",
+    "loadFailed": "No se pudieron cargar tus dispositivos.",
+    "empty": "No hay dispositivos",
+    "emptyHint": "Para añadir un Mac, inicia sesión en la app de D-cubby en ese equipo.",
+    "lastUsed": "Último uso: {time}",
+    "added": "Añadido: {date}",
+    "revoke": "Revocar",
+    "revokeTitle": "¿Revocar el acceso?",
+    "revokeConfirm": "Se cerrará la sesión de D-cubby en {name}.",
+    "revoked": "Acceso revocado.",
+    "revokeFailed": "No se pudo revocar el acceso.",
+    "cancel": "Cancelar"
+  },
   "account": {
     "title": "Mi cuenta",
     "profile": "Perfil",

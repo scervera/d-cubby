@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState, type MouseEvent } from 'react'
+import { useCallback, useEffect, useState, type DragEvent, type MouseEvent } from 'react'
 import { useTranslations } from 'next-intl'
 import { ArrowDownTrayIcon, EllipsisHorizontalIcon, EyeIcon, PhotoIcon, TrashIcon } from '@heroicons/react/24/outline'
 import { CheckIcon, PlayIcon } from '@heroicons/react/20/solid'
@@ -23,7 +23,7 @@ import type { Asset } from '@/lib/dam/types'
 import toast from '@/lib/toast'
 
 import AssetDetailModal from './AssetDetailModal'
-import { fileTypeLabel, formatDate, formatFileSize, getAssetTags, getFileIcon, isAudio, isVideo, tagName } from './assetUtils'
+import { downloadUrlDragData, fileTypeLabel, formatDate, formatFileSize, getAssetTags, getFileIcon, isAudio, isVideo, tagName } from './assetUtils'
 
 /** Fired by the Dashboard's "Bulk delete" button. */
 export const TOGGLE_BULK_DELETE_EVENT = 'toggleBulkDelete'
@@ -154,6 +154,18 @@ export default function AssetGrid({
     } catch (error) {
       toast.error(tAssets('download.failedWithError', { error: error instanceof Error ? error.message : tAssets('download.unknownError') }))
     }
+  }
+
+  /** Chromium browsers download the original when a thumbnail is dropped on the desktop or a folder. */
+  const canDragOut = !selectionMode && !bulkDeleteMode
+  const onThumbnailDragStart = (e: DragEvent, asset: Asset) => {
+    const data = downloadUrlDragData(asset, window.location.origin)
+    if (!data) {
+      e.preventDefault()
+      return
+    }
+    e.dataTransfer.effectAllowed = 'copy'
+    e.dataTransfer.setData('DownloadURL', data)
   }
 
   /** Card click: bulk mode toggles, picker mode selects, touch opens; desktop opens on double-click. */
@@ -374,6 +386,8 @@ export default function AssetGrid({
                 className={`asset-thumbnail h-12 w-12 shrink-0 rounded-thumb bg-sunken ${markClass(asset)} ${bulkDeleteMode ? 'cursor-default' : 'cursor-pointer'}`}
                 onClick={(e) => onThumbnailClick(e, asset)}
                 onDoubleClick={(e) => onThumbnailDoubleClick(e, asset)}
+                draggable={canDragOut && Boolean(asset.attributes.file_url)}
+                onDragStart={(e) => onThumbnailDragStart(e, asset)}
                 title={thumbnailTitle}
               >
                 <div className="asset-thumbnail-inner">{renderThumbnailContent(asset, 'small', 'h-5 w-5', '')}</div>
@@ -410,6 +424,8 @@ export default function AssetGrid({
                   className={`asset-thumbnail ${size.aspect} w-full rounded-thumb bg-sunken ${markClass(asset)} ${bulkDeleteMode ? 'cursor-default' : 'cursor-pointer'}`}
                   onClick={(e) => onThumbnailClick(e, asset)}
                   onDoubleClick={(e) => onThumbnailDoubleClick(e, asset)}
+                  draggable={canDragOut && Boolean(asset.attributes.file_url)}
+                  onDragStart={(e) => onThumbnailDragStart(e, asset)}
                   title={thumbnailTitle}
                 >
                   <div className="asset-thumbnail-inner">

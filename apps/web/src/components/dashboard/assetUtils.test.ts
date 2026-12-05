@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Asset } from '@/lib/dam/types'
-import { extractAssetFromApiPayload, formatFileSize, getAssetTags, withStreamToken, withUploaderId } from './assetUtils'
+import { downloadUrlDragData, extractAssetFromApiPayload, formatFileSize, getAssetTags, withStreamToken, withUploaderId } from './assetUtils'
 
 const base: Asset = { id: '1', type: 'asset', attributes: { name: 'a.png', file_type: 'image/png', file_size: 10, created_at: '2026-01-01' } }
 
@@ -52,5 +52,18 @@ describe('assetUtils', () => {
   it('only adds a token to stream URLs', () => {
     expect(withStreamToken('/rails/active_storage/blobs/proxy/x')).toBe('/rails/active_storage/blobs/proxy/x')
     expect(withStreamToken(undefined)).toBeUndefined()
+  })
+
+  it('builds DownloadURL drag data from the signed file URL only', () => {
+    const origin = 'https://dam.example'
+    const withFile = (file_url?: string, name = 'clip: final/v2.mov'): Asset => ({
+      ...base,
+      attributes: { ...base.attributes, name, file_type: 'video/quicktime', file_url },
+    })
+    expect(downloadUrlDragData(withFile('/rails/active_storage/blobs/proxy/abc/clip.mov'), origin)).toBe(
+      'video/quicktime:clip_ final_v2.mov:https://dam.example/rails/active_storage/blobs/proxy/abc/clip.mov?disposition=attachment',
+    )
+    expect(downloadUrlDragData(withFile(undefined), origin)).toBeNull()
+    expect(downloadUrlDragData(withFile('https://dam.example/api/v1/assets/1/stream'), origin)).toBeNull()
   })
 })

@@ -2,6 +2,10 @@
 # D-cubby API image. Also runs the Solid Queue worker (`bin/jobs`). Build context is the
 # REPOSITORY ROOT:
 #   docker build -f apps/api/Dockerfile --build-arg APP_VERSION=0.1.0 .
+#
+# Private image with desktop sync (the dam-sync gem). The token needs read access to its repo:
+#   DAM_SYNC_GITHUB_TOKEN=... docker build -f apps/api/Dockerfile -t d-cubby-api-sync \
+#     --build-arg OPTIONAL_GEMS=sync --secret id=github_token,env=DAM_SYNC_GITHUB_TOKEN .
 
 ARG RUBY_VERSION=3.4.13
 FROM ruby:${RUBY_VERSION}-slim AS base
@@ -26,6 +30,12 @@ ENV RAILS_ENV=production \
     RAILS_LOG_TO_STDOUT=1 \
     LD_PRELOAD=/usr/local/lib/libjemalloc.so
 
+# Optional Gemfile group to include ("sync"; empty for the public image). Bundler and Rails
+# both need it, when building and when running, so it is set here for both stages below.
+ARG OPTIONAL_GEMS=""
+ENV BUNDLE_WITH=${OPTIONAL_GEMS} \
+    RAILS_GROUPS=${OPTIONAL_GEMS}
+
 # ---------------------------------------------------------------------------
 FROM base AS build
 
@@ -35,7 +45,13 @@ RUN apt-get update -qq && \
 
 # Gems first for layer caching.
 COPY apps/api/Gemfile apps/api/Gemfile.lock ./
-RUN bundle install && \
+# The token is only mounted for this step. Bundler saves it in its git cache, which is deleted
+# before the layer is stored.
+RUN --mount=type=secret,id=github_token \
+    if [ -s /run/secrets/github_token ]; then \
+      export BUNDLE_GITHUB__COM="x-access-token:$(cat /run/secrets/github_token)"; \
+    fi && \
+    bundle install && \
     rm -rf ~/.bundle/ "${BUNDLE_PATH}"/ruby/*/cache "${BUNDLE_PATH}"/ruby/*/bundler/gems/*/.git && \
     bundle exec bootsnap precompile --gemfile
 

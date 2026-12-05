@@ -38,6 +38,12 @@ RSpec.describe "Organization, config and system status", type: :request do
     expect(json).not_to have_key("ai_provider")
   end
 
+  it "tells signed-out clients whether desktop sync is available" do
+    get "/api/v1/config"
+
+    expect(json["features"]).to eq("desktop_sync" => Gem.loaded_specs.key?("dam-sync"))
+  end
+
   it "adds feature flags for signed-in users" do
     with_env(SECRETS.merge("DAM_MAX_FILE_SIZE_GB" => "5")) { get "/api/v1/config", headers: auth_headers(viewer) }
 

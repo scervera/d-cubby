@@ -53,7 +53,12 @@ export interface AssetAttributes {
   /** MIME type. */
   file_type: string
   file_size: number
+  /** Base64 MD5 of the original file (dam 0.4.0+). */
+  checksum?: string | null
+  /** Size of the original file in bytes (dam 0.4.0+). */
+  byte_size?: number | null
   created_at: string
+  updated_at?: string
   user_id?: number | null
   thumbnail_url?: string
   file_url?: string

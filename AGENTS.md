@@ -43,6 +43,7 @@ Open http://localhost:4080 only. Next.js proxies `/api` and `/rails/active_stora
 | Migrate / seed | `bin/rails db:migrate` / `bin/rails db:seed` |
 | Test | `bundle exec rspec` |
 | Lint | `bundle exec rubocop` |
+| With desktop sync (private `dam-sync` gem, off by default) | prefix commands with `BUNDLE_WITH=sync RAILS_GROUPS=sync` (also `bin/dev`); private image `d-cubby-api-sync` (never push it publicly): see README "Private build with desktop sync" |
 
 ### Web (`cd apps/web`)
 
@@ -57,7 +58,7 @@ Open http://localhost:4080 only. Next.js proxies `/api` and `/rails/active_stora
 
 | Area | Endpoints |
 |------|-----------|
-| Config (public; flags when signed in) | `GET /api/v1/config` |
+| Config (public; more when signed in) | `GET /api/v1/config` |
 | First-run setup (needs `SETUP_TOKEN`, works once) | `GET/POST /api/v1/setup` |
 | Auth (HS256 JWT, `app/services/auth_token.rb`) | `POST /auth/login`, `DELETE /auth/logout`, `POST /auth/password/{forgot,reset}`, `POST /auth/invitation/accept` |
 | Users | `GET/PATCH /users/me`; `GET/POST /users`, `PATCH /users/:id`, `POST /users/:id/reset_password` |

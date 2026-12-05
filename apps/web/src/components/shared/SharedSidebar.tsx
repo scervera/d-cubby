@@ -8,6 +8,7 @@ import {
   ArrowUturnLeftIcon,
   BuildingOfficeIcon,
   ChartPieIcon,
+  ComputerDesktopIcon,
   CpuChipIcon,
   DocumentIcon,
   EyeIcon,
@@ -23,6 +24,7 @@ import {
   VideoCameraIcon,
 } from '@heroicons/react/24/outline'
 
+import { useAppConfig } from '@/hooks/useAppConfig'
 import { useAuth } from '@/hooks/useAuth'
 import { isAdmin } from '@/lib/auth/permissions'
 import { smartFoldersApi, type SmartFolder } from '@/lib/smartFoldersApi'
@@ -75,6 +77,7 @@ export default function SharedSidebar({
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const { user, logout } = useAuth()
+  const { config } = useAppConfig()
   const [pinnedFolders, setPinnedFolders] = useState<SmartFolder[]>([])
 
   const loadPinned = useCallback(async () => {
@@ -207,6 +210,12 @@ export default function SharedSidebar({
               <UserCircleIcon className={iconClass(pathname === '/account')} />
               <span>{t('account')}</span>
             </button>
+            {config?.features.desktop_sync && (
+              <button type="button" onClick={() => router.push('/settings/devices')} className={itemClass(pathname === '/settings/devices')}>
+                <ComputerDesktopIcon className={iconClass(pathname === '/settings/devices')} />
+                <span>{t('devices')}</span>
+              </button>
+            )}
             <button type="button" onClick={handleLogout} className={itemClass(false)}>
               <ArrowRightOnRectangleIcon className={iconClass(false)} />
               <span>{t('logout')}</span>

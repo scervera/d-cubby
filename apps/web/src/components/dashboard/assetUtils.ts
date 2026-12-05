@@ -81,6 +81,23 @@ export function withStreamToken(url: string | null | undefined): string | undefi
   return token ? `${url}${url.includes('?') ? '&' : '?'}token=${encodeURIComponent(token)}` : url
 }
 
+/**
+ * Value for the `DownloadURL` drag type (`mime:filename:url`). Chromium browsers turn a drop
+ * on the desktop or a Finder/Explorer window into a download of the original file; other
+ * browsers ignore it. Only the signed Active Storage URL is used, so no token ends up in the
+ * drag data. Returns null when the asset has no such URL.
+ */
+export function downloadUrlDragData(asset: Asset, origin: string): string | null {
+  const { file_url: fileUrl, file_type: fileType, name } = asset.attributes
+  if (!fileUrl) return null
+  const url = new URL(fileUrl, origin)
+  if (!url.pathname.startsWith('/rails/active_storage/')) return null
+  url.searchParams.set('disposition', 'attachment')
+  // ':' separates the fields, and '/' is not allowed in a file name.
+  const fileName = (name || 'download').replace(/[:/\\]/g, '_')
+  return `${fileType || 'application/octet-stream'}:${fileName}:${url.toString()}`
+}
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   Boolean(value) && typeof value === 'object' && !Array.isArray(value)
 

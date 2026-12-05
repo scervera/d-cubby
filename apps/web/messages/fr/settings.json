@@ -116,6 +116,22 @@
       "error": "Problème"
     }
   },
+  "devices": {
+    "title": "Appareils",
+    "description": "Les Mac connectés à votre compte avec l’app D-cubby.",
+    "loading": "Chargement…",
+    "loadFailed": "Impossible de charger vos appareils.",
+    "empty": "Aucun appareil",
+    "emptyHint": "Pour ajouter un Mac, connectez-vous à l’app D-cubby sur celui-ci.",
+    "lastUsed": "Dernière utilisation : {time}",
+    "added": "Ajouté : {date}",
+    "revoke": "Révoquer",
+    "revokeTitle": "Révoquer l’accès ?",
+    "revokeConfirm": "{name} sera déconnecté de D-cubby.",
+    "revoked": "Accès révoqué.",
+    "revokeFailed": "Impossible de révoquer l’accès.",
+    "cancel": "Annuler"
+  },
   "account": {
     "title": "Mon compte",
     "profile": "Profil",

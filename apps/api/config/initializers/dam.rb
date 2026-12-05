@@ -15,6 +15,7 @@ Dam.configure do |config|
   config.current_user = -> { Current.user }
   config.set_current_user = ->(user) { Current.user = user }
 
+  # Every token is looked up here: Authorization headers (Api::V1::BaseController) and
   # GET /assets/:id/stream?token=... (<video> elements can't send headers).
   config.authenticate_token = ->(token) { AuthToken.authenticate(token) }
   config.tenant_for_request = ->(user, _request) { user.organization }

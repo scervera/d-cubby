@@ -17,7 +17,7 @@ module Api
       private
 
       def authenticate_user!
-        user = AuthToken.authenticate(bearer_token)
+        user = Dam.config.authenticate_token.call(bearer_token)
         return render_error("Unauthorized", :unauthorized) unless user
 
         Current.user = user
@@ -26,7 +26,7 @@ module Api
 
       # For endpoints that work signed in or out.
       def authenticate_user_if_present
-        user = AuthToken.authenticate(bearer_token)
+        user = Dam.config.authenticate_token.call(bearer_token)
         return unless user
 
         Current.user = user
