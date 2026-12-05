@@ -12,6 +12,7 @@ D-cubby is built on the [`dam`](https://github.com/scervera/dam) Rails engine an
 - [Backups](#backups)
 - [Starting over](#starting-over)
 - [Automating the install](#automating-the-install)
+- [Private build with desktop sync](#private-build-with-desktop-sync)
 - [Troubleshooting](#troubleshooting)
 - [Development](#development)
 - [License](#license)
@@ -157,6 +158,26 @@ APP_DOMAIN=dam.example.org STORAGE_PROVIDER=local \
 DAM_AI_PROVIDER=anthropic DAM_AI_API_KEY=sk-ant-… \
 ./install.sh --non-interactive
 ```
+
+## Private build with desktop sync
+
+Desktop sync for the D-cubby Mac app comes from `dam-sync`, a private gem. The public
+images don't include it. To build an API image that does, you need a GitHub token with
+read access to the `dam-sync` repository:
+
+```bash
+export OPTIONAL_GEMS=sync DAM_SYNC_GITHUB_TOKEN=<token>
+./install.sh --build                # or: docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+```
+
+- The API and worker image is named `ghcr.io/scervera/d-cubby-api-sync`, not
+  `d-cubby-api`, so it can't be mistaken for the public image.
+- **Never push it to a public registry.** It contains dam-sync's source code. The token
+  is used only during the build and isn't stored in the image.
+- Keep `OPTIONAL_GEMS=sync` set and use `--build` every time you run the installer or
+  Compose. Without them, Compose uses the public image, which has no desktop sync.
+- To check which one you're running: `docker image inspect <image>` shows
+  `BUNDLE_WITH=sync` only in the private image.
 
 ## Troubleshooting
 

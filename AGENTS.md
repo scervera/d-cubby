@@ -43,7 +43,7 @@ Open http://localhost:4080 only. Next.js proxies `/api` and `/rails/active_stora
 | Migrate / seed | `bin/rails db:migrate` / `bin/rails db:seed` |
 | Test | `bundle exec rspec` |
 | Lint | `bundle exec rubocop` |
-| With desktop sync (private `dam-sync` gem, off by default) | prefix commands with `BUNDLE_WITH=sync RAILS_GROUPS=sync` (also `bin/dev`); private image: see `docker-compose.build.yml` |
+| With desktop sync (private `dam-sync` gem, off by default) | prefix commands with `BUNDLE_WITH=sync RAILS_GROUPS=sync` (also `bin/dev`); private image `d-cubby-api-sync` (never push it publicly): see README "Private build with desktop sync" |
 
 ### Web (`cd apps/web`)
 
