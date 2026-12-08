@@ -14,6 +14,24 @@ RSpec.describe "Desktop sync", type: :request, if: Gem.loaded_specs.key?("dam-sy
 
   def device_headers(device) = { "Authorization" => "Bearer #{device["token"]}" }
 
+  # A license signed by a throwaway key that stands in for ours. The real public keys ship
+  # in dam-sync; the private key never comes near this repo.
+  let(:signing_key) { OpenSSL::PKey.generate_key("ED25519") }
+
+  def license_key(max_devices: nil)
+    DamSync::License.issue(customer: "Test Studio", expires_on: Date.current + 1.year,
+                           max_devices: max_devices, private_key: signing_key)
+  end
+
+  around do |example|
+    DamSync::License.public_keys = [ signing_key ]
+    DamSync.license_key = license_key
+    example.run
+  ensure
+    DamSync.license_key = nil
+    DamSync::License.public_keys = nil # back to the keys that ship in the gem
+  end
+
   it "accepts a paired device's token until the device is revoked" do
     post "/api/v1/assets", params: { asset: { name: "sample.png", file: fixture_file_upload("sample.png", "image/png") } },
                            headers: auth_headers(owner)
@@ -60,6 +78,41 @@ RSpec.describe "Desktop sync", type: :request, if: Gem.loaded_specs.key?("dam-sy
     expect(json["devices"]).to be_empty
     delete "/api/v1/sync/devices/#{device["id"]}", headers: auth_headers(owner)
     expect(response).to have_http_status(:not_found)
+  end
+
+  context "without a license" do
+    before { DamSync.license_key = nil }
+
+    it "refuses sync with a reason the Mac app shows, but keeps devices manageable" do
+      post "/api/v1/sync/devices", params: { name: "Studio Mac" }, headers: auth_headers(viewer), as: :json
+      expect(response).to have_http_status(:forbidden)
+      expect(json["error"]).to eq("Desktop sync is not licensed on this server: no license key is set.")
+
+      get "/api/v1/sync/devices", headers: auth_headers(viewer)
+      expect(response).to have_http_status(:ok)
+    end
+
+    it "still reports desktop sync in /config, so the Mac app tries to pair and shows that reason" do
+      get "/api/v1/config"
+      expect(json["features"]).to eq("desktop_sync" => true)
+    end
+  end
+
+  it "refuses to pair past the license's device limit" do
+    DamSync.license_key = license_key(max_devices: 1)
+    pair(viewer)
+
+    post "/api/v1/sync/devices", params: { name: "Second Mac" }, headers: auth_headers(owner), as: :json
+    expect(response).to have_http_status(:forbidden)
+    expect(json["error"]).to start_with("This server's license allows 1 devices")
+  end
+
+  it "never sends the license key to clients" do
+    key = DamSync.license_key
+    get "/api/v1/config"
+    expect(response.body).not_to include(key)
+    get "/api/v1/system/status", headers: auth_headers(owner)
+    expect(response.body).not_to include(key)
   end
 
   it "schedules the daily catch-up" do
