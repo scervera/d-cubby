@@ -544,6 +544,13 @@ license_summary() {
 }
 
 configure_license() {
+    # Only the private build (OPTIONAL_GEMS=sync) has desktop sync. A key already in .env is
+    # kept either way.
+    if [ "${OPTIONAL_GEMS:-}" != sync ]; then
+        echo ""
+        info "To enable ability to use the D-cubby Mac client, purchase a license at https://www.d-cubby.com"
+        return 0
+    fi
     if [ "$INTERACTIVE" != true ]; then
         DAM_SYNC_LICENSE="$(printf '%s' "${DAM_SYNC_LICENSE:-}" | tr -d '[:space:]')"
         if [ -n "$DAM_SYNC_LICENSE" ] && ! license_format_ok "$DAM_SYNC_LICENSE"; then
@@ -551,8 +558,8 @@ configure_license() {
         fi
         return
     fi
-    step "Desktop sync license (optional)"
-    echo "Lets the D-cubby Mac app sync with this server. It needs the private build with desktop sync."
+    step "Desktop sync license"
+    echo "Lets the D-cubby Mac app sync with this server."
     local answer summary
     if [ -n "${DAM_SYNC_LICENSE:-}" ]; then
         summary="$(license_summary "$DAM_SYNC_LICENSE")"
