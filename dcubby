@@ -1,0 +1,369 @@
+#!/usr/bin/env bash
+# dcubby: install, upgrade and run a self-hosted D-cubby server.
+#
+#   dcubby install [options]       install D-cubby (asks a few questions)
+#   dcubby upgrade [--version V]   upgrade to the newest release (or V): updates this
+#                                  command first, then the server; settings are kept
+#   dcubby reconfigure             change settings
+#   dcubby check [--test-email A]  live-test storage, email, AI and face detection
+#   dcubby license add KEY         turn on desktop sync for the D-cubby Mac app
+#   dcubby license remove          go back to the public image
+#   dcubby license status          show the license (never the key)
+#   dcubby status                  versions and containers
+#   dcubby logs [SERVICE]          follow the logs
+#   dcubby start | stop | restart
+#   dcubby compose ARGS...         docker compose, with this install's files
+#   dcubby version | help
+#
+# Every command takes --home DIR: the folder that holds the install's settings (.env) and
+# Compose files. install and upgrade remember it, so it's needed only once. Without it: the
+# remembered folder, else the current folder if it holds an install (an install made from
+# a release folder before dcubby existed), else /opt/d-cubby when run as root and
+# ~/d-cubby otherwise. A git checkout is never taken for an install unless named with --home.
+#
+# Install dcubby with Homebrew (brew install scervera/tap/dcubby) or with
+#   curl -fsSL https://github.com/scervera/d-cubby/releases/latest/download/get-dcubby.sh | bash
+#
+# Requires: bash 3.2 or later, curl, Docker with Compose v2.
+
+set -Eeo pipefail
+
+REPO_URL="${D_CUBBY_RELEASES_URL:-https://github.com/scervera/d-cubby/releases}"
+CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/d-cubby"
+# The files a release bundle puts in the install folder. .env and the generated
+# docker-compose.override.yml are the install's own and never touched.
+PAYLOAD_FILES="install.sh docker-compose.yml docker/Caddyfile .env.example VERSION README.md LICENSE.md"
+
+if [ -t 1 ]; then
+    RED='\033[0;31m'; GREEN='\033[0;32m'; YELLOW='\033[1;33m'; BLUE='\033[0;34m'; BOLD='\033[1m'; NC='\033[0m'
+else
+    RED=''; GREEN=''; YELLOW=''; BLUE=''; BOLD=''; NC=''
+fi
+die()  { echo -e "${RED}✗ $*${NC}" >&2; exit 1; }
+warn() { echo -e "${YELLOW}! $*${NC}" >&2; }
+info() { echo -e "${BLUE}$*${NC}"; }
+ok()   { echo -e "${GREEN}✓ $*${NC}"; }
+
+# ---------------------------------------------------------------------------------------
+# Where this command and its files are, and how it was installed
+# ---------------------------------------------------------------------------------------
+resolve() {  # follows symlinks (macOS readlink has no -f)
+    local path="$1" dir
+    while [ -L "$path" ]; do
+        dir="$(cd "$(dirname "$path")" && pwd)"
+        path="$(readlink "$path")"
+        case "$path" in /*) ;; *) path="$dir/$path" ;; esac
+    done
+    echo "$(cd "$(dirname "$path")" && pwd)/$(basename "$path")"
+}
+SELF="$(resolve "${BASH_SOURCE[0]}")"
+PAYLOAD="$(dirname "$SELF")"
+SELF_VERSION="$( [ -f "$PAYLOAD/VERSION" ] && tr -d '[:space:]' < "$PAYLOAD/VERSION" || echo dev)"
+
+# brew: Homebrew. get: get-dcubby.sh (<lib>/d-cubby/<version>/, with a marker file next
+# to the versions). other: a release bundle or a checkout, run in place.
+how_installed() {
+    case "$PAYLOAD" in */Cellar/dcubby/*) echo brew; return ;; esac
+    [ -f "$PAYLOAD/../.installed-by-get-dcubby" ] && { echo get; return; }
+    echo other
+}
+
+# version_gt A B: true when version A is newer than B (numeric x.y.z; a pre-release such as
+# 1.0.0-rc.1 sorts before 1.0.0).
+version_gt() {
+    [ "$1" = "$2" ] && return 1
+    local a="${1%%-*}" b="${2%%-*}" i x y
+    local IFS=.
+    # shellcheck disable=SC2206
+    local pa=($a) pb=($b)
+    for i in 0 1 2; do
+        x="${pa[$i]:-0}"; y="${pb[$i]:-0}"
+        [ "$x" -gt "$y" ] 2>/dev/null && return 0
+        [ "$x" -lt "$y" ] 2>/dev/null && return 1
+    done
+    # Same x.y.z: a release beats a pre-release.
+    [ "$1" = "$a" ] && [ "$2" != "$b" ] && return 0
+    [ "$1" != "$a" ] && [ "$2" != "$b" ] && [ "$1" \> "$2" ] && return 0
+    return 1
+}
+
+latest_version() {
+    local url
+    url="$(curl -fsSLI -o /dev/null -w '%{url_effective}' "$REPO_URL/latest" 2>/dev/null)" \
+        || die "Couldn't check for a new release (no internet connection?)."
+    url="${url##*/tag/v}"
+    case "$url" in [0-9]*) echo "$url" ;; *) die "Couldn't find the newest release at $REPO_URL." ;; esac
+}
+
+# ---------------------------------------------------------------------------------------
+# The install folder
+# ---------------------------------------------------------------------------------------
+is_checkout() { [ -e "$1/.git" ]; }
+has_install() { [ -f "$1/.env" ] && [ -f "$1/docker-compose.yml" ] && grep -q '^name: d-cubby' "$1/docker-compose.yml"; }
+# An install found without --home: never a git checkout (a developer's .env isn't a server).
+is_install() { has_install "$1" && ! is_checkout "$1"; }
+
+find_home() {
+    if [ -n "$HOME_OPT" ]; then echo "$HOME_OPT"; return; fi
+    if [ -n "${D_CUBBY_HOME:-}" ]; then echo "$D_CUBBY_HOME"; return; fi
+    local remembered
+    remembered="$(cat "$CONFIG_DIR/home" 2>/dev/null || true)"
+    if [ -n "$remembered" ] && has_install "$remembered"; then echo "$remembered"; return; fi
+    if is_install "$PWD"; then pwd; return; fi
+    if [ "$(id -u)" = 0 ]; then echo /opt/d-cubby; else echo "$HOME/d-cubby"; fi
+}
+
+remember_home() {
+    mkdir -p "$CONFIG_DIR"
+    [ "$(cat "$CONFIG_DIR/home" 2>/dev/null)" = "$D_HOME" ] || printf '%s\n' "$D_HOME" > "$CONFIG_DIR/home"
+}
+
+home_version() { [ -f "$D_HOME/VERSION" ] && tr -d '[:space:]' < "$D_HOME/VERSION" || echo unknown; }
+
+# Puts this release's files in the install folder. A git checkout is never overwritten:
+# it runs its own files.
+sync_payload() {
+    [ "$PAYLOAD" = "$D_HOME" ] && return 0
+    if is_checkout "$D_HOME"; then
+        warn "$D_HOME is a git checkout, so its own installer files are used."
+        return 0
+    fi
+    [ -f "$PAYLOAD/install.sh" ] || die "dcubby's files are missing from $PAYLOAD. Reinstall dcubby."
+    mkdir -p "$D_HOME/docker"
+    local f
+    for f in $PAYLOAD_FILES; do
+        [ -f "$PAYLOAD/$f" ] || continue
+        cmp -s "$PAYLOAD/$f" "$D_HOME/$f" 2>/dev/null || cp "$PAYLOAD/$f" "$D_HOME/$f"
+    done
+    chmod +x "$D_HOME/install.sh"
+}
+
+need_install() {
+    has_install "$D_HOME" || die "D-cubby isn't installed in $D_HOME. Run: dcubby install (or pass --home DIR)"
+    echo -e "${BLUE}D-cubby in $D_HOME${NC}" >&2
+}
+
+# A folder installed by an older release lacks newer installer options until upgraded.
+need_current_files() {
+    is_checkout "$D_HOME" && return 0
+    [ "$SELF_VERSION" = dev ] && return 0
+    local v; v="$(home_version)"
+    [ "$v" = "$SELF_VERSION" ] || die "$D_HOME has D-cubby ${v}'s files and dcubby is ${SELF_VERSION}. Run: dcubby upgrade"
+}
+
+installer() { (cd "$D_HOME" && DCUBBY_CLI=1 exec bash ./install.sh "$@"); }
+
+# docker compose with this install's settings and files.
+compose() {
+    local files="-f docker-compose.yml"
+    [ -f "$D_HOME/docker-compose.override.yml" ] && files="$files -f docker-compose.override.yml"
+    # shellcheck disable=SC2086
+    (cd "$D_HOME" && exec docker compose --env-file .env $files "$@")
+}
+
+env_value() { grep "^$1=" "$D_HOME/.env" 2>/dev/null | tail -1 | cut -d= -f2- | sed -e "s/^'//" -e "s/'\$//"; }
+
+# ---------------------------------------------------------------------------------------
+# Updating dcubby itself
+# ---------------------------------------------------------------------------------------
+# fetch_bundle VERSION DIR: downloads and checks the release bundle, unpacked in DIR.
+fetch_bundle() {
+    local version="$1" dir="$2" name="d-cubby-$1" expected
+    curl -fsSL --retry 3 -o "$dir/$name.tar.gz" "$REPO_URL/download/v$version/$name.tar.gz" \
+        || die "Couldn't download D-cubby $version (is that a released version?)."
+    curl -fsSL --retry 3 -o "$dir/$name.tar.gz.sha256" "$REPO_URL/download/v$version/$name.tar.gz.sha256" \
+        || die "Couldn't download the checksum for D-cubby $version."
+    expected="$(cut -d' ' -f1 < "$dir/$name.tar.gz.sha256")"
+    local actual
+    if command -v sha256sum >/dev/null 2>&1; then actual="$(sha256sum "$dir/$name.tar.gz" | cut -d' ' -f1)"
+    else actual="$(shasum -a 256 "$dir/$name.tar.gz" | cut -d' ' -f1)"; fi
+    [ "$actual" = "$expected" ] || die "The D-cubby $version download doesn't match its checksum."
+    tar xzf "$dir/$name.tar.gz" -C "$dir"
+    [ -x "$dir/$name/dcubby" ] || die "The D-cubby $version bundle has no dcubby command (it's older than dcubby)."
+}
+
+# self-install LIB_DIR BIN_DIR: copies this bundle to LIB_DIR/<version> and points
+# LIB_DIR/current and BIN_DIR/dcubby at it. Used by get-dcubby.sh and by upgrades.
+self_install() {
+    local lib="$1" bin="$2"
+    [ "$SELF_VERSION" != dev ] || die "Only a release bundle can be installed."
+    mkdir -p "$lib" "$bin"
+    rm -rf "${lib:?}/$SELF_VERSION.tmp"
+    cp -R "$PAYLOAD" "$lib/$SELF_VERSION.tmp"
+    rm -rf "${lib:?}/$SELF_VERSION"
+    mv "$lib/$SELF_VERSION.tmp" "$lib/$SELF_VERSION"
+    : > "$lib/.installed-by-get-dcubby"
+    printf '%s\n' "$bin" > "$lib/.bin"
+    ln -sfn "$SELF_VERSION" "$lib/current"
+    ln -sfn "$lib/current/dcubby" "$bin/dcubby"
+    # Keep the previous version only.
+    local old keep
+    keep="$(cat "$lib/.previous" 2>/dev/null || true)"
+    for old in "$lib"/*/; do
+        old="$(basename "$old")"
+        case "$old" in current|"$SELF_VERSION"|"$keep") ;; *) rm -rf "${lib:?}/$old" ;; esac
+    done
+    ok "dcubby $SELF_VERSION installed: $bin/dcubby"
+    case ":$PATH:" in *":$bin:"*) ;; *) warn "$bin isn't on your PATH. Add it, e.g.: echo 'export PATH=\"$bin:\$PATH\"' >> ~/.profile" ;; esac
+}
+
+# Brings dcubby to VERSION, then runs the rest of the upgrade with the new dcubby.
+update_self() {
+    local version="$1"
+    case "$(how_installed)" in
+        brew)
+            command -v brew >/dev/null 2>&1 || die "dcubby was installed with Homebrew, but brew isn't on the PATH."
+            info "Updating dcubby with Homebrew…"
+            brew upgrade scervera/tap/dcubby || brew upgrade dcubby
+            local new; new="$(brew --prefix)/bin/dcubby"
+            local got; got="$("$new" version --short)"
+            [ "$got" = "$version" ] || die "Homebrew has dcubby $got, not $version. Homebrew always installs the newest release; for another version use get-dcubby.sh."
+            exec "$new" upgrade --no-self-update --home "$D_HOME" ${PASS[@]+"${PASS[@]}"}
+            ;;
+        get)
+            local lib bin tmp
+            lib="$(cd "$PAYLOAD/.." && pwd)"
+            bin="$(cat "$lib/.bin" 2>/dev/null || true)"
+            [ -n "$bin" ] || bin="$(dirname "$(command -v dcubby)")"
+            tmp="$(mktemp -d)"
+            info "Downloading dcubby $version…"
+            fetch_bundle "$version" "$tmp"
+            echo "$SELF_VERSION" > "$lib/.previous"
+            "$tmp/d-cubby-$version/dcubby" self-install "$lib" "$bin" >/dev/null
+            rm -rf "$tmp"
+            ok "dcubby is now $version."
+            exec "$lib/$version/dcubby" upgrade --no-self-update --home "$D_HOME" ${PASS[@]+"${PASS[@]}"}
+            ;;
+        other)
+            die "D-cubby $version is out, and this dcubby ($SELF, $SELF_VERSION) can't update itself. Install dcubby with Homebrew or get-dcubby.sh (see README), then run dcubby upgrade. To apply this folder's own version instead: dcubby upgrade --no-self-update"
+            ;;
+    esac
+}
+
+# ---------------------------------------------------------------------------------------
+# Commands
+# ---------------------------------------------------------------------------------------
+usage() { sed -n '2,/^$/p' "$SELF" | sed 's/^# \{0,1\}//'; }
+
+HOME_OPT=""; ARGS=()
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --home) [ -n "${2:-}" ] || die "--home needs a folder"; HOME_OPT="$2"; shift ;;
+        --home=*) HOME_OPT="${1#--home=}" ;;
+        *) ARGS+=("$1") ;;
+    esac
+    shift
+done
+set -- ${ARGS[@]+"${ARGS[@]}"}
+COMMAND="${1:-help}"; [ $# -gt 0 ] && shift
+
+if [ -n "$HOME_OPT" ]; then
+    if [ -d "$HOME_OPT" ]; then HOME_OPT="$(cd "$HOME_OPT" && pwd)"
+    else case "$HOME_OPT" in /*) ;; *) HOME_OPT="$PWD/$HOME_OPT" ;; esac; fi
+fi
+D_HOME="$(find_home)"
+
+case "$COMMAND" in
+    help|-h|--help) usage ;;
+
+    version|--version)
+        if [ "${1:-}" = --short ]; then echo "$SELF_VERSION"; exit 0; fi
+        echo "dcubby $SELF_VERSION ($(how_installed): $PAYLOAD)"
+        if has_install "$D_HOME"; then echo "D-cubby $(env_value APP_VERSION) in $D_HOME"; fi
+        ;;
+
+    self-install)  # internal: self-install LIB_DIR BIN_DIR
+        [ $# -eq 2 ] || die "usage: dcubby self-install LIB_DIR BIN_DIR"
+        self_install "$1" "$2"
+        ;;
+
+    install)
+        if has_install "$D_HOME"; then
+            info "D-cubby is already installed in $D_HOME; changing its settings."
+        else
+            info "Installing D-cubby in ${BOLD}$D_HOME${NC} (choose another folder with --home DIR)."
+            mkdir -p "$D_HOME" || die "Can't create $D_HOME (run as root, or pass --home DIR)."
+        fi
+        sync_payload
+        remember_home
+        installer "$@"
+        ;;
+
+    upgrade)
+        need_install
+        remember_home
+        target=""; self_update=true; PASS=()
+        while [ $# -gt 0 ]; do
+            case "$1" in
+                --version) [ -n "${2:-}" ] || die "--version needs a version"; target="${2#v}"; shift ;;
+                --no-self-update) self_update=false ;;
+                *) PASS+=("$1") ;;
+            esac
+            shift
+        done
+        if [ "$self_update" = true ] && [ "$SELF_VERSION" != dev ]; then
+            [ -n "$target" ] || target="$(latest_version)"
+            if [ "$target" != "$SELF_VERSION" ]; then
+                if version_gt "$SELF_VERSION" "$target"; then
+                    warn "Going back from $SELF_VERSION to $target. The database isn't downgraded; only do this if the release notes say it's safe."
+                fi
+                update_self "$target"
+            fi
+        fi
+        if [ "$SELF_VERSION" != dev ] && [ "$(env_value APP_VERSION)" = "$SELF_VERSION" ] && [ "$(home_version)" = "$SELF_VERSION" ]; then
+            ok "D-cubby is up to date ($SELF_VERSION)."
+            exit 0
+        fi
+        sync_payload
+        if [ -n "$target" ] && [ "$SELF_VERSION" = dev ]; then installer --upgrade --version "$target" ${PASS[@]+"${PASS[@]}"}
+        else installer --upgrade ${PASS[@]+"${PASS[@]}"}; fi
+        ;;
+
+    reconfigure) need_install; need_current_files; installer --reconfigure "$@" ;;
+    check)       need_install; need_current_files; installer --check "$@" ;;
+
+    license)
+        need_install
+        sub="${1:-status}"; [ $# -gt 0 ] && shift
+        case "$sub" in
+            add)
+                [ -n "${1:-}" ] || die "usage: dcubby license add KEY"
+                need_current_files
+                installer --license "$1"
+                ;;
+            remove) need_current_files; installer --remove-license "$@" ;;
+            status)
+                if [ "$(env_value OPTIONAL_GEMS)" != sync ]; then
+                    echo "No license: this install uses the public image."
+                    echo "To enable ability to use the D-cubby Mac client, purchase a license at https://www.d-cubby.com"
+                    exit 0
+                fi
+                compose exec -T api bin/rails runner '
+                  s = DamSync.license_status
+                  puts "State:    #{s[:state]}"
+                  puts "Customer: #{s[:customer] || "-"}"
+                  puts "Expires:  #{s[:expires_on] || "-"}"
+                  puts "Devices:  #{s[:devices_in_use]}#{s[:max_devices] ? " of #{s[:max_devices]}" : " (no limit)"}"
+                ' || die "Couldn't read the license from the running server (is it running? dcubby status)"
+                ;;
+            *) die "usage: dcubby license add KEY | remove | status" ;;
+        esac
+        ;;
+
+    status)
+        need_install
+        echo "D-cubby:        $(env_value APP_VERSION) ($( [ "$(env_value OPTIONAL_GEMS)" = sync ] && echo "licensed, with desktop sync" || echo public))"
+        echo "Address:        $(env_value APP_URL)"
+        echo "dcubby:         $SELF_VERSION"
+        echo ""
+        compose ps
+        ;;
+
+    logs)    need_install; compose logs -f --tail 100 "$@" ;;
+    start)   need_install; compose up -d ;;
+    stop)    need_install; compose stop ;;
+    restart) need_install; compose restart "$@" ;;
+    compose) need_install; compose "$@" ;;
+
+    *) die "unknown command: $COMMAND (see dcubby help)" ;;
+esac

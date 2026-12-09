@@ -6,8 +6,8 @@
 #   OPTIONAL_GEMS=sync DAM_SYNC_GITHUB_TOKEN=... docker compose -f ... build api worker
 # With OPTIONAL_GEMS set, the api and worker images are named d-cubby-api-sync, so they
 # can't be mistaken for the public image. They contain dam-sync's code: never push them
-# to a public registry. Keep OPTIONAL_GEMS set when you run `up`, or Compose looks for
-# the public name.
+# to a public registry. The installer saves OPTIONAL_GEMS in .env; without the installer,
+# keep it set when you run `up`, or Compose looks for the public name.
 services:
   api:
     image: ghcr.io/scervera/d-cubby-api${OPTIONAL_GEMS:+-sync}:${APP_VERSION:-latest}

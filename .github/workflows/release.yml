@@ -3,7 +3,10 @@ name: Release
 # Push a tag like v0.1.0 to publish:
 #   ghcr.io/scervera/d-cubby-api:<version>, :<major>.<minor>, :latest  (linux/amd64 + arm64)
 #   ghcr.io/scervera/d-cubby-web:<same tags>
-#   a GitHub release with d-cubby-<version>.tar.gz and d-cubby.tar.gz (install.sh, docker-compose.yml, ...)
+#   a GitHub release with d-cubby-<version>.tar.gz and d-cubby.tar.gz (dcubby, install.sh,
+#   docker-compose.yml, ...) and get-dcubby.sh
+#   Formula/dcubby.rb in scervera/homebrew-tap (brew install scervera/tap/dcubby), for
+#   releases that aren't pre-releases, when the HOMEBREW_TAP_TOKEN secret is set
 on:
   push:
     tags: ["v*"]
@@ -66,7 +69,7 @@ jobs:
           # bundle NAME: a folder NAME/ with the install files, packed as NAME.tar.gz
           bundle() {
             mkdir -p "$1/docker"
-            cp install.sh docker-compose.yml .env.example LICENSE.md "$1/"
+            cp dcubby install.sh docker-compose.yml .env.example LICENSE.md "$1/"
             cp docker/Caddyfile "$1/docker/"
             echo "$version" > "$1/VERSION"
             cp DOCUMENTATION/01-INSTALL/README.md "$1/README.md"
@@ -86,5 +89,36 @@ jobs:
           case "$version" in *-*) prerelease="--prerelease" ;; esac
           gh release create "$GITHUB_REF_NAME" \
             "d-cubby-${version}.tar.gz" "d-cubby-${version}.tar.gz.sha256" \
-            d-cubby.tar.gz d-cubby.tar.gz.sha256 \
+            d-cubby.tar.gz d-cubby.tar.gz.sha256 packaging/get-dcubby.sh \
             --title "D-cubby ${version}" --generate-notes $prerelease
+
+  homebrew:
+    name: Homebrew formula
+    needs: release
+    if: ${{ !contains(github.ref_name, '-') }}
+    runs-on: ubuntu-latest
+    env:
+      # A fine-grained token with Contents: write on scervera/homebrew-tap.
+      TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update Formula/dcubby.rb
+        if: env.TAP_TOKEN != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          gh release download "$GITHUB_REF_NAME" --pattern "d-cubby-${version}.tar.gz.sha256"
+          sha="$(cut -d' ' -f1 < "d-cubby-${version}.tar.gz.sha256")"
+          git clone "https://x-access-token:${TAP_TOKEN}@github.com/scervera/homebrew-tap.git" tap
+          mkdir -p tap/Formula
+          sed -e "s/__VERSION__/${version}/g" -e "s/__SHA256__/${sha}/" packaging/homebrew/dcubby.rb > tap/Formula/dcubby.rb
+          cd tap
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Formula/dcubby.rb
+          git commit -m "dcubby ${version}" || exit 0
+          git push
+      - name: No tap token
+        if: env.TAP_TOKEN == ''
+        run: echo "::warning::HOMEBREW_TAP_TOKEN isn't set, so the Homebrew formula wasn't updated."
