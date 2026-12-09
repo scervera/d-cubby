@@ -220,6 +220,10 @@ export OPTIONAL_GEMS=sync DAM_SYNC_GITHUB_TOKEN=<token>
   using the private image. Keep using `--build` with the installer to rebuild it.
 - To check which one you're running: `docker image inspect <image>` shows
   `BUNDLE_WITH=sync` only in the private image.
+- **Publishing for customers:** after each release, `bin/publish-private-image VERSION`
+  builds it for amd64 and arm64 and uploads it to the private R2 bucket that
+  `www.d-cubby.com/download/api` serves to license holders. See
+  `packaging/download-worker/README.md` for that Worker and its one-time setup.
 - **Desktop sync needs a license key.** The installer asks for it when `OPTIONAL_GEMS=sync`
   is set. To add or replace it later, run `./install.sh --reconfigure` (it shows the end
   of the current key). With `--non-interactive`, set `DAM_SYNC_LICENSE`. Customers don't
@@ -256,7 +260,8 @@ open http://localhost:4080
 bin/dev-stop
 ```
 
-See [AGENTS.md](AGENTS.md) for commands and conventions.
+See [AGENTS.md](AGENTS.md) for commands and conventions. Releasing, the licensed desktop
+sync image and license keys: [releasing-and-licensing.md](DOCUMENTATION/03-DEVELOPMENT/releasing-and-licensing.md).
 
 ## License
 

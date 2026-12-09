@@ -317,7 +317,7 @@ download_private_image() {
         301|302|303|307) ;;
         401) die "The license key was refused: $(reason "$body" "it isn't valid")." ;;
         403) die "The license key was refused: $(reason "$body" "it has expired")." ;;
-        404) die "There's no licensed image for version ${APP_VERSION} (${arch})." ;;
+        404) die "The licensed image for version ${APP_VERSION} (${arch}) isn't available yet. It's published shortly after each release." ;;
         000) die "Couldn't reach ${DOWNLOAD_URL} (check the internet connection)." ;;
         *) die "The download failed (HTTP $status): $(reason "$body" "no reason given")." ;;
     esac

@@ -138,6 +138,24 @@ sync_payload() {
     chmod +x "$D_HOME/install.sh"
 }
 
+# save_files DIR / restore_files DIR: the install folder's release files, so a failed
+# upgrade can put them back.
+save_files() {
+    local f
+    for f in $PAYLOAD_FILES; do
+        [ -f "$D_HOME/$f" ] || continue
+        mkdir -p "$1/$(dirname "$f")"
+        cp -p "$D_HOME/$f" "$1/$f"
+    done
+}
+restore_files() {
+    local f
+    for f in $PAYLOAD_FILES; do
+        [ -f "$1/$f" ] && cp -p "$1/$f" "$D_HOME/$f"
+    done
+    return 0
+}
+
 need_install() {
     has_install "$D_HOME" || die "D-cubby isn't installed in $D_HOME. Run: dcubby install (or pass --home DIR)"
     echo -e "${BLUE}D-cubby in $D_HOME${NC}" >&2
@@ -314,9 +332,23 @@ case "$COMMAND" in
             ok "D-cubby is up to date ($SELF_VERSION)."
             exit 0
         fi
+        # If the upgrade stops before saving settings (for example, the licensed image for
+        # this version isn't published yet), put the folder's files back as they were, so
+        # they match what's running.
+        saved="$(mktemp -d)"
+        save_files "$saved"
+        env_before="$(cksum < "$D_HOME/.env")"
         sync_payload
-        if [ -n "$target" ] && [ "$SELF_VERSION" = dev ]; then installer --upgrade --version "$target" ${PASS[@]+"${PASS[@]}"}
-        else installer --upgrade ${PASS[@]+"${PASS[@]}"}; fi
+        status=0
+        if [ -n "$target" ] && [ "$SELF_VERSION" = dev ]; then installer --upgrade --version "$target" ${PASS[@]+"${PASS[@]}"} || status=$?
+        else installer --upgrade ${PASS[@]+"${PASS[@]}"} || status=$?; fi
+        if [ "$status" -ne 0 ] && [ "$(cksum < "$D_HOME/.env")" = "$env_before" ]; then
+            restore_files "$saved"
+            rm -rf "$saved"
+            die "Nothing was changed: D-cubby $(env_value APP_VERSION) is still running. Try dcubby upgrade again later."
+        fi
+        rm -rf "$saved"
+        exit "$status"
         ;;
 
     reconfigure) need_install; need_current_files; installer --reconfigure "$@" ;;

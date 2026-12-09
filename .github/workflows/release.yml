@@ -91,6 +91,17 @@ jobs:
             "d-cubby-${version}.tar.gz" "d-cubby-${version}.tar.gz.sha256" \
             d-cubby.tar.gz d-cubby.tar.gz.sha256 packaging/get-dcubby.sh \
             --title "D-cubby ${version}" --generate-notes $prerelease
+      - name: Reminder to publish the licensed image
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          {
+            echo "## Next: publish the licensed image"
+            echo "Licensed servers can't upgrade to ${version} until it's uploaded. On your Mac:"
+            echo '```'
+            echo "git fetch --tags && bin/publish-private-image ${version}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice::Run bin/publish-private-image ${version} now: licensed servers can't upgrade until you do."
 
   homebrew:
     name: Homebrew formula

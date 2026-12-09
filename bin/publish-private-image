@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# Builds the licensed API image (desktop sync, with the private dam-sync gem) for amd64 and
+# arm64 from a release tag, and uploads it to the private R2 bucket that the download
+# Worker serves (packaging/download-worker). Run it after pushing the release tag:
+#
+#   bin/publish-private-image 0.3.0
+#
+# Needs:
+#   - Docker with buildx (Docker Desktop has it). amd64 builds under emulation on Apple
+#     silicon, which takes a while.
+#   - DAM_SYNC_GITHUB_TOKEN: a GitHub token with read access to scervera/dam-sync. It's
+#     passed to the build as a BuildKit secret and isn't stored in the image.
+#   - The aws CLI, with a profile holding an R2 API token (default profile: dcubby-r2;
+#     set AWS_PROFILE to use another), and R2_ACCOUNT_ID (Cloudflare dashboard → R2).
+#
+# Uploads api-sync/<version>/d-cubby-api-sync-<version>-<arch>.tar.gz and a .sha256 next
+# to each, then keeps only the newest KEEP versions (default 3) in the bucket.
+# The images contain dam-sync's code: they go only to this private bucket, never to a
+# registry.
+
+set -Eeo pipefail
+cd "$(dirname "$0")/.."
+
+BUCKET="${R2_BUCKET:-dcubby-releases}"
+KEEP="${KEEP:-3}"
+export AWS_PROFILE="${AWS_PROFILE:-dcubby-r2}"
+IMAGE=ghcr.io/scervera/d-cubby-api-sync
+VERSION_PATTERN='^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'
+
+die()  { echo "✗ $*" >&2; exit 1; }
+ok()   { echo "✓ $*"; }
+
+version="${1#v}"
+[ -n "$version" ] || die "usage: bin/publish-private-image VERSION (e.g. 0.3.0)"
+printf '%s' "$version" | grep -Eq "$VERSION_PATTERN" || die "$version isn't a release version."
+[ -n "${DAM_SYNC_GITHUB_TOKEN:-}" ] || die "Set DAM_SYNC_GITHUB_TOKEN (read access to scervera/dam-sync)."
+[ -n "${R2_ACCOUNT_ID:-}" ] || die "Set R2_ACCOUNT_ID (Cloudflare dashboard → R2 → Account ID)."
+command -v aws >/dev/null 2>&1 || die "The aws CLI is required (brew install awscli)."
+docker buildx version >/dev/null 2>&1 || die "Docker with buildx is required."
+git rev-parse -q --verify "refs/tags/v$version" >/dev/null || die "There's no tag v$version here. Push the release tag first (git fetch --tags)."
+
+r2() { aws --endpoint-url "https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com" --region auto "$@"; }
+r2 s3 ls "s3://$BUCKET/" >/dev/null || die "Can't reach the R2 bucket $BUCKET with the aws profile $AWS_PROFILE."
+
+work="$(mktemp -d)"
+trap 'git worktree remove --force "$work/src" >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
+# Build from exactly the tagged source, whatever this checkout has.
+git worktree add --detach "$work/src" "v$version" >/dev/null 2>&1 || die "Couldn't check out v$version."
+
+for arch in amd64 arm64; do
+    name="d-cubby-api-sync-${version}-${arch}.tar.gz"
+    echo "Building $IMAGE:$version for $arch…"
+    docker buildx build --platform "linux/$arch" \
+        -f "$work/src/apps/api/Dockerfile" \
+        --build-arg OPTIONAL_GEMS=sync --build-arg "APP_VERSION=$version" \
+        --secret id=github_token,env=DAM_SYNC_GITHUB_TOKEN \
+        -t "$IMAGE:$version" \
+        --output "type=docker,dest=$work/image.tar" \
+        "$work/src"
+    gzip -6 -c "$work/image.tar" > "$work/$name"
+    rm -f "$work/image.tar"
+    (cd "$work" && shasum -a 256 "$name" > "$name.sha256")
+    echo "Uploading $name ($(du -h "$work/$name" | cut -f1 | tr -d ' '))…"
+    r2 s3 cp --only-show-errors "$work/$name" "s3://$BUCKET/api-sync/$version/$name"
+    r2 s3 cp --only-show-errors --content-type text/plain "$work/$name.sha256" "s3://$BUCKET/api-sync/$version/$name.sha256"
+    rm -f "$work/$name"
+    ok "$arch uploaded."
+done
+
+# Keep the newest KEEP versions. Only folder names that are versions are ever deleted.
+versions="$(r2 s3 ls "s3://$BUCKET/api-sync/" | awk '$1 == "PRE" {sub("/$", "", $2); print $2}' \
+    | grep -E "$VERSION_PATTERN" | sort -V || true)"
+count="$(printf '%s\n' "$versions" | grep -c . || true)"
+if [ "$count" -gt "$KEEP" ]; then
+    printf '%s\n' "$versions" | head -n "$((count - KEEP))" | while read -r old; do
+        [ "$old" = "$version" ] && continue
+        r2 s3 rm --only-show-errors --recursive "s3://$BUCKET/api-sync/$old/"
+        echo "Removed $old (only the newest $KEEP are kept)."
+    done
+fi
+ok "Licensed images for $version are published. Customers get them with: dcubby license add KEY / dcubby upgrade"
