@@ -27,6 +27,9 @@ cd "$(dirname "$0")/.."
 BUCKET="${R2_BUCKET:-dcubby-releases}"
 KEEP="${KEEP:-3}"
 export AWS_PROFILE="${AWS_PROFILE:-dcubby-r2}"
+# Credentials and endpoints in the environment (for example, AWS keys exported in
+# ~/.zshrc) would override the profile, so only the profile's R2 settings are used here.
+unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_ENDPOINT_URL AWS_ENDPOINT_URL_S3
 IMAGE=ghcr.io/scervera/d-cubby-api-sync
 VERSION_PATTERN='^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'
 
