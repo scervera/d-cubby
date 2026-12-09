@@ -1,5 +1,8 @@
 # Licensed image downloads
 
+Part of the release and licensing runbook:
+[DOCUMENTATION/03-DEVELOPMENT/releasing-and-licensing.md](../../DOCUMENTATION/03-DEVELOPMENT/releasing-and-licensing.md).
+
 How customers with a desktop sync license get the licensed API image (the public image plus
 the private `dam-sync` gem). There's no registry and no license server:
 

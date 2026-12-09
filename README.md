@@ -260,7 +260,8 @@ open http://localhost:4080
 bin/dev-stop
 ```
 
-See [AGENTS.md](AGENTS.md) for commands and conventions.
+See [AGENTS.md](AGENTS.md) for commands and conventions. Releasing, the licensed desktop
+sync image and license keys: [releasing-and-licensing.md](DOCUMENTATION/03-DEVELOPMENT/releasing-and-licensing.md).
 
 ## License
 

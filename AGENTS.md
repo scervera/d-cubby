@@ -35,6 +35,7 @@ Open http://localhost:4080 only. Next.js proxies `/api` and `/rails/active_stora
 | Install / reconfigure / test | `./install.sh` · `--reconfigure` · `--check` (`--build` builds images from this checkout) |
 | Server CLI (wraps install.sh; shipped in release bundles, Homebrew tap, `packaging/get-dcubby.sh`) | `./dcubby help` · `upgrade` · `license add KEY` |
 | Licensed image: publish after a release / the download Worker | `bin/publish-private-image VERSION` · `packaging/download-worker/` (README there; `npm test`) |
+| Release checklist, secrets, license lifecycle | `DOCUMENTATION/03-DEVELOPMENT/releasing-and-licensing.md` |
 | Files | `docker-compose.yml` (pulls `ghcr.io/scervera/d-cubby-{api,web}`), `docker-compose.build.yml`, `docker/Caddyfile`, `.env.example` |
 | Release | push a `v*` tag → `.github/workflows/release.yml` (multi-arch images + install bundle) |
 
