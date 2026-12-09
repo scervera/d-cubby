@@ -66,7 +66,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: shellcheck -x install.sh dcubby packaging/get-dcubby.sh bin/dev bin/dev-stop bin/dev-logs bin/restart apps/api/bin/docker-entrypoint
+      - run: shellcheck -x install.sh dcubby packaging/get-dcubby.sh bin/publish-private-image bin/dev bin/dev-stop bin/dev-logs bin/restart apps/api/bin/docker-entrypoint
+
+  download-worker:
+    name: Download Worker (node --test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packaging/download-worker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: npm test
 
   install:
     name: Install with Docker (install.sh --non-interactive --build)

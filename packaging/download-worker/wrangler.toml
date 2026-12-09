@@ -1,0 +1,21 @@
+# The licensed image download: www.d-cubby.com/download/api (see README.md).
+name = "dcubby-download"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+# Only these paths go to the Worker; the rest of www.d-cubby.com is untouched.
+routes = [
+  { pattern = "www.d-cubby.com/download/api*", zone_name = "d-cubby.com" },
+]
+
+# The private bucket bin/publish-private-image uploads to.
+[[r2_buckets]]
+binding = "RELEASES"
+bucket_name = "dcubby-releases"
+
+[vars]
+# License ids (the "id" in a key, e.g. lic_…) refused for downloads, comma-separated.
+REVOKED_LICENSE_IDS = ""
+
+# Secret, set once with: npx wrangler@4 secret put LINK_SECRET
+#   LINK_SECRET  signs the 15-minute download links (any long random string)
