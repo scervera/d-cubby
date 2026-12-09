@@ -178,6 +178,11 @@ export OPTIONAL_GEMS=sync DAM_SYNC_GITHUB_TOKEN=<token>
   Compose. Without them, Compose uses the public image, which has no desktop sync.
 - To check which one you're running: `docker image inspect <image>` shows
   `BUNDLE_WITH=sync` only in the private image.
+- **Desktop sync needs a license key.** The installer asks for it when `OPTIONAL_GEMS=sync`
+  is set. To add or replace it later, run `./install.sh --reconfigure` (it shows the end
+  of the current key). With `--non-interactive`, set `DAM_SYNC_LICENSE`. Without a valid key, the sync API refuses
+  requests, and the Mac app says why. Signed-in devices can still be listed and removed
+  under Settings → Devices. Keep the key secret: it also downloads the private image.
 
 ## Troubleshooting
 

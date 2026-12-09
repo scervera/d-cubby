@@ -95,8 +95,9 @@ MAX_UPLOAD_SIZE_GB DAM_MAX_FILE_SIZE_GB WATCHED_MOUNTS WATCHED_FOLDER_KEEP_ORIGI
 SMTP_HOST SMTP_PORT SMTP_USERNAME SMTP_PASSWORD SMTP_TLS SMTP_FROM
 DAM_AI_PROVIDER DAM_AI_API_KEY DAM_AI_MODEL DAM_AI_BASE_URL
 DAM_FACE_DETECTION_ENABLED AWS_REGION AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY
+DAM_SYNC_LICENSE
 WEB_CONCURRENCY RAILS_MAX_THREADS JOB_CONCURRENCY"
-SECRET_KEYS=" SECRET_KEY_BASE JWT_SECRET_KEY POSTGRES_PASSWORD SETUP_TOKEN S3_SECRET_ACCESS_KEY SMTP_PASSWORD DAM_AI_API_KEY AWS_SECRET_ACCESS_KEY "
+SECRET_KEYS=" SECRET_KEY_BASE JWT_SECRET_KEY POSTGRES_PASSWORD SETUP_TOKEN S3_SECRET_ACCESS_KEY SMTP_PASSWORD DAM_AI_API_KEY AWS_SECRET_ACCESS_KEY DAM_SYNC_LICENSE "
 
 is_secret() { case "$SECRET_KEYS" in *" $1 "*) return 0 ;; esac; return 1; }
 
@@ -522,6 +523,70 @@ configure_faces() {
     done
 }
 
+# The last few characters of a license key, to tell keys apart without showing them.
+license_tail() { printf '…%s' "${1: -6}"; }
+
+license_format_ok() {
+    printf '%s' "$1" | grep -Eq '^DCUBBY1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$'
+}
+
+# "Acme Media, expires 2027-12-05", read from the key's payload. The signature can only be
+# checked by the server, so this is just for recognizing the key.
+license_summary() {
+    local payload json customer expires
+    payload="$(printf '%s' "$1" | cut -d. -f2 | tr '_-' '/+')"
+    case $(( ${#payload} % 4 )) in 2) payload="$payload==" ;; 3) payload="$payload=" ;; esac
+    json="$(printf '%s' "$payload" | openssl base64 -d -A 2>/dev/null)" || return 0
+    customer="$(printf '%s' "$json" | sed -n 's/.*"customer":"\([^"]*\)".*/\1/p')"
+    expires="$(printf '%s' "$json" | sed -n 's/.*"expires":"\([^"]*\)".*/\1/p')"
+    [ -n "$customer" ] && printf '%s, expires %s' "$customer" "${expires:-?}"
+    return 0
+}
+
+configure_license() {
+    # Only the private build (OPTIONAL_GEMS=sync) has desktop sync. A key already in .env is
+    # kept either way.
+    if [ "${OPTIONAL_GEMS:-}" != sync ]; then
+        echo ""
+        info "To enable ability to use the D-cubby Mac client, purchase a license at https://www.d-cubby.com"
+        return 0
+    fi
+    if [ "$INTERACTIVE" != true ]; then
+        DAM_SYNC_LICENSE="$(printf '%s' "${DAM_SYNC_LICENSE:-}" | tr -d '[:space:]')"
+        if [ -n "$DAM_SYNC_LICENSE" ] && ! license_format_ok "$DAM_SYNC_LICENSE"; then
+            die "DAM_SYNC_LICENSE doesn't look like a license key (it starts with DCUBBY1.)"
+        fi
+        return
+    fi
+    step "Desktop sync license"
+    echo "Lets the D-cubby Mac app sync with this server."
+    local answer summary
+    if [ -n "${DAM_SYNC_LICENSE:-}" ]; then
+        summary="$(license_summary "$DAM_SYNC_LICENSE")"
+        echo -e "A license key is already set, ending in ${BOLD}$(license_tail "$DAM_SYNC_LICENSE")${NC}${summary:+ ($summary)}."
+        echo "Enter a new key to replace it, 'none' to remove it, or press Enter to keep it."
+    else
+        echo "Paste your license key, or press Enter to skip."
+    fi
+    while true; do
+        read -r -s -p "$(echo -e "${BOLD}License key${NC}: ")" answer
+        echo ""
+        answer="$(printf '%s' "$answer" | tr -d '[:space:]')"
+        case "$answer" in
+            '') [ -n "${DAM_SYNC_LICENSE:-}" ] && ok "Keeping the license key ending in $(license_tail "$DAM_SYNC_LICENSE")."
+                return 0 ;;
+            none|NONE|None) DAM_SYNC_LICENSE=""; ok "License key removed."; return 0 ;;
+        esac
+        if license_format_ok "$answer"; then
+            DAM_SYNC_LICENSE="$answer"
+            summary="$(license_summary "$answer")"
+            ok "License key set, ending in $(license_tail "$answer")${summary:+ ($summary)}."
+            return
+        fi
+        warn "That doesn't look like a license key. It starts with DCUBBY1. and has three parts separated by dots."
+    done
+}
+
 generate_secrets() {
     [ -n "${SECRET_KEY_BASE:-}" ] || SECRET_KEY_BASE="$(random_hex 64)"
     [ -n "${JWT_SECRET_KEY:-}" ] || JWT_SECRET_KEY="$(random_hex 32)"
@@ -898,6 +963,7 @@ configure_watched
 configure_smtp
 configure_ai
 configure_faces
+configure_license
 [ "$INTERACTIVE" = true ] && review
 
 write_env_file "$ENV_FILE"
