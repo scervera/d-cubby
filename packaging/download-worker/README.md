@@ -53,7 +53,11 @@ You need the Cloudflare account that manages the d-cubby.com DNS.
 
 ## Each release
 
-After pushing the tag (for example `v0.3.0`) and letting the release workflow finish:
+Do this **right after** pushing the release tag. `dcubby upgrade` sees a new release at
+once, but licensed servers can't upgrade until their image is here. Until then they get
+"The licensed image for version … isn't available yet", and they stay on their current
+version unchanged. The release workflow's summary page reminds you. Once the workflow
+has finished (for example for `v0.3.0`), run:
 
 ```bash
 export DAM_SYNC_GITHUB_TOKEN=<token with read access to scervera/dam-sync>
