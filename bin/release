@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+# Releases D-cubby in one command:
+#
+#   bin/release 0.3.1
+#
+# 1. Checks that main is checked out, clean, pushed, and green in CI.
+# 2. Tags v0.3.1 and pushes the tag, after you confirm.
+# 3. Waits for the Release workflow: the public images, the GitHub release, and the
+#    Homebrew formula.
+# 4. Builds and uploads the licensed desktop sync image (bin/publish-private-image).
+#
+# Safe to run again with the same version: it skips what's already done, so it finishes a
+# release that stopped partway (for example, if the licensed image upload failed).
+# Needs: git, gh (logged in), Docker, and the aws profile set up once (see
+# DOCUMENTATION/03-DEVELOPMENT/releasing-and-licensing.md).
+
+set -Eeo pipefail
+cd "$(dirname "$0")/.."
+
+die()  { echo "✗ $*" >&2; exit 1; }
+ok()   { echo "✓ $*"; }
+step() { echo ""; echo "── $* ──"; }
+
+version="${1#v}"
+[ -n "$version" ] || die "usage: bin/release VERSION (e.g. 0.3.1)"
+printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$' || die "$version isn't a version like 0.3.1 or 0.4.0-rc.1."
+tag="v$version"
+command -v gh >/dev/null 2>&1 || die "The GitHub CLI is required (brew install gh)."
+gh auth status >/dev/null 2>&1 || die "Log in to GitHub first: gh auth login"
+
+# ---------------------------------------------------------------------------------------
+step "1. Tag"
+git fetch --quiet --tags origin
+if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null 2>&1; then
+    ok "$tag is already pushed; continuing that release."
+else
+    [ "$(git rev-parse --abbrev-ref HEAD)" = main ] || die "Check out main first (git switch main)."
+    [ -z "$(git status --porcelain)" ] || die "There are uncommitted changes. Commit or stash them first."
+    git fetch --quiet origin main
+    [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || die "Your main differs from GitHub's. Run git pull (or push) first."
+    sha="$(git rev-parse HEAD)"
+    ci="$(gh run list --workflow ci.yml --commit "$sha" -L 1 --json databaseId,status,conclusion -q '.[0] | "\(.databaseId) \(.status) \(.conclusion)"')"
+    [ -n "$ci" ] || die "CI hasn't run on $(git rev-parse --short HEAD). Wait for it, or check the Actions tab."
+    read -r ci_run ci_status ci_conclusion <<< "$ci"
+    if [ "$ci_status" != completed ]; then
+        echo "Waiting for CI on $(git rev-parse --short HEAD)…"
+        gh run watch "$ci_run" --exit-status >/dev/null || die "CI failed on $(git rev-parse --short HEAD). Fix main first."
+    elif [ "$ci_conclusion" != success ]; then
+        die "CI failed on $(git rev-parse --short HEAD) ($ci_conclusion). Fix main first."
+    fi
+    ok "main ($(git rev-parse --short HEAD)) is clean, pushed and green."
+    git log -1 --format='   %h %s'
+    read -r -p "Release $tag from this commit? [y/N] " answer
+    case "$answer" in [Yy]*) ;; *) die "Nothing released." ;; esac
+    git tag "$tag"
+    git push --quiet origin "$tag"
+    ok "Pushed $tag."
+fi
+
+# ---------------------------------------------------------------------------------------
+step "2. Release workflow (images, GitHub release, Homebrew)"
+run=""
+for _ in $(seq 1 30); do
+    run="$(gh run list --workflow release.yml --branch "$tag" -L 1 --json databaseId -q '.[0].databaseId')"
+    [ -n "$run" ] && break
+    sleep 5
+done
+[ -n "$run" ] || die "The Release workflow didn't start for $tag. Check the Actions tab, then run bin/release $version again."
+if [ "$(gh run view "$run" --json status -q .status)" != completed ]; then
+    echo "Waiting for the Release workflow (a few minutes)…"
+    gh run watch "$run" --exit-status >/dev/null || true
+fi
+[ "$(gh run view "$run" --json conclusion -q .conclusion)" = success ] \
+    || die "The Release workflow failed: gh run view $run --web. Fix it and rerun it there, then run bin/release $version again."
+ok "Public images and the GitHub release are out."
+case "$version" in
+    *-*) echo "  (A pre-release: Homebrew and 'latest' aren't updated.)" ;;
+    *)
+        if gh run view "$run" --log 2>/dev/null | grep -q "HOMEBREW_TAP_TOKEN isn't set"; then
+            echo "! Homebrew wasn't updated: the HOMEBREW_TAP_TOKEN secret is missing or expired (see the runbook)." >&2
+        else
+            ok "Homebrew formula updated."
+        fi
+        ;;
+esac
+
+# ---------------------------------------------------------------------------------------
+step "3. Licensed image (amd64 and arm64; amd64 is slow on Apple silicon)"
+bin/publish-private-image "$version"
+
+echo ""
+ok "D-cubby $version is released. Servers get it with: dcubby upgrade"

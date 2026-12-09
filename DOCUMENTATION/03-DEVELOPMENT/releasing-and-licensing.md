@@ -26,9 +26,8 @@ and only downloads (installing or upgrading the licensed image) go through the W
 | Secret | Used for | Lives in | Notes |
 |---|---|---|---|
 | License signing key (Ed25519 private key) | Issuing license keys | A private file outside every repository, plus a backup | Losing it means you can't issue keys; leaking it means anyone can. Its public key ships in dam-sync and the Worker. |
-| `DAM_SYNC_GITHUB_TOKEN` | Building the licensed image | Your shell, when publishing | Read access to `scervera/dam-sync` only. |
-| R2 API token | Uploading images | `aws configure --profile dcubby-r2` on your Mac | Object Read & Write on `dcubby-releases` only. |
-| `R2_ACCOUNT_ID` | The R2 endpoint | Your shell profile | Not secret, just needed. |
+| GitHub access to `scervera/dam-sync` | Building the licensed image | Your `gh` login (`gh auth login`) | Used automatically; `DAM_SYNC_GITHUB_TOKEN` overrides it. No separate token to create or store. |
+| R2 API token and endpoint | Uploading images | The `dcubby-r2` profile in `~/.aws/` on your Mac | Object Read & Write on `dcubby-releases` only. |
 | `HOMEBREW_TAP_TOKEN` | The workflow writing the formula | GitHub → d-cubby → Settings → Secrets → Actions | Fine-grained, Contents write on `scervera/homebrew-tap` only. **It expires**: see below. |
 | `LINK_SECRET` | Signing download links | Cloudflare (Worker secret) | Replacing it only invalidates links issued in the last 15 minutes. |
 | `REVOKED_LICENSE_IDS` | Refusing downloads to revoked licenses | Cloudflare (Worker secret) | Can't be read back: keep your own copy. |
@@ -41,46 +40,52 @@ and only downloads (installing or upgrading the licensed image) go through the W
    in your calendar. When it expires, releases still succeed, but the Homebrew job only
    warns "HOMEBREW_TAP_TOKEN isn't set" or fails to push, and Homebrew users stop
    getting updates. To renew, make a new token and run the same `gh secret set`.
-2. **Cloudflare:** the R2 bucket, the upload token, the `www` record and the Worker
-   deploy. See the [Worker README](../../packaging/download-worker/README.md#one-time-setup).
+2. **Cloudflare:** the R2 bucket, the upload token (saved in the `dcubby-r2` aws profile
+   with its endpoint), the `www` record and the Worker deploy. See the
+   [Worker README](../../packaging/download-worker/README.md#one-time-setup).
 3. **License signing key:** made once by the dam-sync agent. Keep it outside every
    repository, with an offline backup.
 
 ## Each release
 
-1. **Check `main`.** CI must be green on `main`. If dam-sync changed, bump its tag in
-   `apps/api/Gemfile` first and run `BUNDLE_WITH=sync bundle lock`.
-2. **Tag it.** Version numbers come only from the tag:
-   ```bash
-   git switch main && git pull
-   git tag v0.3.0 && git push origin v0.3.0
-   ```
-3. **Wait for the Release workflow** (Actions tab). It publishes the public images, a
-   GitHub release with the bundles and `get-dcubby.sh`, and the Homebrew formula. Check
-   that the "Homebrew formula" job really pushed, not just warned.
-4. **Publish the licensed image right away.** From the moment the tag is out,
-   `dcubby upgrade` offers the new version everywhere. Licensed servers that try before
-   you publish get "The licensed image for version 0.3.0 … isn't available yet" and stay
-   on their current version unchanged.
-   ```bash
-   git fetch --tags
-   export DAM_SYNC_GITHUB_TOKEN=<token>
-   bin/publish-private-image 0.3.0
-   ```
-   This takes a while (amd64 builds under emulation on Apple silicon). The workflow's
-   summary page shows this reminder too.
-5. **Check it from outside:**
-   ```bash
-   brew update && brew upgrade dcubby && dcubby version      # Homebrew got the new formula
-   curl -s 'https://www.d-cubby.com/download/api?version=0.3.0&arch=arm64'   # "no license key was sent"
-   ```
-   Then run `dcubby upgrade` on a test server, licensed if possible.
+From an up-to-date `main` that's green in CI:
+
+```bash
+bin/release 0.3.1
+```
+
+It runs the whole release and tells you what it's doing:
+1. **Checks:** `main` is checked out, clean, pushed, and green in CI.
+2. **Tag:** it shows the commit, asks for confirmation, then tags `v0.3.1` and pushes the
+   tag. Version numbers come only from the tag.
+3. **Waits for the Release workflow:** the public images, the GitHub release with the
+   bundles and `get-dcubby.sh`, and the Homebrew formula. It warns if the Homebrew token
+   is missing or expired.
+4. **Publishes the licensed image:** `bin/publish-private-image` builds amd64 and arm64
+   from the tag and uploads them to R2. amd64 builds under emulation on Apple silicon, so
+   this step takes a while.
+
+If anything stops it (a failed upload, a closed laptop), run the same command again. It
+skips the steps that are done, including architectures that are already uploaded.
+
+Run it straight through. From the moment the tag is out, `dcubby upgrade` offers the new
+version everywhere. Licensed servers that try before step 4 finishes get "The licensed
+image for version 0.3.1 … isn't available yet" and stay on their current version.
+
+Afterwards, check from outside if you like:
+```bash
+brew update && brew upgrade dcubby && dcubby version
+```
+and run `dcubby upgrade` on a test server.
+
+If dam-sync changed, bump its tag in `apps/api/Gemfile` and run
+`BUNDLE_WITH=sync bundle lock` before releasing.
 
 **Pre-releases** (tags with a hyphen, for example `v0.3.0-rc.1`) don't become "latest", so
 `dcubby upgrade` and the get script don't offer them and Homebrew isn't updated. Install
 one with `DCUBBY_VERSION=0.3.0-rc.1` before the get script, or with
-`dcubby upgrade --version 0.3.0-rc.1`. Publish its licensed image the same way to test
-licensed upgrades.
+`dcubby upgrade --version 0.3.0-rc.1`. `bin/release 0.3.0-rc.1` publishes its licensed
+image too, for testing licensed upgrades.
 
 **A broken release:** publish a fixed patch release (`v0.3.1`) rather than deleting tags.
 Servers that already upgraded move forward with `dcubby upgrade`.
