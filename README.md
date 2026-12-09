@@ -12,6 +12,7 @@ D-cubby is built on the [`dam`](https://github.com/scervera/dam) Rails engine an
 - [Backups](#backups)
 - [Starting over](#starting-over)
 - [Automating the install](#automating-the-install)
+- [Desktop sync for the D-cubby Mac app](#desktop-sync-for-the-d-cubby-mac-app)
 - [Private build with desktop sync](#private-build-with-desktop-sync)
 - [Troubleshooting](#troubleshooting)
 - [Development](#development)
@@ -32,14 +33,36 @@ D-cubby runs as a few Docker containers on one server.
 
 ### Run the installer
 
+First install the `dcubby` command, which installs, upgrades and runs D-cubby.
+
+On a Mac with [Homebrew](https://brew.sh):
+
 ```bash
-curl -fsSL https://github.com/scervera/d-cubby/releases/latest/download/d-cubby.tar.gz | tar xz
-cd d-cubby && ./install.sh
+brew install scervera/tap/dcubby
 ```
 
-This always fetches the newest release. To install a specific version, use its own file,
-e.g. `.../releases/download/v0.2.0/d-cubby-0.2.0.tar.gz` (folder `d-cubby-0.2.0`); each
-release also lists a `.sha256` checksum for every download.
+On Linux (or a Mac without Homebrew):
+
+```bash
+curl -fsSL https://github.com/scervera/d-cubby/releases/latest/download/get-dcubby.sh | bash
+```
+
+As root it goes in `/usr/local`, otherwise in `~/.local` (make sure `~/.local/bin` is on
+your `PATH`). For a specific release: `DCUBBY_VERSION=0.3.0` before `bash`.
+
+Then install D-cubby:
+
+```bash
+dcubby install
+```
+
+D-cubby's settings and Compose files go in `/opt/d-cubby` when you run as root and
+`~/d-cubby` otherwise; choose another folder with `dcubby install --home /srv/d-cubby`.
+dcubby remembers the folder.
+
+Without dcubby, the release bundle works as before: download
+`.../releases/latest/download/d-cubby.tar.gz`, unpack it, and run `./install.sh` in the
+`d-cubby` folder. Each release lists a `.sha256` checksum for every download.
 
 The installer asks a few questions and tests each answer live before saving:
 
@@ -65,43 +88,43 @@ Open the setup page, enter the token, and create your organization and owner acc
 
 ## Everyday commands
 
-Run these in the install folder:
-
 | Task | Command |
 |------|---------|
-| Change settings | `./install.sh --reconfigure` |
-| Test storage, email, AI and faces | `./install.sh --check --test-email you@example.org` |
-| Status / logs | `docker compose ps` · `docker compose logs -f` |
-| Stop / start | `docker compose stop` · `docker compose up -d` |
+| Change settings | `dcubby reconfigure` |
+| Test storage, email, AI and faces | `dcubby check --test-email you@example.org` |
+| Upgrade | `dcubby upgrade` |
+| Status / logs | `dcubby status` · `dcubby logs` |
+| Stop / start | `dcubby stop` · `dcubby start` |
+| Anything else in Docker Compose | `dcubby compose …` |
+
+Without dcubby, run `./install.sh --reconfigure`, `./install.sh --check` and
+`docker compose …` in the install folder.
 
 Settings that live in `.env` (address, storage, email, AI, secrets) can only be changed
-with `./install.sh --reconfigure`; Settings → System status in the app shows them and
+with `dcubby reconfigure`; Settings → System status in the app shows them and
 can test them. Your organization's name, logo, language, users and recycle-bin period are
 changed in the app.
 
 ## Upgrading
 
-Back up first (see [Backups](#backups)). Then, in the install folder (the one with your `.env`):
+Back up first (see [Backups](#backups)). Then:
 
 ```bash
-./install.sh --reconfigure --version 0.2.0    # or set APP_VERSION in .env
+dcubby upgrade                   # the newest release
+dcubby upgrade --version 0.3.0   # a specific one
 ```
 
-or, keeping your settings: `docker compose pull && docker compose up -d`. Database
-changes are applied automatically when the new version starts.
+It updates the dcubby command first (through Homebrew if that's how you installed it),
+then the install folder's Compose files and the images, and restarts D-cubby. Your
+settings are kept, and database changes are applied when the new version starts.
 
-To upgrade with a newer release download instead, run the install command from the folder
-**above** your install folder, not inside it. It unpacks over the `d-cubby` folder,
-updating the installer and Compose files and leaving your `.env` alone:
+**Installed before dcubby existed** (from a release folder with `./install.sh`)? Install
+dcubby as above, then run `dcubby upgrade` once inside that folder. From then on dcubby
+remembers it.
 
-```bash
-cd ..        # the folder that contains your d-cubby/ install folder
-curl -fsSL https://github.com/scervera/d-cubby/releases/latest/download/d-cubby.tar.gz | tar xz
-cd d-cubby && ./install.sh --reconfigure
-```
-
-If your install folder has another name (e.g. `d-cubby-0.2.0`), copy its `.env` into the
-new `d-cubby` folder before running the installer.
+Without dcubby: download the new release bundle into the folder **above** your install
+folder (it unpacks over `d-cubby/` and leaves `.env` alone), then run
+`./install.sh --upgrade` in the install folder.
 
 Your data lives in Docker volumes (`d-cubby_pgdata`, `d-cubby_storage`), not in the folder,
 so every install folder on a server uses the same data. If the installer finds that data
@@ -159,6 +182,25 @@ DAM_AI_PROVIDER=anthropic DAM_AI_API_KEY=sk-ant-… \
 ./install.sh --non-interactive
 ```
 
+## Desktop sync for the D-cubby Mac app
+
+The D-cubby Mac app syncs your library to a Mac and drags files into Finder and Final Cut
+Pro. It needs a license for your server. To enable ability to use the D-cubby Mac client,
+purchase a license at https://www.d-cubby.com. Then:
+
+```bash
+dcubby license add DCUBBY1.…    # downloads the licensed image and restarts D-cubby
+dcubby license status           # who it's for, when it expires, devices in use
+dcubby license remove           # back to the public image
+```
+
+Adding a license changes only the API image; your data, users and files stay. If the key
+is refused or the download fails, nothing changes. Keep the key private: it's saved in
+`.env` and it's what downloads the licensed image. Upgrades download the matching
+licensed image automatically.
+
+Without dcubby: `./install.sh --license DCUBBY1.…` and `./install.sh --remove-license`.
+
 ## Private build with desktop sync
 
 Desktop sync for the D-cubby Mac app comes from `dam-sync`, a private gem. The public
@@ -174,13 +216,15 @@ export OPTIONAL_GEMS=sync DAM_SYNC_GITHUB_TOKEN=<token>
   `d-cubby-api`, so it can't be mistaken for the public image.
 - **Never push it to a public registry.** It contains dam-sync's source code. The token
   is used only during the build and isn't stored in the image.
-- Keep `OPTIONAL_GEMS=sync` set and use `--build` every time you run the installer or
-  Compose. Without them, Compose uses the public image, which has no desktop sync.
+- The installer saves `OPTIONAL_GEMS=sync` in `.env`, so later runs and Compose keep
+  using the private image. Keep using `--build` with the installer to rebuild it.
 - To check which one you're running: `docker image inspect <image>` shows
   `BUNDLE_WITH=sync` only in the private image.
 - **Desktop sync needs a license key.** The installer asks for it when `OPTIONAL_GEMS=sync`
   is set. To add or replace it later, run `./install.sh --reconfigure` (it shows the end
-  of the current key). With `--non-interactive`, set `DAM_SYNC_LICENSE`. Without a valid key, the sync API refuses
+  of the current key). With `--non-interactive`, set `DAM_SYNC_LICENSE`. Customers don't
+  build: `dcubby license add KEY` downloads the image (see the section above). Without a
+  valid key, the sync API refuses
   requests, and the Mac app says why. Signed-in devices can still be listed and removed
   under Settings → Devices. Keep the key secret: it also downloads the private image.
 

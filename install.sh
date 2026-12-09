@@ -6,6 +6,13 @@
 #   ./install.sh --reconfigure       change settings (current values are the defaults)
 #   ./install.sh --check             live-test storage, email, AI and face detection
 #   ./install.sh --non-interactive   install from environment variables (see below)
+#   ./install.sh --upgrade           run this bundle's version, keeping every setting
+#   ./install.sh --license KEY       turn on desktop sync for the D-cubby Mac app: downloads
+#                                    the licensed image (works with an install or --upgrade)
+#   ./install.sh --remove-license    go back to the public image
+#
+# Most people run these through the dcubby command (dcubby install, dcubby upgrade,
+# dcubby license add KEY), which keeps this folder's files up to date.
 #
 # Options:
 #   --version TAG     image tag to run (default: latest, or APP_VERSION from .env)
@@ -15,7 +22,8 @@
 #   --test-email ADDR address for the SMTP test email (--check / --non-interactive)
 #   --reset           delete this server's D-cubby data (database, uploaded files in the
 #                     Docker volume, certificates) and install fresh; asks before deleting
-#   --yes             with --reset --non-interactive: delete without asking
+#   --yes             with --reset --non-interactive: delete without asking; with
+#                     --remove-license: don't ask
 #   -h, --help
 #
 # If D-cubby data already exists on this server (from an earlier install, perhaps in another
@@ -56,15 +64,19 @@ step() { echo ""; echo -e "${BOLD}── $* ──${NC}"; }
 
 PROBE_FILE="$ROOT/.env.probe"
 # Compose project name, from `name:` in docker-compose.yml. Volumes are named <project>_<volume>.
-PROJECT=d-cubby
+# COMPOSE_PROJECT_NAME runs a second, separate install (e.g. for testing).
+PROJECT="${COMPOSE_PROJECT_NAME:-d-cubby}"
 
-trap 'rm -f "$PENDING_FILE" "$PROBE_FILE"' EXIT
+WORK_DIR=""
+trap 'rm -f "$PENDING_FILE" "$PROBE_FILE"; [ -z "$WORK_DIR" ] || rm -rf "$WORK_DIR"' EXIT
 
 # ---------------------------------------------------------------------------------------
 # Options
 # ---------------------------------------------------------------------------------------
 MODE=install; INTERACTIVE=true; BUILD=false; START=true; RUN_TESTS=true; TEST_EMAIL=""; VERSION_OPT=""
-RESET=false; ASSUME_YES=false
+RESET=false; ASSUME_YES=false; LICENSE_OPT=""
+# Kept when .env is loaded, so OPTIONAL_GEMS=sync ./install.sh --build still means the private build.
+SHELL_OPTIONAL_GEMS="${OPTIONAL_GEMS:-}"
 while [ $# -gt 0 ]; do
     case "$1" in
         --reconfigure) MODE=reconfigure ;;
@@ -77,6 +89,9 @@ while [ $# -gt 0 ]; do
         --test-email) [ -n "${2:-}" ] || die "--test-email needs an address"; TEST_EMAIL="$2"; shift ;;
         --reset) RESET=true ;;
         --yes) ASSUME_YES=true ;;
+        --upgrade) MODE=upgrade ;;
+        --license) [ -n "${2:-}" ] || die "--license needs a key"; LICENSE_OPT="$2"; shift ;;
+        --remove-license) MODE=remove-license ;;
         -h|--help) sed -n '2,/^$/p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) die "unknown option: $1 (see --help)" ;;
     esac
@@ -84,6 +99,10 @@ while [ $# -gt 0 ]; do
 done
 [ -t 0 ] || [ "$MODE" = check ] || INTERACTIVE=false
 [ "$RESET" = true ] && [ "$MODE" != install ] && die "--reset can't be combined with --reconfigure or --check"
+# --license with an existing install (and no other mode) only adds the license.
+[ -n "$LICENSE_OPT" ] && [ "$MODE" = install ] && [ -f "$ENV_FILE" ] && MODE=license
+# Upgrading and adding a license keep every setting, so they ask nothing.
+case "$MODE" in upgrade|license) INTERACTIVE=false ;; esac
 
 # ---------------------------------------------------------------------------------------
 # Settings storage: every setting is a shell variable named like its .env key.
@@ -95,7 +114,7 @@ MAX_UPLOAD_SIZE_GB DAM_MAX_FILE_SIZE_GB WATCHED_MOUNTS WATCHED_FOLDER_KEEP_ORIGI
 SMTP_HOST SMTP_PORT SMTP_USERNAME SMTP_PASSWORD SMTP_TLS SMTP_FROM
 DAM_AI_PROVIDER DAM_AI_API_KEY DAM_AI_MODEL DAM_AI_BASE_URL
 DAM_FACE_DETECTION_ENABLED AWS_REGION AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY
-DAM_SYNC_LICENSE
+DAM_SYNC_LICENSE OPTIONAL_GEMS
 WEB_CONCURRENCY RAILS_MAX_THREADS JOB_CONCURRENCY"
 SECRET_KEYS=" SECRET_KEY_BASE JWT_SECRET_KEY POSTGRES_PASSWORD SETUP_TOKEN S3_SECRET_ACCESS_KEY SMTP_PASSWORD DAM_AI_API_KEY AWS_SECRET_ACCESS_KEY DAM_SYNC_LICENSE "
 
@@ -218,9 +237,15 @@ prepare_images() {
         info "Building images from this checkout (first build takes a few minutes)…"
         dc "$PENDING_FILE" build api web
     else
+        local pull="api web"
+        if is_private; then
+            fetch_private_image
+            pull="web"
+        fi
         info "Downloading D-cubby ${APP_VERSION} images…"
-        if ! dc "$PENDING_FILE" pull --quiet api web; then
-            if docker image inspect "ghcr.io/scervera/d-cubby-api:${APP_VERSION}" "ghcr.io/scervera/d-cubby-web:${APP_VERSION}" >/dev/null 2>&1; then
+        # shellcheck disable=SC2086
+        if ! dc "$PENDING_FILE" pull --quiet $pull; then
+            if docker image inspect "$(api_image)" "ghcr.io/scervera/d-cubby-web:${APP_VERSION}" >/dev/null 2>&1; then
                 warn "Couldn't download ${APP_VERSION}; using the copies already on this server."
             else
                 die "couldn't pull the images (check the version tag and your internet connection)"
@@ -228,6 +253,92 @@ prepare_images() {
         fi
     fi
     images_ready=true
+}
+
+# ---------------------------------------------------------------------------------------
+# The licensed (private) API image, with desktop sync for the D-cubby Mac app. It isn't in
+# any registry: the license key downloads it from the D-cubby website.
+# ---------------------------------------------------------------------------------------
+PRIVATE_IMAGE=ghcr.io/scervera/d-cubby-api-sync
+# Where licensed images come from. D_CUBBY_IMAGE_SOURCE=/path/to/image.tar.gz (with a
+# .sha256 file next to it) uses a local file instead, for testing.
+DOWNLOAD_URL="${D_CUBBY_DOWNLOAD_URL:-https://www.d-cubby.com/download/api}"
+
+is_private() { [ "${OPTIONAL_GEMS:-}" = sync ]; }
+api_image() { if is_private; then echo "$PRIVATE_IMAGE:$APP_VERSION"; else echo "ghcr.io/scervera/d-cubby-api:$APP_VERSION"; fi; }
+
+sha256_of() {
+    if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1
+    else shasum -a 256 "$1" | cut -d' ' -f1; fi
+}
+
+fetch_private_image() {
+    local image arch file expected
+    image="$(api_image)"
+    [ -n "${DAM_SYNC_LICENSE:-}" ] || die "Desktop sync needs a license key: ./install.sh --license KEY"
+    case "$APP_VERSION" in
+        latest|'') die "The licensed image needs a release version, not 'latest'. Pass --version, e.g. --version 0.3.0" ;;
+    esac
+    if docker image inspect "$image" >/dev/null 2>&1; then
+        ok "The licensed image for ${APP_VERSION} is already on this server."
+        return 0
+    fi
+    WORK_DIR="${WORK_DIR:-$(mktemp -d)}"
+    file="$WORK_DIR/api-image.tar.gz"
+    if [ -n "${D_CUBBY_IMAGE_SOURCE:-}" ]; then
+        info "Using the licensed image from ${D_CUBBY_IMAGE_SOURCE}…"
+        cp "$D_CUBBY_IMAGE_SOURCE" "$file"
+        expected="$(cut -d' ' -f1 < "${D_CUBBY_IMAGE_SOURCE}.sha256")"
+    else
+        arch="$(docker version --format '{{.Server.Arch}}' 2>/dev/null || true)"
+        case "$arch" in amd64|arm64) ;; x86_64) arch=amd64 ;; aarch64) arch=arm64 ;;
+            *) die "Licensed images are made for amd64 and arm64; this server's Docker reports '${arch:-nothing}'." ;; esac
+        info "Downloading the licensed D-cubby ${APP_VERSION} image (${arch})…"
+        expected="$(download_private_image "$arch" "$file")" || exit 1
+    fi
+    [ -n "$expected" ] || die "The download didn't come with a checksum, so it can't be checked."
+    [ "$(sha256_of "$file")" = "$expected" ] || die "The downloaded image doesn't match its checksum. Try again."
+    docker load --quiet --input "$file" >/dev/null || die "Docker couldn't load the downloaded image."
+    docker image inspect "$image" >/dev/null 2>&1 || die "The download didn't contain $image."
+    rm -f "$file"
+    ok "Licensed image $image loaded."
+}
+
+# download_private_image ARCH FILE — prints the expected SHA-256. The key goes in a header
+# read from a private file, so it never appears in a URL, a log or the process list.
+download_private_image() {
+    local arch="$1" file="$2" headers="$WORK_DIR/request-headers" response="$WORK_DIR/response-headers"
+    local body="$WORK_DIR/response-body" status location checksum
+    ( umask 077; printf 'Authorization: Bearer %s\n' "$DAM_SYNC_LICENSE" > "$headers" )
+    status="$(curl -sS -o "$body" -D "$response" -w '%{http_code}' -H "@$headers" \
+        "${DOWNLOAD_URL}?version=${APP_VERSION}&arch=${arch}" 2>/dev/null)" || status=000
+    rm -f "$headers"
+    case "$status" in
+        301|302|303|307) ;;
+        401) die "The license key was refused: $(reason "$body" "it isn't valid")." ;;
+        403) die "The license key was refused: $(reason "$body" "it has expired")." ;;
+        404) die "There's no licensed image for version ${APP_VERSION} (${arch})." ;;
+        000) die "Couldn't reach ${DOWNLOAD_URL} (check the internet connection)." ;;
+        *) die "The download failed (HTTP $status): $(reason "$body" "no reason given")." ;;
+    esac
+    location="$(header_value Location "$response")"
+    checksum="$(header_value X-Checksum-SHA256 "$response")"
+    [ -n "$location" ] || die "The download server didn't say where the image is."
+    # A redirect to a path on the same site.
+    case "$location" in /*) location="$(printf '%s' "$DOWNLOAD_URL" | sed -E 's#^(https?://[^/]+).*#\1#')$location" ;; esac
+    curl -fsSL --retry 3 -o "$file" "$location" || die "Downloading the image failed. Try again."
+    printf '%s' "$checksum"
+}
+
+header_value() {  # header_value NAME FILE — the last value of that response header
+    grep -i "^$1:" "$2" | tail -1 | cut -d: -f2- | tr -d '\r' | sed -e 's/^ *//' -e 's/ *$//'
+}
+
+reason() {  # reason BODY_FILE FALLBACK — the server's one-line explanation, if it gave one
+    local text
+    text="$(head -c 300 "$1" 2>/dev/null | tr -d '\r' | head -1)"
+    text="${text%.}"  # the caller adds the full stop
+    case "$text" in ''|'<'*|'{'*) printf '%s' "$2" ;; *) printf '%s' "$text" ;; esac
 }
 
 # run_check NAME [extra docker args] — runs bin/rails d_cubby:check:NAME with pending settings.
@@ -907,6 +1018,60 @@ if [ "$MODE" = check ]; then
     exit 0
 fi
 
+# --upgrade, --license KEY and --remove-license change one thing in an existing install.
+if [ "$MODE" = upgrade ] || [ "$MODE" = license ] || [ "$MODE" = remove-license ]; then
+    [ -f "$ENV_FILE" ] || die "D-cubby isn't installed here (no .env). Install it first: ./install.sh"
+    preflight
+    load_env_file "$ENV_FILE"
+    [ -n "$SHELL_OPTIONAL_GEMS" ] && OPTIONAL_GEMS="$SHELL_OPTIONAL_GEMS"
+    case "$MODE" in
+        upgrade)
+            [ -n "$VERSION_OPT" ] && APP_VERSION="$VERSION_OPT"
+            # A release bundle's VERSION is the version it upgrades to.
+            if [ -z "$VERSION_OPT" ] && [ -f "$ROOT/VERSION" ]; then APP_VERSION="$(tr -d '[:space:]' < "$ROOT/VERSION")"; fi
+            APP_VERSION="${APP_VERSION:-latest}"
+            step "Upgrading D-cubby to ${APP_VERSION}"
+            ;;
+        license)
+            [ -n "$VERSION_OPT" ] && APP_VERSION="$VERSION_OPT"
+            step "Turning on desktop sync"
+            ;;
+        remove-license)
+            step "Going back to the public image"
+            if ! is_private; then ok "This install already uses the public image."; exit 0; fi
+            echo "Desktop sync stops: Macs can't sync, but they keep their downloaded files. Their"
+            echo "devices stay listed, so adding a license again brings them back."
+            [ "$ASSUME_YES" = true ] || yes_no "Remove the license and use the public image?" n || die "Nothing changed."
+            DAM_SYNC_LICENSE=""; OPTIONAL_GEMS=""
+            ;;
+    esac
+    if [ -n "$LICENSE_OPT" ]; then
+        LICENSE_OPT="$(printf '%s' "$LICENSE_OPT" | tr -d '[:space:]')"
+        license_format_ok "$LICENSE_OPT" || die "That doesn't look like a license key (it starts with DCUBBY1.)."
+        DAM_SYNC_LICENSE="$LICENSE_OPT"; OPTIONAL_GEMS=sync
+        summary="$(license_summary "$DAM_SYNC_LICENSE")"
+        ok "License key ending in $(license_tail "$DAM_SYNC_LICENSE")${summary:+ ($summary)}."
+    fi
+    APP_VERSION="${APP_VERSION:-latest}"
+    # Nothing is saved until the images are ready, so a refused key or failed download
+    # leaves this install as it was.
+    prepare_images
+    cp "$ENV_FILE" "$ENV_FILE.bak"; chmod 600 "$ENV_FILE.bak"
+    write_env_file "$ENV_FILE"
+    write_override
+    ok "Settings saved to .env."
+    [ "$START" = true ] || { info "Start D-cubby with: docker compose up -d"; exit 0; }
+    start_stack
+    echo ""
+    ok "D-cubby ${APP_VERSION} is running at ${BOLD}${APP_URL}${NC}"
+    if is_private; then
+        ok "Desktop sync is on. Sign in from the D-cubby Mac app with your D-cubby account."
+    else
+        info "To enable ability to use the D-cubby Mac client, purchase a license at https://www.d-cubby.com"
+    fi
+    exit 0
+fi
+
 preflight
 [ "$RESET" = true ] && reset_install
 
@@ -933,6 +1098,12 @@ if [ -f "$ENV_FILE" ]; then
     fi
     cp "$ENV_FILE" "$ENV_FILE.bak"
     chmod 600 "$ENV_FILE.bak"
+fi
+[ -n "$SHELL_OPTIONAL_GEMS" ] && OPTIONAL_GEMS="$SHELL_OPTIONAL_GEMS"
+if [ -n "$LICENSE_OPT" ]; then
+    LICENSE_OPT="$(printf '%s' "$LICENSE_OPT" | tr -d '[:space:]')"
+    license_format_ok "$LICENSE_OPT" || die "That doesn't look like a license key (it starts with DCUBBY1.)."
+    DAM_SYNC_LICENSE="$LICENSE_OPT"; OPTIONAL_GEMS=sync
 fi
 
 # Non-interactive: environment variables win over .env values. They're already exported
@@ -994,6 +1165,13 @@ if setup_needed; then
     echo "  Keep the token private; it works only until the first account is created."
 fi
 echo ""
-echo "  Change settings:  ./install.sh --reconfigure"
-echo "  Test services:    ./install.sh --check"
-echo "  Logs:             docker compose logs -f"
+if [ -n "${DCUBBY_CLI:-}" ]; then  # run by the dcubby command
+    echo "  Change settings:  dcubby reconfigure"
+    echo "  Test services:    dcubby check"
+    echo "  Upgrade:          dcubby upgrade"
+    echo "  Status and logs:  dcubby status · dcubby logs"
+else
+    echo "  Change settings:  ./install.sh --reconfigure"
+    echo "  Test services:    ./install.sh --check"
+    echo "  Logs:             docker compose logs -f"
+fi

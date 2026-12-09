@@ -16,7 +16,9 @@ x-app-env: &app-env
   WATCHED_FOLDER_ROOTS: /watched
 
 x-api: &api
-  image: ghcr.io/scervera/d-cubby-api:${APP_VERSION:-latest}
+  # OPTIONAL_GEMS=sync: the licensed image with desktop sync (loaded by the installer with
+  # the license key; it's in no registry). Otherwise the public image.
+  image: ghcr.io/scervera/d-cubby-api${OPTIONAL_GEMS:+-sync}:${APP_VERSION:-latest}
   restart: unless-stopped
   env_file: ${D_CUBBY_ENV_FILE:-.env}
   environment: *app-env
