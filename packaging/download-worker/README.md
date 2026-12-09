@@ -68,9 +68,21 @@ Building amd64 on Apple silicon runs under emulation, so expect it to take a whi
 
 ## Revoking a license
 
-Add its id (the `id` in the key's payload, for example `lic_…`; `bin/license verify KEY` in
-dam-sync shows it) to `REVOKED_LICENSE_IDS` in `wrangler.toml`, then
-`npx wrangler@4 deploy`. That stops downloads. To also stop the customer's server from
+The revoked list is a Worker secret, so it isn't in this public repository, and changing
+it takes effect without a commit or a deploy:
+
+```bash
+cd packaging/download-worker
+npx wrangler@4 secret put REVOKED_LICENSE_IDS     # paste: lic_abc123,lic_def456
+```
+
+A license's id is the `id` in its key's payload, for example `lic_…`. dam-sync's
+`bin/license verify KEY` shows it. The command **replaces** the whole list, and Cloudflare
+can't show a secret's value again, so keep the current list somewhere private (for example,
+next to your record of issued licenses) and paste all of it each time. To clear the list:
+`npx wrangler@4 secret delete REVOKED_LICENSE_IDS`.
+
+Revoking stops downloads. To also stop the customer's server from
 syncing, the key has to expire: dam-sync checks keys offline, so it can't be told about
 revocations.
 

@@ -13,9 +13,8 @@ routes = [
 binding = "RELEASES"
 bucket_name = "dcubby-releases"
 
-[vars]
-# License ids (the "id" in a key, e.g. lic_…) refused for downloads, comma-separated.
-REVOKED_LICENSE_IDS = ""
-
-# Secret, set once with: npx wrangler@4 secret put LINK_SECRET
-#   LINK_SECRET  signs the 15-minute download links (any long random string)
+# Secrets (kept in Cloudflare, never in this repository):
+#   LINK_SECRET          signs the 15-minute download links (any long random string).
+#                        Set once: openssl rand -hex 32 | npx wrangler@4 secret put LINK_SECRET
+#   REVOKED_LICENSE_IDS  license ids refused for downloads, comma-separated (optional).
+#                        See README.md, "Revoking a license".
