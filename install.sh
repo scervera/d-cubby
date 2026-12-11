@@ -213,6 +213,134 @@ yes_no() {  # yes_no "Question" default(y|n)
 }
 
 # ---------------------------------------------------------------------------------------
+# Folder picker
+# ---------------------------------------------------------------------------------------
+# An example path that fits this server, for prompts.
+example_folder() {
+    if [ "$(uname -s)" = Darwin ]; then echo "$HOME/$1"; else echo "/srv/$1"; fi
+}
+
+# human_kb KB — a short size like "120 GB".
+human_kb() {
+    awk -v k="$1" 'BEGIN { split("KB MB GB TB PB", u, " "); i = 1
+        while (k >= 1024 && i < 5) { k /= 1024; i++ }
+        if (k < 10 && i > 1) printf "%.1f %s", k, u[i]; else printf "%d %s", k, u[i] }'
+}
+
+# free_space DIR — free space on DIR's disk, or nothing if df can't tell.
+free_space() {
+    local kb
+    kb="$(df -Pk "$1" 2>/dev/null | awk 'NR == 2 { print $4 }')" || return 0
+    case "$kb" in ''|*[!0-9]*) return 0 ;; esac
+    human_kb "$kb"
+}
+
+# list_disks — one place per line to start looking for a folder: the home folder (unless
+# root's), then mounted disks. macOS: /Volumes (the startup disk there is a link to /).
+# Linux: real file systems, without system mounts.
+list_disks() {
+    local d
+    if [ "$(id -u)" != 0 ] && [ -d "${HOME:-}" ]; then echo "$HOME"; fi
+    if [ "$(uname -s)" = Darwin ]; then
+        echo /
+        for d in /Volumes/*; do
+            if [ -d "$d" ] && [ ! -L "$d" ]; then echo "$d"; fi
+        done
+    else
+        { df -P -x tmpfs -x devtmpfs -x squashfs -x overlay -x efivarfs 2>/dev/null || df -P 2>/dev/null || true; } |
+            awk 'NR > 1 { $1 = $2 = $3 = $4 = $5 = ""; sub(/^ +/, ""); print }' |
+            while IFS= read -r d; do
+                case "$d" in
+                    /boot|/boot/*|/snap/*|/run|/run/*|/dev|/dev/*|/sys|/sys/*|/proc|/proc/*|/var/lib/docker*|/etc/*) ;;
+                    *) if [ -d "$d" ]; then echo "$d"; fi ;;
+                esac
+            done
+    fi
+}
+
+# top_folders DIR — DIR's visible subfolders, at most 25 (Type a path covers the rest).
+top_folders() {
+    local d n=0
+    for d in "${1%/}"/*/; do
+        [ -d "$d" ] || continue
+        n=$((n + 1))
+        [ "$n" -le 25 ] || break
+        echo "${d%/}"
+    done
+}
+
+# pick_folder VAR "Question" create|existing — asks for a folder on this server: choose a
+# disk, then a folder at its top (or, with create, a new folder there), or type a path.
+# A bad answer asks again rather than stopping. Sets VAR to an absolute path.
+pick_folder() {
+    local var="$1" question="$2" mode="$3" current="${!1:-}" example line base pick path name free
+    local -a disks=() options=()
+    example="$(example_folder d-cubby-files)"
+    while IFS= read -r line; do
+        if [ -n "$line" ]; then disks+=("$line"); fi
+    done < <(list_disks)
+    while true; do
+        options=()
+        if [ -n "$current" ]; then options+=("keep|Keep the current folder: $current"); fi
+        for line in "${disks[@]}"; do
+            free="$(free_space "$line")"
+            if [ "$line" = "${HOME:-}" ]; then
+                options+=("$line|$line (your home folder)${free:+ — $free free}")
+            else
+                options+=("$line|$line${free:+ — $free free}")
+            fi
+        done
+        options+=("type|Type a path")
+        base=""
+        choose base "$question" "${options[@]}"
+        if [ "$base" = keep ]; then
+            path="$current"
+        elif [ "$base" = type ]; then
+            ask path "Folder (full path, e.g. $example)" ""
+        else
+            options=("$base|This folder: $base")
+            while IFS= read -r line; do options+=("$line|${line##*/}/"); done < <(top_folders "$base")
+            if [ "$mode" = create ]; then options+=("new|Create a new folder in $base"); fi
+            options+=("type|Type a path" "back|Back to the list of disks")
+            pick=""
+            choose pick "Which folder in $base?" "${options[@]}"
+            case "$pick" in
+                back) continue ;;
+                type) ask path "Folder (full path, e.g. $example)" "" ;;
+                new)
+                    name=""
+                    ask name "Name of the new folder" "d-cubby-files"
+                    case "$name" in
+                        ''|.|..|*/*) warn "Use a plain folder name, like d-cubby-files."; continue ;;
+                    esac
+                    path="${base%/}/$name"
+                    ;;
+                *) path="$pick" ;;
+            esac
+        fi
+        case "$path" in \~) path="$HOME" ;; \~/*) path="$HOME/${path#\~/}" ;; esac
+        case "$path" in
+            '') continue ;;
+            /*) ;;
+            *) warn "Use a full path starting with /, for example $example"; continue ;;
+        esac
+        [ "$path" = / ] || path="${path%/}"
+        case "$path" in
+            *,*|*"'"*|*'"'*|*'|'*) warn "D-cubby can't use a folder whose path has a comma, quote or |. Choose another."; continue ;;
+        esac
+        if [ "$mode" = existing ]; then
+            [ -d "$path" ] || { warn "$path isn't a folder on this server."; continue; }
+        elif [ ! -d "$path" ]; then
+            yes_no "$path doesn't exist yet. Create it?" y || continue
+            mkdir -p "$path" 2>/dev/null || { warn "Couldn't create $path (create it yourself, or choose another place)."; continue; }
+            ok "Created $path"
+        fi
+        printf -v "$var" '%s' "$path"
+        return 0
+    done
+}
+
+# ---------------------------------------------------------------------------------------
 # Docker helpers
 # ---------------------------------------------------------------------------------------
 compose_files() {
@@ -461,10 +589,23 @@ configure_storage() {
             "local|On this server's disk" \
             "s3|S3-compatible object storage (AWS S3, Cloudflare R2, Backblaze B2, Wasabi, your own MinIO/Garage…)"
         if [ "$STORAGE_PROVIDER" = local ]; then
-            echo "Files go in a Docker volume unless you give a folder on this server (e.g. a large data disk)."
-            ask STORAGE_HOST_PATH "Folder for files (empty = Docker volume)" "${STORAGE_HOST_PATH:-}"
+            if [ "$INTERACTIVE" = true ]; then
+                local where=volume
+                [ -z "${STORAGE_HOST_PATH:-}" ] || where=folder
+                choose where "Where on this server?" \
+                    "volume|In a Docker volume (Docker manages it; simplest)" \
+                    "folder|In a folder I choose (for example on a large data disk)"
+                if [ "$where" = folder ]; then
+                    pick_folder STORAGE_HOST_PATH "Which disk should hold the files?" create
+                else
+                    STORAGE_HOST_PATH=""
+                fi
+            fi
             if [ -n "$STORAGE_HOST_PATH" ]; then
-                case "$STORAGE_HOST_PATH" in /*) ;; *) die "use an absolute path (starting with /)" ;; esac
+                case "$STORAGE_HOST_PATH" in
+                    /*) ;;
+                    *) die "STORAGE_HOST_PATH must be a full path starting with /, for example $(example_folder d-cubby-files)" ;;
+                esac
                 mkdir -p "$STORAGE_HOST_PATH" 2>/dev/null || die "couldn't create $STORAGE_HOST_PATH (run as a user who can, or create it first)"
                 # The app runs as uid 1000 inside the container.
                 chown 1000:1000 "$STORAGE_HOST_PATH" 2>/dev/null || \
@@ -507,8 +648,8 @@ configure_watched() {
             yes_no "Keep these?" y || mounts=""
         fi
         while yes_no "Attach a folder?" n; do
-            ask path "Folder on this server (absolute path)" ""
-            [ -d "$path" ] || { warn "$path isn't a folder here."; continue; }
+            path=""
+            pick_folder path "Which disk is the folder on?" existing
             [ -r "$path" ] || warn "$path isn't readable by this user; check that uid 1000 can read it."
             name="$(basename "$path" | tr '[:upper:]' '[:lower:]' | sed -e 's/[^a-z0-9_-]/-/g')"
             ask name "Name (appears as /watched/<name>)" "$name"
@@ -516,13 +657,15 @@ configure_watched() {
             mounts="${mounts:+$mounts,}$name=$path"
         done
     fi
-    for entry in $(echo "$mounts" | tr ',' ' '); do
+    # One entry per line, so folder paths may contain spaces.
+    while IFS= read -r entry; do
+        [ -n "$entry" ] || continue
         name="${entry%%=*}"; path="${entry#*=}"
         case "$name" in ''|*[!a-z0-9_-]*) die "WATCHED_MOUNTS: bad name '$name'" ;; esac
         case "$path" in /*) ;; *) die "WATCHED_MOUNTS: '$path' must be an absolute path" ;; esac
         [ -d "$path" ] || warn "WATCHED_MOUNTS: $path doesn't exist on this server (yet)."
         new="${new:+$new,}$name=$path"
-    done
+    done < <(printf '%s\n' "$mounts" | tr ',' '\n')
     WATCHED_MOUNTS="$new"
 }
 
@@ -538,7 +681,8 @@ write_override() {
         for svc in api worker; do
             echo "  $svc:"
             echo "    volumes:"
-            for entry in $(echo "$WATCHED_MOUNTS" | tr ',' ' '); do
+            while IFS= read -r entry; do
+                [ -n "$entry" ] || continue
                 name="${entry%%=*}"; path="${entry#*=}"
                 echo "      - type: bind"
                 echo "        source: \"$path\""
@@ -549,7 +693,7 @@ write_override() {
                 else
                     echo "        read_only: true"
                 fi
-            done
+            done < <(printf '%s\n' "$WATCHED_MOUNTS" | tr ',' '\n')
         done
     } > "$OVERRIDE_FILE"
 }

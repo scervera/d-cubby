@@ -51,8 +51,8 @@ The installer asks a few questions and tests each answer live before saving:
 |------|--------------|
 | Address | Domain name (HTTPS) or IP address (HTTP) |
 | Upload size | Largest file people may upload |
-| File storage | This server's disk (a Docker volume or a folder you choose), or S3-compatible storage (AWS S3, Cloudflare R2, Backblaze B2, Wasabi, your own MinIO/Garage) |
-| Watched folders | Optional folders on this server (local disks, USB drives, mounted NAS shares) to import files from |
+| File storage | This server's disk (a Docker volume or a folder you choose), or S3-compatible storage (AWS S3, Cloudflare R2, Backblaze B2, Wasabi, your own MinIO/Garage). For a folder, the installer lists this server's disks, then the folders at the top of the one you pick; you can create a new folder there or type a full path |
+| Watched folders | Optional folders on this server (local disks, USB drives, mounted NAS shares) to import files from, picked the same way |
 | Email | Optional SMTP server for invitations and password resets |
 | AI auto-tagging | Optional: Anthropic Claude, OpenAI, or a local model (Ollama, LM Studio, vLLM) |
 | Face detection | Optional: AWS Rekognition |
