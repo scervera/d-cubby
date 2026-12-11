@@ -1,7 +1,6 @@
 import type { ComponentType } from 'react'
 import { DocumentIcon, MusicalNoteIcon, PhotoIcon, VideoCameraIcon } from '@heroicons/react/24/outline'
 
-import { getToken } from '@/lib/api'
 import type { Asset, AssetAttributes, Dimensions, Tag } from '@/lib/dam/types'
 
 export function isFileType(fileType: string | null | undefined, prefix: string): boolean {
@@ -68,17 +67,6 @@ export function fullResolutionUrl(asset: Asset): string | null {
   const a = asset.attributes
   if (isImage(asset)) return a.preview_url || a.thumbnail_url || a.file_url || a.download_url || null
   return a.file_url || a.preview_url || a.download_url || null
-}
-
-/**
- * <video>/<audio> can't send an Authorization header, so the stream endpoint takes the
- * token in the query string. Active Storage proxy URLs are signed and need nothing.
- */
-export function withStreamToken(url: string | null | undefined): string | undefined {
-  if (!url) return undefined
-  if (!url.includes('/stream')) return url
-  const token = getToken()
-  return token ? `${url}${url.includes('?') ? '&' : '?'}token=${encodeURIComponent(token)}` : url
 }
 
 /**

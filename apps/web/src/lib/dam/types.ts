@@ -63,7 +63,7 @@ export interface AssetAttributes {
   thumbnail_url?: string
   file_url?: string
   preview_url?: string
-  /** GET /assets/:id/stream (absolute URL); needs ?token= for <video>. */
+  /** GET /assets/:id/stream (absolute URL); needs an Authorization header, so media elements use GET /assets/:id/stream_url. */
   download_url?: string
   poster_frame_url?: string
   parent_asset_id?: string | null

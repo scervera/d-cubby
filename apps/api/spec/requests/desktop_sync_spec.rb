@@ -43,6 +43,10 @@ RSpec.describe "Desktop sync", type: :request, if: Gem.loaded_specs.key?("dam-sy
     get stream_path, headers: device_headers(device)
     expect(response).to have_http_status(:ok)
     get stream_path, params: { token: device["token"] }
+    expect(response).to have_http_status(:unauthorized)
+    get "#{stream_path}_url", headers: device_headers(device)
+    expect(response).to have_http_status(:ok)
+    get URI(json["url"]).request_uri
     expect(response).to have_http_status(:ok)
 
     delete "/api/v1/sync/devices/#{device["id"]}", headers: auth_headers(viewer)
@@ -52,7 +56,7 @@ RSpec.describe "Desktop sync", type: :request, if: Gem.loaded_specs.key?("dam-sy
     expect(response).to have_http_status(:unauthorized)
     get stream_path, headers: device_headers(device)
     expect(response).to have_http_status(:unauthorized)
-    get stream_path, params: { token: device["token"] }
+    get "#{stream_path}_url", headers: device_headers(device)
     expect(response).to have_http_status(:unauthorized)
   end
 

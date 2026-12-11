@@ -28,6 +28,7 @@ import { assetsApi, type AssetLineageResponse, type ImageDerivativeRequest } fro
 import { canRestoreAsset, canWrite } from '@/lib/auth/permissions'
 import { API_ENDPOINTS } from '@/lib/config'
 import type { Asset, Tag } from '@/lib/dam/types'
+import { retryWithStreamUrl, usePlayableUrl } from '@/lib/streamUrl'
 import toast from '@/lib/toast'
 
 import FaceNamePopover from './FaceNamePopover'
@@ -47,7 +48,6 @@ import {
   isImage,
   isVideo,
   tagName,
-  withStreamToken,
 } from './assetUtils'
 
 interface AssetDetailModalProps {
@@ -93,6 +93,9 @@ export default function AssetDetailModal({
   const [fullScreenUrl, setFullScreenUrl] = useState<string | null>(null)
   const [imageBackgroundColor, setImageBackgroundColor] = useState<'white' | 'black'>('white')
   const mainVideoRef = useRef<HTMLVideoElement | null>(null)
+  const isMedia = isVideo(asset) || isAudio(asset)
+  const mediaSrc = usePlayableUrl(asset.id, isMedia ? asset.attributes.file_url || asset.attributes.download_url : null)
+  const fullScreenSrc = usePlayableUrl(asset.id, isVideo(asset) ? fullScreenUrl : null)
   const imageClickCountRef = useRef(0)
   const imageClickTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -591,22 +594,14 @@ export default function AssetDetailModal({
                   poster={attrs.poster_frame_url || attrs.thumbnail_url}
                   key={`video-${asset.id}-${attrs.poster_frame_url || attrs.thumbnail_url || ''}`}
                   preload="metadata"
-                  src={withStreamToken(attrs.file_url || attrs.download_url)}
+                  src={mediaSrc}
                   onClick={(e) => e.stopPropagation()}
                   onDoubleClick={(e) => {
                     e.preventDefault()
                     e.stopPropagation()
                   }}
-                  onError={(e) => {
-                    // Fall back to the stream endpoint (range requests, token auth).
-                    const video = e.currentTarget
-                    const stream = withStreamToken(attrs.download_url)
-                    if (stream && !video.dataset.fallback) {
-                      video.dataset.fallback = 'true'
-                      video.src = stream
-                      video.load()
-                    }
-                  }}
+                  // Fall back to a fresh stream URL (range requests; also when one expires).
+                  onError={(e) => retryWithStreamUrl(e.currentTarget, asset.id)}
                 >
                   {tAssets('viewer.videoNotSupported')}
                 </video>
@@ -617,8 +612,14 @@ export default function AssetDetailModal({
                   <AudioThumbnail size="xlarge" />
                 </div>
                 <div className="w-full max-w-md rounded-card border bg-surface p-3">
-                  <audio controls className="w-full" preload="metadata">
-                    <source src={withStreamToken(attrs.file_url || attrs.download_url)} type={attrs.file_type} />
+                  <audio
+                    key={`audio-${asset.id}`}
+                    controls
+                    className="w-full"
+                    preload="metadata"
+                    src={mediaSrc}
+                    onError={(e) => retryWithStreamUrl(e.currentTarget, asset.id)}
+                  >
                     {tAssets('viewer.audioNotSupported')}
                   </audio>
                 </div>
@@ -929,8 +930,14 @@ export default function AssetDetailModal({
         <Modal bare title={attrs.name} onClose={() => setFullScreenUrl(null)}>
           <div className="flex h-full w-full items-center justify-center bg-sunken p-4" onClick={(e) => e.target === e.currentTarget && setFullScreenUrl(null)}>
             {isVideo(asset) ? (
-              <video controls autoPlay preload="metadata" className="max-h-[88vh] max-w-full object-contain">
-                <source src={withStreamToken(fullScreenUrl)} type={attrs.file_type} />
+              <video
+                controls
+                autoPlay
+                preload="metadata"
+                className="max-h-[88vh] max-w-full object-contain"
+                src={fullScreenSrc}
+                onError={(e) => retryWithStreamUrl(e.currentTarget, asset.id)}
+              >
                 {tAssets('viewer.videoNotSupported')}
               </video>
             ) : (

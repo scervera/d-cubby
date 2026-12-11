@@ -52,6 +52,7 @@ export const API_ENDPOINTS = {
     DERIVATIVES: (id: string | number) => `/assets/${id}/derivatives`,
     LINEAGE: (id: string | number) => `/assets/${id}/lineage`,
     STREAM: (id: string | number) => `/assets/${id}/stream`,
+    STREAM_URL: (id: string | number) => `/assets/${id}/stream_url`,
     POSTER_FRAME: (id: string | number) => `/assets/${id}/generate_poster_frame`,
   },
   COLLECTIONS: {
