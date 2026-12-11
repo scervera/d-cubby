@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Asset } from '@/lib/dam/types'
-import { downloadUrlDragData, extractAssetFromApiPayload, formatFileSize, getAssetTags, withStreamToken, withUploaderId } from './assetUtils'
+import { downloadUrlDragData, extractAssetFromApiPayload, formatFileSize, getAssetTags, withUploaderId } from './assetUtils'
 
 const base: Asset = { id: '1', type: 'asset', attributes: { name: 'a.png', file_type: 'image/png', file_size: 10, created_at: '2026-01-01' } }
 
@@ -47,11 +47,6 @@ describe('assetUtils', () => {
   it('formats sizes', () => {
     expect(formatFileSize(0)).toBe('0 Bytes')
     expect(formatFileSize(1536)).toBe('1.5 KB')
-  })
-
-  it('only adds a token to stream URLs', () => {
-    expect(withStreamToken('/rails/active_storage/blobs/proxy/x')).toBe('/rails/active_storage/blobs/proxy/x')
-    expect(withStreamToken(undefined)).toBeUndefined()
   })
 
   it('builds DownloadURL drag data from the signed file URL only', () => {

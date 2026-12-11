@@ -43,17 +43,55 @@ RSpec.describe "DAM inside D-cubby", type: :request do
     expect(response.body).to include("https://dam.example.org/rails/active_storage/")
   end
 
-  it "streams with a token in the query string, and rejects revoked tokens" do
+  it "streams with an Authorization header, never with a login token in the query string" do
     upload(editor)
-    asset = Dam::Asset.sole
+    stream_path = "/api/v1/assets/#{Dam::Asset.sole.id}/stream"
     token = AuthToken.issue(viewer)
 
-    get "/api/v1/assets/#{asset.id}/stream", params: { token: token }
+    get stream_path, headers: { "Authorization" => "Bearer #{token}" }
     expect(response).to have_http_status(:ok)
+    get stream_path, params: { token: token }
+    expect(response).to have_http_status(:unauthorized)
 
     AuthToken.revoke(token)
-    get "/api/v1/assets/#{asset.id}/stream", params: { token: token }
-    expect(response.status).to be_in([ 401, 404 ])
+    get stream_path, headers: { "Authorization" => "Bearer #{token}" }
+    expect(response).to have_http_status(:unauthorized)
+  end
+
+  it "hands out stream URLs that stream one asset and stop working when the user is disabled" do
+    upload(editor)
+    upload(editor, name: "other.png")
+    asset, other = Dam::Asset.order(:id).to_a
+    token = AuthToken.issue(viewer)
+
+    get "/api/v1/assets/#{asset.id}/stream_url", headers: { "Authorization" => "Bearer #{token}" }
+    expect(response).to have_http_status(:ok)
+    expect(json["expires_at"]).to be_present
+    stream_url = URI(json["url"])
+    # Disk storage can't presign, so it's the app's stream endpoint with a stream token.
+    expect(stream_url.path).to eq("/api/v1/assets/#{asset.id}/stream")
+    st = Rack::Utils.parse_query(stream_url.query).fetch("st")
+    expect(json["url"]).not_to include(token)
+
+    get stream_url.request_uri
+    expect(response).to have_http_status(:ok)
+    get "/api/v1/assets/#{other.id}/stream", params: { st: st }
+    expect(response).to have_http_status(:unauthorized)
+
+    # Revoking the login token doesn't cancel stream URLs already handed out (they expire
+    # after Dam.config.stream_token_ttl); disabling the user does.
+    AuthToken.revoke(token)
+    get stream_url.request_uri
+    expect(response).to have_http_status(:ok)
+    viewer.disable!
+    get stream_url.request_uri
+    expect(response).to have_http_status(:unauthorized)
+  end
+
+  it "requires a login for stream URLs" do
+    upload(editor)
+    get "/api/v1/assets/#{Dam::Asset.sole.id}/stream_url"
+    expect(response).to have_http_status(:unauthorized)
   end
 
   it "uses the organization's retention days for the recycle bin" do

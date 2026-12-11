@@ -15,8 +15,11 @@ Dam.configure do |config|
   config.current_user = -> { Current.user }
   config.set_current_user = ->(user) { Current.user = user }
 
-  # Every token is looked up here: Authorization headers (Api::V1::BaseController) and
-  # GET /assets/:id/stream?token=... (<video> elements can't send headers).
+  # Every token is looked up here: Authorization headers (Api::V1::BaseController and
+  # GET /assets/:id/stream). <video> elements can't send headers; they get a short-lived URL
+  # from GET /assets/:id/stream_url instead. Its stream token (?st=) outlives a revoked
+  # login token until Dam.config.stream_token_ttl (2 hours); the default
+  # stream_token_user, via find_tenant_user below, rejects disabled users right away.
   config.authenticate_token = ->(token) { AuthToken.authenticate(token) }
   config.tenant_for_request = ->(user, _request) { user.organization }
 

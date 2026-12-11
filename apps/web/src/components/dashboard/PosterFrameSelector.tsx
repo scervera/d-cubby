@@ -8,9 +8,8 @@ import Modal from '@/components/ui/Modal'
 import { api, apiErrorMessage } from '@/lib/api'
 import { API_ENDPOINTS } from '@/lib/config'
 import type { Asset } from '@/lib/dam/types'
+import { retryWithStreamUrl, usePlayableUrl } from '@/lib/streamUrl'
 import toast from '@/lib/toast'
-
-import { withStreamToken } from './assetUtils'
 
 interface PosterFrameSelectorProps {
   asset: Asset
@@ -28,6 +27,7 @@ export default function PosterFrameSelector({ asset, onClose, onGenerated }: Pos
   const [isVideoReady, setIsVideoReady] = useState(false)
   const [generating, setGenerating] = useState(false)
   const attrs = asset.attributes
+  const videoSrc = usePlayableUrl(asset.id, attrs.file_url || attrs.download_url)
 
   const generate = async () => {
     const video = videoRef.current
@@ -70,7 +70,7 @@ export default function PosterFrameSelector({ asset, onClose, onGenerated }: Pos
             controls
             preload="metadata"
             className="h-full w-full object-contain"
-            src={withStreamToken(attrs.file_url || attrs.download_url)}
+            src={videoSrc}
             onLoadedMetadata={() => {
               if (videoRef.current) videoRef.current.currentTime = 0
               setTimestamp(0)
@@ -78,17 +78,7 @@ export default function PosterFrameSelector({ asset, onClose, onGenerated }: Pos
             onCanPlay={() => setIsVideoReady(true)}
             onSeeked={() => videoRef.current && setTimestamp(videoRef.current.currentTime)}
             onPause={() => videoRef.current && setTimestamp(videoRef.current.currentTime)}
-            onError={(e) => {
-              const video = e.currentTarget
-              const stream = withStreamToken(attrs.download_url)
-              if (stream && !video.dataset.fallback) {
-                video.dataset.fallback = 'true'
-                video.src = stream
-                video.load()
-              } else {
-                toast.error(tAssets('viewer.videoLoadFailed'))
-              }
-            }}
+            onError={(e) => retryWithStreamUrl(e.currentTarget, asset.id, () => toast.error(tAssets('viewer.videoLoadFailed')))}
           >
             {tAssets('viewer.videoNotSupported')}
           </video>
