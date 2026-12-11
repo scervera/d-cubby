@@ -35,7 +35,7 @@ You need the Cloudflare account that manages the d-cubby.com DNS.
    overview page. Then save them on your Mac:
    ```bash
    aws configure --profile dcubby-r2     # paste both keys; region: auto; output: json
-   echo 'export R2_ACCOUNT_ID=<account id>' >> ~/.zshrc
+   aws configure set endpoint_url https://<account id>.r2.cloudflarestorage.com --profile dcubby-r2
    ```
 3. **A `www` record, if the website doesn't exist yet.** Worker routes only run on
    proxied hostnames. If `www.d-cubby.com` has no DNS record, add a placeholder in DNS
@@ -56,18 +56,13 @@ You need the Cloudflare account that manages the d-cubby.com DNS.
 
 ## Each release
 
-Do this **right after** pushing the release tag. `dcubby upgrade` sees a new release at
-once, but licensed servers can't upgrade until their image is here. Until then they get
-"The licensed image for version … isn't available yet", and they stay on their current
-version unchanged. The release workflow's summary page reminds you. Once the workflow
-has finished (for example for `v0.3.0`), run:
+`bin/release VERSION` publishes the licensed image as its last step. See the
+[runbook](../../DOCUMENTATION/03-DEVELOPMENT/releasing-and-licensing.md#each-release). To
+publish on its own (it skips architectures that are already uploaded):
 
 ```bash
-export DAM_SYNC_GITHUB_TOKEN=<token with read access to scervera/dam-sync>
 bin/publish-private-image 0.3.0
 ```
-
-Building amd64 on Apple silicon runs under emulation, so expect it to take a while.
 
 ## Revoking a license
 

@@ -96,12 +96,13 @@ jobs:
           version="${GITHUB_REF_NAME#v}"
           {
             echo "## Next: publish the licensed image"
-            echo "Licensed servers can't upgrade to ${version} until it's uploaded. On your Mac:"
+            echo "Licensed servers can't upgrade to ${version} until it's uploaded. bin/release does it after"
+            echo "this workflow; if you tagged by hand, run on your Mac:"
             echo '```'
-            echo "git fetch --tags && bin/publish-private-image ${version}"
+            echo "bin/release ${version}"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-          echo "::notice::Run bin/publish-private-image ${version} now: licensed servers can't upgrade until you do."
+          echo "::notice::If you didn't use bin/release, run bin/release ${version}: licensed servers can't upgrade until the licensed image is published."
 
   homebrew:
     name: Homebrew formula

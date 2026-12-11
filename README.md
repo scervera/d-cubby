@@ -208,7 +208,7 @@ images don't include it. To build an API image that does, you need a GitHub toke
 read access to the `dam-sync` repository:
 
 ```bash
-export OPTIONAL_GEMS=sync DAM_SYNC_GITHUB_TOKEN=<token>
+export OPTIONAL_GEMS=sync DAM_SYNC_GITHUB_TOKEN="$(gh auth token)"   # your gh login can read dam-sync
 ./install.sh --build                # or: docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 ```
 
@@ -220,8 +220,8 @@ export OPTIONAL_GEMS=sync DAM_SYNC_GITHUB_TOKEN=<token>
   using the private image. Keep using `--build` with the installer to rebuild it.
 - To check which one you're running: `docker image inspect <image>` shows
   `BUNDLE_WITH=sync` only in the private image.
-- **Publishing for customers:** after each release, `bin/publish-private-image VERSION`
-  builds it for amd64 and arm64 and uploads it to the private R2 bucket that
+- **Publishing for customers:** `bin/release VERSION` builds it for amd64 and arm64 as
+  part of each release, and uploads it to the private R2 bucket that
   `www.d-cubby.com/download/api` serves to license holders. See
   `packaging/download-worker/README.md` for that Worker and its one-time setup.
 - **Desktop sync needs a license key.** The installer asks for it when `OPTIONAL_GEMS=sync`
