@@ -639,6 +639,40 @@ preflight() {
     fi
 }
 
+# This server's address on the local network, or nothing. Linux: hostname -I; macOS:
+# ipconfig. Either may be missing.
+lan_ip() {
+    local ip
+    ip="$(hostname -I 2>/dev/null | awk '{print $1}' || true)"
+    [ -n "$ip" ] || ip="$(ipconfig getifaddr en0 2>/dev/null || true)"
+    [ -n "$ip" ] || ip="$(ipconfig getifaddr en1 2>/dev/null || true)"
+    printf '%s' "$ip"
+}
+
+is_ip_address() {
+    case "$1" in *:*) return 0 ;; esac  # IPv6
+    [[ "$1" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]
+}
+
+# Addresses that routers hand out on home and office networks (10/8, 172.16/12, 192.168/16).
+is_private_ipv4() {
+    case "$1" in
+        10.*|192.168.*) return 0 ;;
+        172.1[6-9].*|172.2[0-9].*|172.3[01].*) return 0 ;;
+    esac
+    return 1
+}
+
+# Endings that browsers always load over HTTPS (they're on the HSTS preload list as whole
+# top-level domains), so a plain-HTTP D-cubby can never be reached under them.
+https_only_tld() {
+    case "${1##*.}" in
+        app|bank|boo|dad|day|dev|esq|foo|ing|insurance|meme|mov|new|page|phd|prof|rsvp|zip)
+            return 0 ;;
+    esac
+    return 1
+}
+
 configure_address() {
     step "Address"
     echo "With a domain name pointing at this server, D-cubby gets a free HTTPS certificate"
@@ -678,13 +712,29 @@ configure_address() {
         if [ -z "$host" ]; then
             host="$(printf '%s' "${APP_URL:-}" | sed -e 's#^https\{0,1\}://##' -e 's#[:/].*##')"
         fi
-        if [ -z "$host" ]; then
-            # Linux: hostname -I; macOS: ipconfig. Either may be missing.
-            host="$(hostname -I 2>/dev/null | awk '{print $1}' || true)"
-            [ -n "$host" ] || host="$(ipconfig getifaddr en0 2>/dev/null || true)"
-            [ -n "$host" ] || host=localhost
-        fi
-        ask host "Address people will use (IP or name)" "$host"
+        local lan
+        lan="$(lan_ip)"
+        [ -n "$host" ] || host="${lan:-localhost}"
+        echo "Use this server's IP address: browsers open plain-HTTP IP addresses, but they"
+        echo "often switch names to https://, which a plain-HTTP D-cubby can't answer."
+        while true; do
+            ask host "Address people will use (IP or name)" "$host"
+            host="$(printf '%s' "$host" | tr '[:upper:]' '[:lower:]' | sed -e 's#^https\{0,1\}://##' -e 's#/.*##')"
+            [ -n "$host" ] || { host="${lan:-localhost}"; continue; }
+            if is_ip_address "$host" || [ "$host" = localhost ]; then break; fi
+            if https_only_tld "$host"; then
+                warn "Browsers always use HTTPS for names ending in .${host##*.}, so $host can't work over plain HTTP."
+                [ "$INTERACTIVE" = true ] || die "APP_HOST: use the IP address, or a name that doesn't end in .${host##*.}"
+                warn "Use the IP address${lan:+ ($lan)}, or another name."
+                host="${lan:-}"
+                continue
+            fi
+            warn "Browsers may switch $host to https:// and fail to connect. With a name, people"
+            warn "have to type http://$host in full. The IP address${lan:+ ($lan)} avoids that."
+            [ "$INTERACTIVE" = true ] || break
+            yes_no "Use $host anyway?" n && break
+            host="${lan:-}"
+        done
         port="${HTTP_PORT:-80}"
         ask port "Port" "$port"
         case "$port" in *[!0-9]*|'') die "port must be a number" ;; esac
@@ -693,6 +743,11 @@ configure_address() {
         if [ "$port" = 80 ]; then APP_URL="http://$host"; else APP_URL="http://$host:$port"; fi
         RAILS_DISABLE_SSL=true
         warn "Plain HTTP: passwords and files travel unencrypted. Use this only on a trusted network."
+        if is_private_ipv4 "$host"; then
+            info "Keep $host for this server: in your router's settings, reserve that address for it"
+            info "(often called a DHCP reservation or a fixed IP). Otherwise the router may give the"
+            info "server another address after a restart, and people's links stop working."
+        fi
     fi
     if [ "$FRESH_INSTALL" = true ]; then
         port_in_use "$HTTP_PORT" && warn "Port $HTTP_PORT is already in use on this server; D-cubby can't start until it's free."
@@ -1545,6 +1600,9 @@ start_stack
 
 echo ""
 ok "D-cubby is running at ${BOLD}${APP_URL}${NC}"
+if [ "$RAILS_DISABLE_SSL" = true ]; then
+    echo "  Open it by typing the whole address, http:// included, then bookmark it."
+fi
 if setup_needed; then
     echo ""
     echo -e "  Finish setup in your browser: ${BOLD}${APP_URL}/setup${NC}"
