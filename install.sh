@@ -709,25 +709,31 @@ configure_uploads() {
 
 configure_watched() {
     step "Watched folders (optional)"
-    echo "D-cubby can import files from folders on this server: local disks, USB drives, or"
-    echo "network shares (NAS) already mounted here. Each is attached read-only under a short"
-    echo "name; in D-cubby you then point a watched folder at /watched/<name>."
-    local mounts="${WATCHED_MOUNTS:-}" name path entry new="" watched_folder
+    echo "D-cubby can import files that land in folders on this server: on local disks, USB"
+    echo "drives, or network shares (NAS) already mounted here. D-cubby can only see the folders"
+    echo "you attach here: each is shared with it read-only, under a short name."
+    echo "Once D-cubby is running, add /watched/<name> under Settings → Watched folders to start"
+    echo "importing. You can attach more folders later with: dcubby reconfigure"
+    local mounts="${WATCHED_MOUNTS:-}" name path entry new="" watched_folder question
     if [ "$INTERACTIVE" = true ]; then
         if [ -n "$mounts" ]; then
             echo "Currently attached:"
-            echo "$mounts" | tr ',' '\n' | sed 's/^/  /'
+            printf '%s\n' "$mounts" | tr ',' '\n' | sed -e 's|^\([^=]*\)=\(.*\)$|  /watched/\1  →  \2|'
             yes_no "Keep these?" y || mounts=""
         fi
-        while yes_no "Attach a folder?" n; do
+        while true; do
+            if [ -n "$mounts" ]; then question="Attach another folder?"; else question="Attach a folder for D-cubby to watch?"; fi
+            yes_no "$question" n || break
             # Not "path": pick_folder has a local of that name, which would hide the answer.
             watched_folder=""
             pick_folder watched_folder "Which disk is the folder on?" create d-cubby-inbox "$(watched_folder_owner)" "${STORAGE_HOST_PATH:-}"
             [ -r "$watched_folder" ] || warn "$watched_folder isn't readable by this user; check that uid 1000 can read it."
             name="$(basename "$watched_folder" | tr '[:upper:]' '[:lower:]' | sed -e 's/[^a-z0-9_-]/-/g')"
-            ask name "Name (appears as /watched/<name>)" "$name"
-            case "$name" in ''|*[!a-z0-9_-]*) warn "use lowercase letters, digits, - and _"; continue ;; esac
+            ask name "Short name for it in D-cubby (it appears as /watched/<name>)" "$name"
+            case "$name" in ''|*[!a-z0-9_-]*) warn "Use lowercase letters, digits, - and _."; continue ;; esac
+            case ",$mounts" in *",$name="*) warn "/watched/$name is already attached. Choose another name."; continue ;; esac
             mounts="${mounts:+$mounts,}$name=$watched_folder"
+            ok "Attached $watched_folder as /watched/$name"
         done
     fi
     # One entry per line, so folder paths may contain spaces.
