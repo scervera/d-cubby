@@ -275,12 +275,35 @@ storage_folder_owner() {
     if [ "$(uname -s)" = Darwin ]; then id -un; else echo 1000:1000; fi
 }
 
-# create_with_sudo PATH — after a plain mkdir of PATH failed (e.g. on a disk owned by root):
-# offers to create it with sudo and hand it to storage_folder_owner. Otherwise prints the
-# commands to do so and fails, so the caller asks again.
+# The account that should own a new watched folder. The app only reads it, so the person
+# who drops files into it; but drop folders (keep-originals off) on Linux need the app's uid,
+# which removes files once they're imported.
+watched_folder_owner() {
+    if [ "$(uname -s)" != Darwin ] && [ "${WATCHED_FOLDER_KEEP_ORIGINALS:-true}" = false ]; then
+        echo 1000:1000
+    else
+        id -un
+    fi
+}
+
+# overlap_reason PATH FILES — why PATH can't be a watched folder when D-cubby keeps its
+# own files in FILES (it would import them), or nothing when PATH is clear of FILES.
+overlap_reason() {
+    local a="${1%/}/" b="${2%/}/"
+    if [ "$a" = "$b" ]; then
+        echo "That's where D-cubby keeps its own files."
+    elif [ "${a#"$b"}" != "$a" ]; then
+        echo "It's inside $2, where D-cubby keeps its own files."
+    elif [ "${b#"$a"}" != "$b" ]; then
+        echo "It contains $2, where D-cubby keeps its own files, so D-cubby would import them."
+    fi
+}
+
+# create_with_sudo PATH OWNER — after a plain mkdir of PATH failed (e.g. on a disk owned by
+# root): offers to create it with sudo and hand it to OWNER. Otherwise prints the commands
+# to do so and fails, so the caller asks again.
 create_with_sudo() {
-    local path="$1" owner
-    owner="$(storage_folder_owner)"
+    local path="$1" owner="$2"
     if [ "$(id -u)" = 0 ]; then
         warn "Create it yourself, or choose another place."
         return 1
@@ -297,13 +320,17 @@ create_with_sudo() {
     return 1
 }
 
-# pick_folder VAR "Question" create|existing — asks for a folder on this server: choose a
-# disk, then a folder at its top (or, with create, a new folder there), or type a path.
-# A bad answer asks again rather than stopping. Sets VAR to an absolute path.
+# pick_folder VAR "Question" create|existing NEW_NAME OWNER [AVOID] — asks for a folder on
+# this server: choose a disk, then a folder at its top (or, with create, a new folder there,
+# suggested as NEW_NAME and handed to OWNER if it takes sudo), or type a path. AVOID is a
+# folder that the answer may not be, be inside or contain (D-cubby's own files); it isn't
+# listed. A bad answer asks again rather than stopping. Sets VAR to an absolute path; VAR
+# mustn't be the name of one of the locals below, which would keep the answer in here.
 pick_folder() {
-    local var="$1" question="$2" mode="$3" current="${!1:-}" example line base pick path name free err
+    local var="$1" question="$2" mode="$3" new_name="$4" owner="$5" avoid="${6:-}" current="${!1:-}"
+    local example line base pick path name free err
     local -a disks=() options=()
-    example="$(example_folder d-cubby-files)"
+    example="$(example_folder "$new_name")"
     while IFS= read -r line; do
         if [ -n "$line" ]; then disks+=("$line"); fi
     done < <(list_disks)
@@ -327,7 +354,9 @@ pick_folder() {
             ask path "Folder (full path, e.g. $example)" ""
         else
             options=("$base|This folder: $base")
-            while IFS= read -r line; do options+=("$line|${line##*/}/"); done < <(top_folders "$base")
+            while IFS= read -r line; do
+                if [ "$line" != "$avoid" ]; then options+=("$line|${line##*/}/"); fi
+            done < <(top_folders "$base")
             if [ "$mode" = create ]; then options+=("new|Create a new folder in $base"); fi
             options+=("type|Type a path" "back|Back to the list of disks")
             pick=""
@@ -337,9 +366,9 @@ pick_folder() {
                 type) ask path "Folder (full path, e.g. $example)" "" ;;
                 new)
                     name=""
-                    ask name "Name of the new folder" "d-cubby-files"
+                    ask name "Name of the new folder" "$new_name"
                     case "$name" in
-                        ''|.|..|*/*) warn "Use a plain folder name, like d-cubby-files."; continue ;;
+                        ''|.|..|*/*) warn "Use a plain folder name, like $new_name."; continue ;;
                     esac
                     path="${base%/}/$name"
                     ;;
@@ -356,14 +385,20 @@ pick_folder() {
         case "$path" in
             *,*|*"'"*|*'"'*|*'|'*) warn "D-cubby can't use a folder whose path has a comma, quote or |. Choose another."; continue ;;
         esac
+        if [ -n "$avoid" ] && [ -n "$(overlap_reason "$path" "$avoid")" ]; then
+            warn "Can't use $path: $(overlap_reason "$path" "$avoid") Choose another folder."
+            continue
+        fi
         if [ "$mode" = existing ]; then
             [ -d "$path" ] || { warn "$path isn't a folder on this server."; continue; }
         elif [ ! -d "$path" ]; then
             yes_no "$path doesn't exist yet. Create it?" y || continue
-            if ! err="$(mkdir -p "$path" 2>&1)"; then
-                # mkdir says why, e.g. "Permission denied" on a disk owned by root.
+            # mkdir says why it failed, e.g. "Permission denied" on a disk owned by root.
+            # (|| true: a failure here is expected, and mustn't set off the ERR trap.)
+            err="$(mkdir -p "$path" 2>&1 || true)"
+            if [ ! -d "$path" ]; then
                 warn "Couldn't create $path: ${err##*: }"
-                create_with_sudo "$path" || continue
+                create_with_sudo "$path" "$owner" || continue
             fi
             ok "Created $path"
         fi
@@ -628,7 +663,7 @@ configure_storage() {
                     "volume|In a Docker volume (Docker manages it; simplest)" \
                     "folder|In a folder I choose (for example on a large data disk)"
                 if [ "$where" = folder ]; then
-                    pick_folder STORAGE_HOST_PATH "Which disk should hold the files?" create
+                    pick_folder STORAGE_HOST_PATH "Which disk should hold the files?" create d-cubby-files "$(storage_folder_owner)"
                 else
                     STORAGE_HOST_PATH=""
                 fi
@@ -674,24 +709,31 @@ configure_uploads() {
 
 configure_watched() {
     step "Watched folders (optional)"
-    echo "D-cubby can import files from folders on this server: local disks, USB drives, or"
-    echo "network shares (NAS) already mounted here. Each is attached read-only under a short"
-    echo "name; in D-cubby you then point a watched folder at /watched/<name>."
-    local mounts="${WATCHED_MOUNTS:-}" name path entry new=""
+    echo "D-cubby can import files that land in folders on this server: on local disks, USB"
+    echo "drives, or network shares (NAS) already mounted here. D-cubby can only see the folders"
+    echo "you attach here: each is shared with it read-only, under a short name."
+    echo "Once D-cubby is running, add /watched/<name> under Settings → Watched folders to start"
+    echo "importing. You can attach more folders later with: dcubby reconfigure"
+    local mounts="${WATCHED_MOUNTS:-}" name path entry new="" watched_folder question
     if [ "$INTERACTIVE" = true ]; then
         if [ -n "$mounts" ]; then
             echo "Currently attached:"
-            echo "$mounts" | tr ',' '\n' | sed 's/^/  /'
+            printf '%s\n' "$mounts" | tr ',' '\n' | sed -e 's|^\([^=]*\)=\(.*\)$|  /watched/\1  →  \2|'
             yes_no "Keep these?" y || mounts=""
         fi
-        while yes_no "Attach a folder?" n; do
-            path=""
-            pick_folder path "Which disk is the folder on?" existing
-            [ -r "$path" ] || warn "$path isn't readable by this user; check that uid 1000 can read it."
-            name="$(basename "$path" | tr '[:upper:]' '[:lower:]' | sed -e 's/[^a-z0-9_-]/-/g')"
-            ask name "Name (appears as /watched/<name>)" "$name"
-            case "$name" in ''|*[!a-z0-9_-]*) warn "use lowercase letters, digits, - and _"; continue ;; esac
-            mounts="${mounts:+$mounts,}$name=$path"
+        while true; do
+            if [ -n "$mounts" ]; then question="Attach another folder?"; else question="Attach a folder for D-cubby to watch?"; fi
+            yes_no "$question" n || break
+            # Not "path": pick_folder has a local of that name, which would hide the answer.
+            watched_folder=""
+            pick_folder watched_folder "Which disk is the folder on?" create d-cubby-inbox "$(watched_folder_owner)" "${STORAGE_HOST_PATH:-}"
+            [ -r "$watched_folder" ] || warn "$watched_folder isn't readable by this user; check that uid 1000 can read it."
+            name="$(basename "$watched_folder" | tr '[:upper:]' '[:lower:]' | sed -e 's/[^a-z0-9_-]/-/g')"
+            ask name "Short name for it in D-cubby (it appears as /watched/<name>)" "$name"
+            case "$name" in ''|*[!a-z0-9_-]*) warn "Use lowercase letters, digits, - and _."; continue ;; esac
+            case ",$mounts" in *",$name="*) warn "/watched/$name is already attached. Choose another name."; continue ;; esac
+            mounts="${mounts:+$mounts,}$name=$watched_folder"
+            ok "Attached $watched_folder as /watched/$name"
         done
     fi
     # One entry per line, so folder paths may contain spaces.
