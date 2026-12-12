@@ -7,8 +7,9 @@
 #   dcubby reconfigure             change settings
 #   dcubby watchers                attach folders for watched folders (only those questions)
 #   dcubby check [--test-email A]  live-test storage, email, AI and face detection
-#   dcubby license add KEY         turn on desktop sync for the D-cubby Mac app
-#   dcubby license remove          go back to the public image
+#   dcubby license add KEY         switch to the Licensed Edition (business use, and
+#                                  desktop sync for the D-cubby Mac app)
+#   dcubby license remove          go back to the Community Edition
 #   dcubby license status          show the license (never the key)
 #   dcubby status                  versions and containers
 #   dcubby logs [SERVICE]          follow the logs
@@ -368,8 +369,8 @@ case "$COMMAND" in
             remove) need_current_files; installer --remove-license "$@" ;;
             status)
                 if [ "$(env_value OPTIONAL_GEMS)" != sync ]; then
-                    echo "No license: this install uses the public image."
-                    echo "To enable ability to use the D-cubby Mac client, purchase a license at https://www.d-cubby.com"
+                    echo "No license: this server runs the Community Edition (free for noncommercial use)."
+                    echo "For business use and syncing with the D-cubby Mac app, get a license at https://www.d-cubby.com"
                     exit 0
                 fi
                 compose exec -T api bin/rails runner '
@@ -386,7 +387,7 @@ case "$COMMAND" in
 
     status)
         need_install
-        echo "D-cubby:        $(env_value APP_VERSION) ($( [ "$(env_value OPTIONAL_GEMS)" = sync ] && echo "licensed, with desktop sync" || echo public))"
+        echo "D-cubby:        $(env_value APP_VERSION) ($( [ "$(env_value OPTIONAL_GEMS)" = sync ] && echo "Licensed Edition, with desktop sync" || echo "Community Edition"))"
         echo "Address:        $(env_value APP_URL)"
         echo "dcubby:         $SELF_VERSION"
         echo ""
