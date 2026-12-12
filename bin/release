@@ -59,9 +59,15 @@ fi
 
 # ---------------------------------------------------------------------------------------
 step "2. Release workflow (images, GitHub release, Homebrew)"
+# The run for the tag as it is on GitHub now. A tag deleted and pushed again (to release
+# the same version from a newer commit) also has the old commit's runs, so match the commit
+# too. It's read from GitHub because a local tag isn't moved by git fetch. For an annotated
+# tag, ls-remote's last line is the commit it points to (^{}).
+tag_commit="$(git ls-remote origin "refs/tags/$tag" "refs/tags/$tag^{}" | awk 'END { print $1 }')"
+[ -n "$tag_commit" ] || die "Couldn't find $tag on GitHub."
 run=""
 for _ in $(seq 1 30); do
-    run="$(gh run list --workflow release.yml --branch "$tag" -L 1 --json databaseId -q '.[0].databaseId')"
+    run="$(gh run list --workflow release.yml --branch "$tag" --commit "$tag_commit" -L 1 --json databaseId -q '.[0].databaseId')"
     [ -n "$run" ] && break
     sleep 5
 done
