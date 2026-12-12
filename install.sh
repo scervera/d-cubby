@@ -324,7 +324,8 @@ create_with_sudo() {
 # this server: choose a disk, then a folder at its top (or, with create, a new folder there,
 # suggested as NEW_NAME and handed to OWNER if it takes sudo), or type a path. AVOID is a
 # folder that the answer may not be, be inside or contain (D-cubby's own files); it isn't
-# listed. A bad answer asks again rather than stopping. Sets VAR to an absolute path.
+# listed. A bad answer asks again rather than stopping. Sets VAR to an absolute path; VAR
+# mustn't be the name of one of the locals below, which would keep the answer in here.
 pick_folder() {
     local var="$1" question="$2" mode="$3" new_name="$4" owner="$5" avoid="${6:-}" current="${!1:-}"
     local example line base pick path name free err
@@ -711,7 +712,7 @@ configure_watched() {
     echo "D-cubby can import files from folders on this server: local disks, USB drives, or"
     echo "network shares (NAS) already mounted here. Each is attached read-only under a short"
     echo "name; in D-cubby you then point a watched folder at /watched/<name>."
-    local mounts="${WATCHED_MOUNTS:-}" name path entry new=""
+    local mounts="${WATCHED_MOUNTS:-}" name path entry new="" watched_folder
     if [ "$INTERACTIVE" = true ]; then
         if [ -n "$mounts" ]; then
             echo "Currently attached:"
@@ -719,13 +720,14 @@ configure_watched() {
             yes_no "Keep these?" y || mounts=""
         fi
         while yes_no "Attach a folder?" n; do
-            path=""
-            pick_folder path "Which disk is the folder on?" create d-cubby-inbox "$(watched_folder_owner)" "${STORAGE_HOST_PATH:-}"
-            [ -r "$path" ] || warn "$path isn't readable by this user; check that uid 1000 can read it."
-            name="$(basename "$path" | tr '[:upper:]' '[:lower:]' | sed -e 's/[^a-z0-9_-]/-/g')"
+            # Not "path": pick_folder has a local of that name, which would hide the answer.
+            watched_folder=""
+            pick_folder watched_folder "Which disk is the folder on?" create d-cubby-inbox "$(watched_folder_owner)" "${STORAGE_HOST_PATH:-}"
+            [ -r "$watched_folder" ] || warn "$watched_folder isn't readable by this user; check that uid 1000 can read it."
+            name="$(basename "$watched_folder" | tr '[:upper:]' '[:lower:]' | sed -e 's/[^a-z0-9_-]/-/g')"
             ask name "Name (appears as /watched/<name>)" "$name"
             case "$name" in ''|*[!a-z0-9_-]*) warn "use lowercase letters, digits, - and _"; continue ;; esac
-            mounts="${mounts:+$mounts,}$name=$path"
+            mounts="${mounts:+$mounts,}$name=$watched_folder"
         done
     fi
     # One entry per line, so folder paths may contain spaces.
