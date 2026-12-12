@@ -1,13 +1,25 @@
 'use client'
 
-import { useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
+import { ExclamationTriangleIcon } from '@heroicons/react/24/outline'
 
 import { Button, CheckField, SelectField, TextField } from '@/components/forms/fields'
 import Modal from '@/components/ui/Modal'
-import type { ScanFrequencyUnit, WatchedFolder, WatchedFolderInput } from '@/lib/watchedFoldersApi'
+import {
+  watchedFoldersApi,
+  type ScanFrequencyUnit,
+  type WatchedFolder,
+  type WatchedFolderChoices,
+  type WatchedFolderInput,
+} from '@/lib/watchedFoldersApi'
 
 const GB = 1024 * 1024 * 1024
+/** The picker's "type a path" option. */
+const TYPE_PATH = '__type_path__'
+
+const code = (chunks: ReactNode) => <code className="rounded-thumb bg-sunken px-1 font-mono">{chunks}</code>
+const baseName = (path: string) => path.replace(/\/+$/, '').split('/').pop() ?? ''
 
 /** Create or edit a watched folder. */
 export default function WatchedFolderForm({
@@ -22,7 +34,7 @@ export default function WatchedFolderForm({
   const t = useTranslations('watchedFolders')
   const tCommon = useTranslations('common')
   const [name, setName] = useState(folder?.name ?? '')
-  const [path, setPath] = useState(folder?.path ?? '/watched/')
+  const [path, setPath] = useState(folder?.path ?? '')
   const [frequency, setFrequency] = useState(folder?.scan_frequency_value ?? 5)
   const [unit, setUnit] = useState<ScanFrequencyUnit>(folder?.scan_frequency_unit ?? 'minutes')
   const [maxSizeGb, setMaxSizeGb] = useState(folder ? Math.max(1, Math.round(folder.max_file_size_bytes / GB)) : 10)
@@ -30,6 +42,44 @@ export default function WatchedFolderForm({
   const [active, setActive] = useState(folder?.active ?? true)
   const [saving, setSaving] = useState(false)
   const formId = useId()
+
+  // The folders D-cubby can see, for the picker. Without them (still loading, failed, or none
+  // attached) the path is typed.
+  const [choices, setChoices] = useState<WatchedFolderChoices | null>(null)
+  const [choicesFailed, setChoicesFailed] = useState(false)
+  const [typing, setTyping] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    watchedFoldersApi
+      .choices()
+      .then((result) => !cancelled && setChoices(result))
+      .catch(() => !cancelled && setChoicesFailed(true))
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const listed = choices?.folders ?? []
+  const root = choices?.roots[0] ?? '/watched'
+  const pathListed = listed.some((choice) => choice.path === path)
+  const loadingChoices = !choices && !choicesFailed
+  // An edited folder whose path isn't listed (say, deeper than the list goes) is typed.
+  const picking = listed.length > 0 && !typing && (path === '' || pathListed)
+  const noneAttached = !!choices && choices.roots.length > 0 && listed.length === 0
+
+  const pick = (value: string) => {
+    if (value === TYPE_PATH) {
+      setTyping(true)
+      if (!path) setPath(`${root}/`)
+      return
+    }
+    // Name a new folder after the one picked, unless a name was typed.
+    if (!name.trim() || name === baseName(path)) setName(baseName(value))
+    setPath(value)
+  }
+
+  const optionLabel = (choicePath: string, depth: number) => '   '.repeat(depth - 1) + baseName(choicePath)
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
@@ -65,16 +115,80 @@ export default function WatchedFolderForm({
       }
     >
       <form id={formId} onSubmit={handleSubmit} className="space-y-4">
-        <TextField id="wf-name" label={t('form.nameLabel')} value={name} onChange={(e) => setName(e.target.value)} required autoFocus />
+        {loadingChoices ? (
+          <SelectField id="wf-path" label={t('form.pathLabel')} value="" disabled onChange={() => {}}>
+            <option value="">{t('form.pickerLoading')}</option>
+          </SelectField>
+        ) : picking ? (
+          <SelectField
+            id="wf-path"
+            label={t('form.pathLabel')}
+            hint={
+              <>
+                {t.rich('form.pickerHint', { code })}
+                {choices?.truncated && <> {t('form.truncated', { count: listed.length })}</>}
+              </>
+            }
+            value={path}
+            onChange={(e) => pick(e.target.value)}
+            required
+            autoFocus
+          >
+            <option value="" disabled>
+              {t('form.pickerPlaceholder')}
+            </option>
+            {listed.map((choice) => {
+              const taken = choice.in_use && choice.path !== folder?.path
+              const label = optionLabel(choice.path, choice.depth)
+              return (
+                <option key={choice.path} value={choice.path} disabled={taken} title={choice.path}>
+                  {taken ? t('form.pickerInUse', { path: label }) : label}
+                </option>
+              )
+            })}
+            <option value={TYPE_PATH}>{t('form.pickerOther')}</option>
+          </SelectField>
+        ) : (
+          <div className="space-y-2">
+            {noneAttached && (
+              <div className="flex gap-2 rounded-card bg-warning-subtle p-3 text-sm text-fg">
+                <ExclamationTriangleIcon className="h-5 w-5 shrink-0 text-warning-text" aria-hidden />
+                <p>{t.rich('form.noneAttached', { code })}</p>
+              </div>
+            )}
+            <TextField
+              id="wf-path"
+              label={t('form.pathLabel')}
+              hint={t('form.pathHint')}
+              value={path}
+              onChange={(e) => setPath(e.target.value)}
+              placeholder={`${root}/photos`}
+              mono
+              required
+              autoFocus={typing}
+            />
+            {listed.length > 0 && (
+              <button
+                type="button"
+                className="text-sm text-accent-text underline-offset-2 hover:underline"
+                onClick={() => {
+                  setTyping(false)
+                  if (!pathListed) setPath('')
+                }}
+              >
+                {t('form.backToList')}
+              </button>
+            )}
+          </div>
+        )}
+        {picking && path && <p className="-mt-2 break-all font-mono text-xs text-muted">{path}</p>}
         <TextField
-          id="wf-path"
-          label={t('form.pathLabel')}
-          hint={t('form.pathHint')}
-          value={path}
-          onChange={(e) => setPath(e.target.value)}
-          placeholder="/watched/photos"
-          mono
+          id="wf-name"
+          label={t('form.nameLabel')}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
           required
+          autoFocus={!loadingChoices && !picking && !typing}
         />
         <div className="grid grid-cols-2 gap-4">
           <TextField

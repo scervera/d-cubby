@@ -61,6 +61,22 @@ export interface WatchedFolderInput {
   active: boolean
 }
 
+/** A folder D-cubby can see under a watched-folder root (/watched in Docker). */
+export interface WatchedFolderChoice {
+  path: string
+  /** 1 for a folder attached on the server, 2+ for its subfolders. */
+  depth: number
+  /** Another watched folder already uses this path. */
+  in_use: boolean
+}
+
+export interface WatchedFolderChoices {
+  roots: string[]
+  folders: WatchedFolderChoice[]
+  /** The list was cut short; other folders can still be typed. */
+  truncated: boolean
+}
+
 /** Validation errors come back as `{ errors: [...] }`; other failures as `{ error }`. */
 export function watchedFolderErrors(error: unknown, fallback: string): string {
   const data = (error as { response?: { data?: { error?: string; errors?: string[] } } })?.response?.data
@@ -85,6 +101,11 @@ export const watchedFoldersApi = {
 
   delete: async (id: number): Promise<void> => {
     await api.delete(API_ENDPOINTS.WATCHED_FOLDERS.DELETE(id))
+  },
+
+  choices: async (): Promise<WatchedFolderChoices> => {
+    const { data } = await api.get<WatchedFolderChoices>(API_ENDPOINTS.WATCHED_FOLDERS.CHOICES)
+    return data
   },
 
   scanNow: async (id: number): Promise<{ message: string }> => {

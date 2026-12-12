@@ -5,6 +5,7 @@
 #   dcubby upgrade [--version V]   upgrade to the newest release (or V): updates this
 #                                  command first, then the server; settings are kept
 #   dcubby reconfigure             change settings
+#   dcubby watchers                attach folders for watched folders (only those questions)
 #   dcubby check [--test-email A]  live-test storage, email, AI and face detection
 #   dcubby license add KEY         turn on desktop sync for the D-cubby Mac app
 #   dcubby license remove          go back to the public image
@@ -352,6 +353,7 @@ case "$COMMAND" in
         ;;
 
     reconfigure) need_install; need_current_files; installer --reconfigure "$@" ;;
+    watchers)    need_install; need_current_files; installer --watchers "$@" ;;
     check)       need_install; need_current_files; installer --check "$@" ;;
 
     license)

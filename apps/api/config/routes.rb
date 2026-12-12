@@ -23,6 +23,8 @@ Rails.application.routes.draw do
     get "dashboard/stats", to: "dashboard#stats"
 
     get "system/status", to: "system#status"
+    # Folders the watched-folder form can pick from (the gem's /watched_folders is mounted below).
+    get "watched_folder_choices", to: "watched_folder_choices#index"
     post "system/checks/:name", to: "system#check", as: :system_check
   end
 

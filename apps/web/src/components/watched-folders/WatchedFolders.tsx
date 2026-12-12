@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import {
   ArrowPathIcon,
@@ -33,9 +33,15 @@ import NotificationsModal from './NotificationsModal'
 import ScanHistoryModal from './ScanHistoryModal'
 import WatchedFolderForm from './WatchedFolderForm'
 
+const richText = {
+  b: (chunks: ReactNode) => <strong className="font-medium">{chunks}</strong>,
+  code: (chunks: ReactNode) => <code className="rounded-thumb bg-sunken px-1 font-mono">{chunks}</code>,
+}
+
 /**
- * Folders on the server that D-cubby scans for new files to import. The API container sees
- * the host folder set as WATCHED_FOLDERS_PATH at /watched, so paths start with /watched.
+ * Folders on the server that D-cubby scans for new files to import. The containers only see
+ * folders attached on the server with `dcubby watchers` (WATCHED_MOUNTS in .env), each at
+ * /watched/<name>, so every path here starts with /watched.
  */
 export default function WatchedFolders() {
   const t = useTranslations('watchedFolders')
@@ -155,10 +161,20 @@ export default function WatchedFolders() {
         }
       />
 
-      <div className="flex gap-3 rounded-card bg-accent-subtle p-4 text-sm text-fg">
+      <section aria-labelledby="watched-folders-how" className="flex gap-3 rounded-card bg-accent-subtle p-4 text-sm text-fg">
         <InformationCircleIcon className="h-5 w-5 shrink-0 text-accent-text" aria-hidden />
-        <p>{t('containerHint')}</p>
-      </div>
+        <div className="space-y-2">
+          <h2 id="watched-folders-how" className="font-medium">
+            {t('how.title')}
+          </h2>
+          <ol className="list-decimal space-y-1 pl-5">
+            <li>{t.rich('how.attach', richText)}</li>
+            <li>{t.rich('how.add', richText)}</li>
+            <li>{t.rich('how.import', richText)}</li>
+          </ol>
+          <p className="text-muted">{t('how.tip')}</p>
+        </div>
+      </section>
 
       {folders.length === 0 ? (
         <EmptyState

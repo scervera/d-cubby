@@ -4,6 +4,8 @@
 #
 #   ./install.sh                     interactive first install
 #   ./install.sh --reconfigure       change settings (current values are the defaults)
+#   ./install.sh --watchers          only attach (or detach) folders for watched folders,
+#                                    then restart D-cubby so it can see them
 #   ./install.sh --check             live-test storage, email, AI and face detection
 #   ./install.sh --non-interactive   install from environment variables (see below)
 #   ./install.sh --upgrade           run this bundle's version, keeping every setting
@@ -60,6 +62,12 @@ die()  { echo -e "${RED}✗ $*${NC}" >&2; exit 1; }
 warn() { echo -e "${YELLOW}! $*${NC}" >&2; }
 info() { echo -e "${BLUE}$*${NC}"; }
 ok()   { echo -e "${GREEN}✓ $*${NC}"; }
+# cli_hint COMMAND — how to run an installer command: through dcubby, or ./install.sh.
+cli_hint() {
+    if [ -n "${DCUBBY_CLI:-}" ]; then echo "dcubby $1"
+    elif [ "$1" = install ]; then echo "./install.sh"
+    else echo "./install.sh --$1"; fi
+}
 step() { echo ""; echo -e "${BOLD}── $* ──${NC}"; }
 
 PROBE_FILE="$ROOT/.env.probe"
@@ -80,6 +88,7 @@ SHELL_OPTIONAL_GEMS="${OPTIONAL_GEMS:-}"
 while [ $# -gt 0 ]; do
     case "$1" in
         --reconfigure) MODE=reconfigure ;;
+        --watchers) MODE=watchers ;;
         --check) MODE=check ;;
         --non-interactive) INTERACTIVE=false ;;
         --version) [ -n "${2:-}" ] || die "--version needs a tag"; VERSION_OPT="$2"; shift ;;
@@ -98,7 +107,7 @@ while [ $# -gt 0 ]; do
     shift
 done
 [ -t 0 ] || [ "$MODE" = check ] || INTERACTIVE=false
-[ "$RESET" = true ] && [ "$MODE" != install ] && die "--reset can't be combined with --reconfigure or --check"
+[ "$RESET" = true ] && [ "$MODE" != install ] && die "--reset can't be combined with --reconfigure, --watchers or --check"
 # --license with an existing install (and no other mode) only adds the license.
 [ -n "$LICENSE_OPT" ] && [ "$MODE" = install ] && [ -f "$ENV_FILE" ] && MODE=license
 # Upgrading and adding a license keep every setting, so they ask nothing.
@@ -713,7 +722,10 @@ configure_watched() {
     echo "drives, or network shares (NAS) already mounted here. D-cubby can only see the folders"
     echo "you attach here: each is shared with it read-only, under a short name."
     echo "Once D-cubby is running, add /watched/<name> under Settings → Watched folders to start"
-    echo "importing. You can attach more folders later with: dcubby reconfigure"
+    echo "importing."
+    if [ "$MODE" != watchers ]; then
+        echo "You can attach more folders later with: $(cli_hint watchers)"
+    fi
     local mounts="${WATCHED_MOUNTS:-}" name path entry new="" watched_folder question
     if [ "$INTERACTIVE" = true ]; then
         if [ -n "$mounts" ]; then
@@ -1241,6 +1253,41 @@ if [ "$MODE" = check ]; then
     exit 0
 fi
 
+# --watchers changes only the folders attached for watched folders, then restarts D-cubby
+# so that its containers see them.
+if [ "$MODE" = watchers ]; then
+    [ -f "$ENV_FILE" ] || die "D-cubby isn't installed here (no .env). Install it first: $(cli_hint install)"
+    [ "$INTERACTIVE" = true ] || die "Attaching folders asks questions: run it in a terminal."
+    preflight
+    load_env_file "$ENV_FILE"
+    [ -n "$SHELL_OPTIONAL_GEMS" ] && OPTIONAL_GEMS="$SHELL_OPTIONAL_GEMS"
+    [ -n "$VERSION_OPT" ] && APP_VERSION="$VERSION_OPT"
+    APP_VERSION="${APP_VERSION:-latest}"
+    mounts_before="${WATCHED_MOUNTS:-}"
+    configure_watched
+    if [ "$WATCHED_MOUNTS" = "$mounts_before" ]; then
+        ok "Nothing changed: the same folders are attached."
+        exit 0
+    fi
+    cp "$ENV_FILE" "$ENV_FILE.bak"; chmod 600 "$ENV_FILE.bak"
+    write_env_file "$ENV_FILE"
+    write_override
+    ok "Settings saved to .env."
+    [ "$START" = true ] || { info "Restart D-cubby to attach them: docker compose up -d"; exit 0; }
+    start_stack
+    echo ""
+    if [ -n "$WATCHED_MOUNTS" ]; then
+        ok "D-cubby can see these folders:"
+        printf '%s\n' "$WATCHED_MOUNTS" | tr ',' '\n' | sed -e 's|^\([^=]*\)=\(.*\)$|  /watched/\1  →  \2|'
+        echo ""
+        echo -e "  Next, open ${BOLD}${APP_URL}/settings/watched-folders${NC} and add a watched folder"
+        echo "  for one of them (or a subfolder), with how often to scan it."
+    else
+        ok "No folders are attached now."
+    fi
+    exit 0
+fi
+
 # --upgrade, --license KEY and --remove-license change one thing in an existing install.
 if [ "$MODE" = upgrade ] || [ "$MODE" = license ] || [ "$MODE" = remove-license ]; then
     [ -f "$ENV_FILE" ] || die "D-cubby isn't installed here (no .env). Install it first: ./install.sh"
@@ -1390,11 +1437,13 @@ fi
 echo ""
 if [ -n "${DCUBBY_CLI:-}" ]; then  # run by the dcubby command
     echo "  Change settings:  dcubby reconfigure"
+    echo "  Watched folders:  dcubby watchers"
     echo "  Test services:    dcubby check"
     echo "  Upgrade:          dcubby upgrade"
     echo "  Status and logs:  dcubby status · dcubby logs"
 else
     echo "  Change settings:  ./install.sh --reconfigure"
+    echo "  Watched folders:  ./install.sh --watchers"
     echo "  Test services:    ./install.sh --check"
     echo "  Logs:             docker compose logs -f"
 fi
