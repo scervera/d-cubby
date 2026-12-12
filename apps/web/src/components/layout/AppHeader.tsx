@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { Bars3Icon } from '@heroicons/react/24/outline'
 import { useTranslations } from 'next-intl'
 
+import { BrandWordmark } from '@/components/ui/Brand'
 import { ButtonLink, IconButton } from '@/components/ui/Button'
 import ThemeToggle from '@/components/ui/ThemeToggle'
 import { useAppConfig } from '@/hooks/useAppConfig'
@@ -28,15 +29,11 @@ export default function AppHeader() {
           <Bars3Icon className="h-5 w-5" aria-hidden />
         </IconButton>
 
-        <Link href="/assets" className="flex min-w-0 items-center gap-2.5 rounded-control px-1 py-1">
-          {org?.logo_url ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={org.logo_url} alt="" className="h-7 w-7 shrink-0 rounded-thumb object-contain" />
-          ) : (
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-thumb bg-fg text-xs font-semibold text-canvas">D³</span>
+        <Link href="/assets" className="flex min-w-0 items-center gap-3 rounded-control px-1 py-1">
+          <BrandWordmark height={26} />
+          {org?.name && (
+            <span className="hidden min-w-0 truncate border-l pl-3 text-xs text-subtle sm:inline">{org.name}</span>
           )}
-          <span className="truncate text-sm font-semibold text-fg">{org?.name ?? 'D-cubby'}</span>
-          <span className="hidden truncate text-sm text-subtle sm:inline">{t('assetLibrary')}</span>
         </Link>
 
         <div className="ml-auto flex items-center gap-1">
