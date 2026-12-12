@@ -269,11 +269,39 @@ top_folders() {
     done
 }
 
+# The account that must own the folder of uploads: on Linux the app's uid inside the
+# container (1000); Docker Desktop and OrbStack on macOS map files to the signed-in user.
+storage_folder_owner() {
+    if [ "$(uname -s)" = Darwin ]; then id -un; else echo 1000:1000; fi
+}
+
+# create_with_sudo PATH — after a plain mkdir of PATH failed (e.g. on a disk owned by root):
+# offers to create it with sudo and hand it to storage_folder_owner. Otherwise prints the
+# commands to do so and fails, so the caller asks again.
+create_with_sudo() {
+    local path="$1" owner
+    owner="$(storage_folder_owner)"
+    if [ "$(id -u)" = 0 ]; then
+        warn "Create it yourself, or choose another place."
+        return 1
+    fi
+    if [ "$INTERACTIVE" = true ] && command -v sudo >/dev/null 2>&1 &&
+        yes_no "Create it with sudo? (asks for your login password)" y; then
+        if sudo mkdir -p "$path" && sudo chown "$owner" "$path"; then
+            return 0
+        fi
+        warn "sudo couldn't create it."
+    fi
+    warn "To create it yourself, run this in another window, then choose it here:"
+    warn "  sudo mkdir -p '$path' && sudo chown $owner '$path'"
+    return 1
+}
+
 # pick_folder VAR "Question" create|existing — asks for a folder on this server: choose a
 # disk, then a folder at its top (or, with create, a new folder there), or type a path.
 # A bad answer asks again rather than stopping. Sets VAR to an absolute path.
 pick_folder() {
-    local var="$1" question="$2" mode="$3" current="${!1:-}" example line base pick path name free
+    local var="$1" question="$2" mode="$3" current="${!1:-}" example line base pick path name free err
     local -a disks=() options=()
     example="$(example_folder d-cubby-files)"
     while IFS= read -r line; do
@@ -332,7 +360,11 @@ pick_folder() {
             [ -d "$path" ] || { warn "$path isn't a folder on this server."; continue; }
         elif [ ! -d "$path" ]; then
             yes_no "$path doesn't exist yet. Create it?" y || continue
-            mkdir -p "$path" 2>/dev/null || { warn "Couldn't create $path (create it yourself, or choose another place)."; continue; }
+            if ! err="$(mkdir -p "$path" 2>&1)"; then
+                # mkdir says why, e.g. "Permission denied" on a disk owned by root.
+                warn "Couldn't create $path: ${err##*: }"
+                create_with_sudo "$path" || continue
+            fi
             ok "Created $path"
         fi
         printf -v "$var" '%s' "$path"
@@ -607,9 +639,14 @@ configure_storage() {
                     *) die "STORAGE_HOST_PATH must be a full path starting with /, for example $(example_folder d-cubby-files)" ;;
                 esac
                 mkdir -p "$STORAGE_HOST_PATH" 2>/dev/null || die "couldn't create $STORAGE_HOST_PATH (run as a user who can, or create it first)"
-                # The app runs as uid 1000 inside the container.
-                chown 1000:1000 "$STORAGE_HOST_PATH" 2>/dev/null || \
-                    warn "Couldn't hand $STORAGE_HOST_PATH to uid 1000. If uploads fail, run: sudo chown -R 1000:1000 $STORAGE_HOST_PATH"
+                # The app runs as uid 1000 inside the container. On macOS, Docker Desktop and
+                # OrbStack map files to the signed-in user, so their own folder needs nothing.
+                if [ "$(uname -s)" = Darwin ] && [ "$(id -u)" != 0 ]; then
+                    :
+                elif [ "$(stat -c %u "$STORAGE_HOST_PATH" 2>/dev/null)" != 1000 ]; then
+                    chown 1000:1000 "$STORAGE_HOST_PATH" 2>/dev/null || \
+                        warn "Couldn't hand $STORAGE_HOST_PATH to uid 1000. If uploads fail, run: sudo chown -R 1000:1000 $STORAGE_HOST_PATH"
+                fi
             fi
             S3_ENDPOINT=""; S3_BUCKET=""; S3_ACCESS_KEY_ID=""; S3_SECRET_ACCESS_KEY=""; S3_FORCE_PATH_STYLE=""
         else
