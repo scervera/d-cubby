@@ -74,6 +74,8 @@ export const API_ENDPOINTS = {
     SCAN_NOW: (id: string | number) => `/watched_folders/${id}/scan_now`,
     SCAN_HISTORY: (id: string | number) => `/watched_folders/${id}/scan_history`,
     NOTIFICATIONS: (id: string | number) => `/watched_folders/${id}/notifications`,
+    /** Folders the form can pick from (a D-cubby endpoint, not the dam gem's). */
+    CHOICES: '/watched_folder_choices',
   },
   SMART_FOLDERS: {
     LIST: '/smart_folders',
