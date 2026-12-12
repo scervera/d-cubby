@@ -12,7 +12,7 @@ D-cubby is built on the [`dam`](https://github.com/scervera/dam) Rails engine an
 - [Backups](#backups)
 - [Starting over](#starting-over)
 - [Automating the install](#automating-the-install)
-- [Desktop sync for the D-cubby Mac app](#desktop-sync-for-the-d-cubby-mac-app)
+- [Community Edition and Licensed Edition](#community-edition-and-licensed-edition)
 - [Private build with desktop sync](#private-build-with-desktop-sync)
 - [Troubleshooting](#troubleshooting)
 - [Development](#development)
@@ -182,22 +182,34 @@ DAM_AI_PROVIDER=anthropic DAM_AI_API_KEY=sk-ant-… \
 ./install.sh --non-interactive
 ```
 
-## Desktop sync for the D-cubby Mac app
+## Community Edition and Licensed Edition
 
-The D-cubby Mac app syncs your library to a Mac and drags files into Finder and Final Cut
-Pro. It needs a license for your server. To enable ability to use the D-cubby Mac client,
-purchase a license at https://www.d-cubby.com. Then:
+D-cubby comes in two editions. The installer asks which one you're installing.
+
+- **Community Edition:** free for noncommercial use under the
+  [PolyForm Noncommercial license](https://polyformproject.org/licenses/noncommercial/1.0.0).
+- **Licensed Edition:** adds desktop sync for the D-cubby Mac app, which syncs your library
+  to a Mac and drags files into Finder and Final Cut Pro, and allows business use. It
+  doesn't allow reselling D-cubby, modified or not, or offering it as a hosted service.
+  Licenses are available at https://www.d-cubby.com.
+
+To install the Licensed Edition, choose it when the installer asks and paste your license
+key, or pass it up front with `dcubby install --license DCUBBY1.…`. The installer shows who
+the key is for, when it expires and how many Macs it covers. If the licensed image can't be
+downloaded, you can try again, enter another key or continue with the Community Edition.
+
+To switch an existing server:
 
 ```bash
-dcubby license add DCUBBY1.…    # downloads the licensed image and restarts D-cubby
+dcubby license add DCUBBY1.…    # Licensed Edition: downloads the licensed image and restarts D-cubby
 dcubby license status           # who it's for, when it expires, devices in use
-dcubby license remove           # back to the public image
+dcubby license remove           # back to the Community Edition
 ```
 
-Adding a license changes only the API image; your data, users and files stay. If the key
-is refused or the download fails, nothing changes. Keep the key private: it's saved in
-`.env` and it's what downloads the licensed image. Upgrades download the matching
-licensed image automatically.
+Switching changes only the API image; your data, users and files stay. If the key is
+refused or the download fails, nothing changes. Keep the key private: it's saved in `.env`
+and it's what downloads the licensed image. Upgrades download the matching licensed image
+automatically.
 
 Without dcubby: `./install.sh --license DCUBBY1.…` and `./install.sh --remove-license`.
 
@@ -224,8 +236,8 @@ export OPTIONAL_GEMS=sync DAM_SYNC_GITHUB_TOKEN="$(gh auth token)"   # your gh l
   part of each release, and uploads it to the private R2 bucket that
   `www.d-cubby.com/download/api` serves to license holders. See
   `packaging/download-worker/README.md` for that Worker and its one-time setup.
-- **Desktop sync needs a license key.** The installer asks for it when `OPTIONAL_GEMS=sync`
-  is set. To add or replace it later, run `./install.sh --reconfigure` (it shows the end
+- **Desktop sync needs a license key.** The installer asks for it when the Licensed
+  Edition is chosen (or `OPTIONAL_GEMS=sync` is set). To add or replace it later, run `./install.sh --reconfigure` (it shows the end
   of the current key). With `--non-interactive`, set `DAM_SYNC_LICENSE`. Customers don't
   build: `dcubby license add KEY` downloads the image (see the section above). Without a
   valid key, the sync API refuses
@@ -265,4 +277,4 @@ sync image and license keys: [releasing-and-licensing.md](DOCUMENTATION/03-DEVEL
 
 ## License
 
-[PolyForm Noncommercial 1.0.0](LICENSE.md). Free for noncommercial use, including by charities, educational institutions, public research organizations and government bodies.
+[PolyForm Noncommercial 1.0.0](LICENSE.md). Free for noncommercial use, including by charities, educational institutions, public research organizations and government bodies. Business use needs a license for the Licensed Edition, from https://www.d-cubby.com; it doesn't allow reselling D-cubby, modified or not, or offering it as a hosted service.

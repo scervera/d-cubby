@@ -9,9 +9,10 @@
 #   ./install.sh --check             live-test storage, email, AI and face detection
 #   ./install.sh --non-interactive   install from environment variables (see below)
 #   ./install.sh --upgrade           run this bundle's version, keeping every setting
-#   ./install.sh --license KEY       turn on desktop sync for the D-cubby Mac app: downloads
-#                                    the licensed image (works with an install or --upgrade)
-#   ./install.sh --remove-license    go back to the public image
+#   ./install.sh --license KEY       switch to the Licensed Edition (business use, desktop
+#                                    sync for the D-cubby Mac app): downloads the licensed
+#                                    image (works with an install or --upgrade)
+#   ./install.sh --remove-license    go back to the Community Edition
 #
 # Most people run these through the dcubby command (dcubby install, dcubby upgrade,
 # dcubby license add KEY), which keeps this folder's files up to date.
@@ -69,6 +70,42 @@ cli_hint() {
     else echo "./install.sh --$1"; fi
 }
 step() { echo ""; echo -e "${BOLD}── $* ──${NC}"; }
+
+# The installer's version: the release bundle's VERSION, or "dev" in a checkout.
+installer_version() {
+    if [ -f "$ROOT/VERSION" ]; then tr -d '[:space:]' < "$ROOT/VERSION"; else echo dev; fi
+}
+
+# banner [plain] — the D-cubby word art, in an interactive terminal that can show it (UTF-8,
+# 70 columns or more); otherwise, or with plain, a one-line title.
+banner() {
+    local cols locale="${LC_ALL:-${LC_CTYPE:-${LANG:-}}}"
+    cols="$(tput cols 2>/dev/null || echo "${COLUMNS:-80}")"
+    case "$locale" in *[Uu][Tt][Ff]-8*|*[Uu][Tt][Ff]8*) ;; *) cols=0 ;; esac
+    if [ "${1:-}" = plain ] || [ "$INTERACTIVE" != true ] || [ ! -t 1 ] || [ "${cols:-0}" -lt 70 ]; then
+        echo -e "${BOLD}D-cubby installer${NC} ${DIM}$(installer_version)${NC}"
+        return
+    fi
+    echo ""
+    printf '%b' "${BLUE}${BOLD}"
+    cat <<'ART'
+  ██████╗          ██████╗ ██╗   ██╗ ██████╗  ██████╗  ██╗   ██╗
+  ██╔══██╗        ██╔════╝ ██║   ██║ ██╔══██╗ ██╔══██╗ ╚██╗ ██╔╝
+  ██║  ██║ █████╗ ██║      ██║   ██║ ██████╔╝ ██████╔╝  ╚████╔╝
+  ██║  ██║ ╚════╝ ██║      ██║   ██║ ██╔══██╗ ██╔══██╗   ╚██╔╝
+  ██████╔╝        ╚██████╗ ╚██████╔╝ ██████╔╝ ██████╔╝    ██║
+  ╚═════╝          ╚═════╝  ╚═════╝  ╚═════╝  ╚═════╝     ╚═╝
+ART
+    echo -e "${NC}${DIM}$(printf '%64s' "installer $(installer_version)")${NC}"
+}
+
+# What each edition is, shown before the choice.
+edition_notice() {
+    echo "The D-cubby Community Edition is free for noncommercial use under the PolyForm"
+    echo "Noncommercial license. The Licensed Edition adds syncing with the D-cubby Mac"
+    echo "app and allows business use (but not reselling D-cubby, modified or not, or"
+    echo "offering it as a hosted service). Licenses: https://www.d-cubby.com"
+}
 
 PROBE_FILE="$ROOT/.env.probe"
 # Compose project name, from `name:` in docker-compose.yml. Volumes are named <project>_<volume>.
@@ -443,8 +480,14 @@ prepare_images() {
     else
         local pull="api web"
         if is_private; then
-            fetch_private_image
-            pull="web"
+            WORK_DIR="${WORK_DIR:-$(mktemp -d)}"  # made here, so the EXIT trap removes it
+            # In a subshell, so a refused key or failed download can be answered (see
+            # licensed_image_failed) rather than ending the installer.
+            until ( fetch_private_image ); do
+                licensed_image_failed || break
+            done
+            write_env_file "$PENDING_FILE"  # the edition or key may have changed
+            if is_private; then pull="web"; fi
         fi
         info "Downloading D-cubby ${APP_VERSION} images…"
         # shellcheck disable=SC2086
@@ -876,61 +919,131 @@ license_format_ok() {
     printf '%s' "$1" | grep -Eq '^DCUBBY1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$'
 }
 
-# "Acme Media, expires 2027-12-05", read from the key's payload. The signature can only be
-# checked by the server, so this is just for recognizing the key.
-license_summary() {
-    local payload json customer expires
+# license_field KEY FIELD — a field of the key's payload (customer, expires, max_devices).
+# The signature can only be checked by the server, so this is just for recognizing the key.
+license_field() {
+    local payload json
     payload="$(printf '%s' "$1" | cut -d. -f2 | tr '_-' '/+')"
     case $(( ${#payload} % 4 )) in 2) payload="$payload==" ;; 3) payload="$payload=" ;; esac
     json="$(printf '%s' "$payload" | openssl base64 -d -A 2>/dev/null)" || return 0
-    customer="$(printf '%s' "$json" | sed -n 's/.*"customer":"\([^"]*\)".*/\1/p')"
-    expires="$(printf '%s' "$json" | sed -n 's/.*"expires":"\([^"]*\)".*/\1/p')"
-    [ -n "$customer" ] && printf '%s, expires %s' "$customer" "${expires:-?}"
+    printf '%s' "$json" | sed -n -e "s/.*\"$2\":\"\([^\"]*\)\".*/\1/p" -e "s/.*\"$2\":\([0-9][0-9]*\).*/\1/p" | head -n 1
+}
+
+# "Acme Media, expires 2027-12-05, up to 5 Macs", from the key's payload.
+license_summary() {
+    local customer expires devices
+    customer="$(license_field "$1" customer)"
+    expires="$(license_field "$1" expires)"
+    devices="$(license_field "$1" max_devices)"
+    [ -n "$customer" ] || return 0
+    printf '%s, expires %s' "$customer" "${expires:-?}"
+    if [ "$devices" = 1 ]; then printf ', 1 Mac'; elif [ -n "$devices" ]; then printf ', up to %s Macs' "$devices"; fi
     return 0
 }
 
-configure_license() {
-    # Only the private build (OPTIONAL_GEMS=sync) has desktop sync. A key already in .env is
-    # kept either way.
-    if [ "${OPTIONAL_GEMS:-}" != sync ]; then
-        echo ""
-        info "To enable ability to use the D-cubby Mac client, purchase a license at https://www.d-cubby.com"
-        return 0
+# True when the key's expiry date has passed (dates are YYYY-MM-DD, so they compare as text).
+license_expired() {
+    local expires
+    expires="$(license_field "$1" expires)"
+    [ -n "$expires" ] && [[ "${expires:0:10}" < "$(date +%Y-%m-%d)" ]]
+}
+
+edition_label() {
+    if is_private; then echo "Licensed Edition (key $(license_tail "${DAM_SYNC_LICENSE:-}"))"; else echo "Community Edition"; fi
+}
+
+use_community_edition() {
+    OPTIONAL_GEMS=""; DAM_SYNC_LICENSE=""
+    ok "Community Edition."
+}
+
+# ask_license_key — asks for a key until one looks right; Enter keeps the current key. Fails
+# when the person goes back to the Community Edition instead.
+ask_license_key() {
+    local answer summary
+    if [ -n "${DAM_SYNC_LICENSE:-}" ]; then
+        summary="$(license_summary "$DAM_SYNC_LICENSE")"
+        echo -e "The license key ending in ${BOLD}$(license_tail "$DAM_SYNC_LICENSE")${NC}${summary:+ ($summary)} is set."
+        echo "Paste a new key to replace it, or press Enter to keep it."
     fi
+    while true; do
+        if [ -n "${DAM_SYNC_LICENSE:-}" ]; then
+            read -r -s -p "$(echo -e "${BOLD}License key${NC}: ")" answer
+        else
+            read -r -s -p "$(echo -e "${BOLD}License key${NC} (or press Enter to go back to the Community Edition): ")" answer
+        fi
+        echo ""
+        answer="$(printf '%s' "$answer" | tr -d '[:space:]')"
+        if [ -z "$answer" ]; then
+            [ -n "${DAM_SYNC_LICENSE:-}" ] && return 0
+            return 1
+        fi
+        if ! license_format_ok "$answer"; then
+            warn "That doesn't look like a license key. It starts with DCUBBY1. and has three parts separated by dots."
+        elif license_expired "$answer"; then
+            warn "That license key expired on $(license_field "$answer" expires). Renew it at https://www.d-cubby.com"
+        else
+            DAM_SYNC_LICENSE="$answer"
+            summary="$(license_summary "$answer")"
+            ok "Licensed${summary:+ to $summary}."
+            return 0
+        fi
+        local next=retry
+        choose next "What now?" "retry|Enter another key" "community|Go back to the Community Edition"
+        [ "$next" = retry ] || return 1
+    done
+}
+
+# choose_edition — the Community Edition (the public image) or the Licensed Edition (the
+# licensed image, which adds desktop sync for the D-cubby Mac app). Sets OPTIONAL_GEMS and
+# DAM_SYNC_LICENSE. A first install asks; a reconfigure shows the edition and asks to change it.
+choose_edition() {
     if [ "$INTERACTIVE" != true ]; then
         DAM_SYNC_LICENSE="$(printf '%s' "${DAM_SYNC_LICENSE:-}" | tr -d '[:space:]')"
-        if [ -n "$DAM_SYNC_LICENSE" ] && ! license_format_ok "$DAM_SYNC_LICENSE"; then
+        if is_private && [ -n "$DAM_SYNC_LICENSE" ] && ! license_format_ok "$DAM_SYNC_LICENSE"; then
             die "DAM_SYNC_LICENSE doesn't look like a license key (it starts with DCUBBY1.)"
         fi
         return
     fi
-    step "Desktop sync license"
-    echo "Lets the D-cubby Mac app sync with this server."
-    local answer summary
-    if [ -n "${DAM_SYNC_LICENSE:-}" ]; then
-        summary="$(license_summary "$DAM_SYNC_LICENSE")"
-        echo -e "A license key is already set, ending in ${BOLD}$(license_tail "$DAM_SYNC_LICENSE")${NC}${summary:+ ($summary)}."
-        echo "Enter a new key to replace it, 'none' to remove it, or press Enter to keep it."
-    else
-        echo "Paste your license key, or press Enter to skip."
+    step "Edition"
+    if [ "$FRESH_INSTALL" != true ]; then
+        local summary=""
+        is_private && summary="$(license_summary "$DAM_SYNC_LICENSE")"
+        echo "This server runs the $(edition_label)${summary:+: $summary}."
+        yes_no "Change the edition or the license key?" n || return 0
     fi
-    while true; do
-        read -r -s -p "$(echo -e "${BOLD}License key${NC}: ")" answer
-        echo ""
-        answer="$(printf '%s' "$answer" | tr -d '[:space:]')"
-        case "$answer" in
-            '') [ -n "${DAM_SYNC_LICENSE:-}" ] && ok "Keeping the license key ending in $(license_tail "$DAM_SYNC_LICENSE")."
-                return 0 ;;
-            none|NONE|None) DAM_SYNC_LICENSE=""; ok "License key removed."; return 0 ;;
-        esac
-        if license_format_ok "$answer"; then
-            DAM_SYNC_LICENSE="$answer"
-            summary="$(license_summary "$answer")"
-            ok "License key set, ending in $(license_tail "$answer")${summary:+ ($summary)}."
-            return
-        fi
-        warn "That doesn't look like a license key. It starts with DCUBBY1. and has three parts separated by dots."
-    done
+    edition_notice
+    local edition=community
+    is_private && edition=licensed
+    choose edition "Which edition are you installing?" \
+        "community|Community Edition (free for noncommercial use)" \
+        "licensed|Licensed Edition (business use, and sync with the D-cubby Mac app)"
+    if [ "$edition" = licensed ] && ask_license_key; then
+        OPTIONAL_GEMS=sync
+        ok "Licensed Edition."
+    else
+        use_community_edition
+    fi
+}
+
+# licensed_image_failed — the licensed image couldn't be had (the reason is printed above).
+# Interactive: try again, enter another key, or go on with the Community Edition. Returns 0
+# to try again, 1 once the Community Edition is chosen.
+licensed_image_failed() {
+    [ "$INTERACTIVE" = true ] || exit 1
+    local next=retry
+    choose next "The licensed image couldn't be downloaded. What now?" \
+        "retry|Try again" \
+        "key|Enter another license key" \
+        "community|Continue with the Community Edition" \
+        "stop|Stop (nothing is saved)"
+    case "$next" in
+        retry) return 0 ;;
+        key) ask_license_key && return 0 ;;
+        stop) die "Stopped. Nothing was saved." ;;
+    esac
+    use_community_edition
+    return 1
 }
 
 generate_secrets() {
@@ -1230,7 +1343,12 @@ check_existing_data() {
 # ---------------------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------------------
-echo -e "${BOLD}D-cubby installer${NC}"
+# The word art greets a first install; other runs get the plain title.
+if [ "$MODE" = install ] && [ ! -f "$ENV_FILE" ]; then
+    banner
+else
+    banner plain
+fi
 
 if [ "$MODE" = check ]; then
     [ -f "$ENV_FILE" ] || die "No .env here. Run ./install.sh first."
@@ -1304,14 +1422,14 @@ if [ "$MODE" = upgrade ] || [ "$MODE" = license ] || [ "$MODE" = remove-license 
             ;;
         license)
             [ -n "$VERSION_OPT" ] && APP_VERSION="$VERSION_OPT"
-            step "Turning on desktop sync"
+            step "Switching to the Licensed Edition"
             ;;
         remove-license)
-            step "Going back to the public image"
-            if ! is_private; then ok "This install already uses the public image."; exit 0; fi
+            step "Going back to the Community Edition"
+            if ! is_private; then ok "This install already runs the Community Edition."; exit 0; fi
             echo "Desktop sync stops: Macs can't sync, but they keep their downloaded files. Their"
             echo "devices stay listed, so adding a license again brings them back."
-            [ "$ASSUME_YES" = true ] || yes_no "Remove the license and use the public image?" n || die "Nothing changed."
+            [ "$ASSUME_YES" = true ] || yes_no "Remove the license and go back to the Community Edition?" n || die "Nothing changed."
             DAM_SYNC_LICENSE=""; OPTIONAL_GEMS=""
             ;;
     esac
@@ -1335,9 +1453,9 @@ if [ "$MODE" = upgrade ] || [ "$MODE" = license ] || [ "$MODE" = remove-license 
     echo ""
     ok "D-cubby ${APP_VERSION} is running at ${BOLD}${APP_URL}${NC}"
     if is_private; then
-        ok "Desktop sync is on. Sign in from the D-cubby Mac app with your D-cubby account."
+        ok "Licensed Edition: desktop sync is on. Sign in from the D-cubby Mac app with your D-cubby account."
     else
-        info "To enable ability to use the D-cubby Mac client, purchase a license at https://www.d-cubby.com"
+        info "This is the Community Edition. For business use and syncing with the D-cubby Mac app, get a license at https://www.d-cubby.com"
     fi
     exit 0
 fi
@@ -1397,6 +1515,7 @@ fi
 
 check_existing_data
 generate_secrets
+choose_edition
 configure_address
 configure_uploads
 configure_storage
@@ -1404,7 +1523,6 @@ configure_watched
 configure_smtp
 configure_ai
 configure_faces
-configure_license
 [ "$INTERACTIVE" = true ] && review
 
 write_env_file "$ENV_FILE"
