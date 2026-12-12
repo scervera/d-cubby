@@ -51,6 +51,10 @@
   --on-scrim: #ffffff;
   --overlay-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
 
+  /* Product logo (components/ui/Brand.tsx): the mark image and the wordmark lettering. */
+  --logo-mark: url(/brand/d-cubby-mark.png);
+  --logo-lettering: #142c2e;
+
   /* Native controls (checkbox, radio, scrollbar) follow the app theme, not the OS. */
   color-scheme: light;
 }
@@ -90,6 +94,9 @@
 
   --backdrop: rgb(0 0 0 / 0.7);
   --overlay-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
+
+  --logo-mark: url(/brand/d-cubby-mark-dark.png);
+  --logo-lettering: #e9f4f2;
 
   color-scheme: dark;
 }

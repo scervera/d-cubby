@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react'
 
+import { BrandWordmark } from '@/components/ui/Brand'
 import ThemeToggle from '@/components/ui/ThemeToggle'
 import { useAppConfig } from '@/hooks/useAppConfig'
 
@@ -15,14 +16,9 @@ export default function AuthCard({ title, subtitle, children, wide }: { title: s
         <ThemeToggle />
       </div>
       <div className={`w-full ${wide ? 'max-w-2xl' : 'max-w-sm'}`}>
-        <div className="mb-6 flex items-center gap-2.5">
-          {org?.logo_url ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={org.logo_url} alt="" className="h-7 w-7 rounded-thumb object-contain" />
-          ) : (
-            <span className="flex h-7 w-7 items-center justify-center rounded-thumb bg-fg text-xs font-semibold text-canvas">D³</span>
-          )}
-          <p className="truncate text-sm font-semibold text-fg">{org?.name ?? 'D-cubby'}</p>
+        <div className="mb-6 flex flex-col items-center gap-3 text-center">
+          <BrandWordmark height={40} />
+          {org?.name && <p className="max-w-full truncate text-xs text-subtle">{org.name}</p>}
         </div>
         <div className="rounded-dialog border bg-surface p-6 sm:p-7">
           <h1 className="text-xl font-semibold tracking-tight text-fg">{title}</h1>
