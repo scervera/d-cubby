@@ -176,11 +176,16 @@
       "from": "Remetente",
       "model": "Modelo",
       "error": "Problema",
-      "folder": "Pasta"
+      "folder": "Pasta",
+      "location": "Local"
     },
     "backups": {
       "title": "Backups",
       "description": "Cópias da biblioteca e das configurações, numa pasta do servidor. Recomendado."
+    },
+    "offsite": {
+      "title": "Cópia externa",
+      "description": "Cada backup também é copiado para um bucket em outro lugar. Recomendado."
     }
   },
   "backups": {
@@ -207,7 +212,12 @@
       "next": "Próximo backup",
       "notScheduled": "Não agendado",
       "running": "Fazendo backup… Esta página é atualizada quando terminar.",
-      "lastFailed": "O último backup falhou ({when}): {error}"
+      "lastFailed": "O último backup falhou ({when}): {error}",
+      "offsite": "Cópia externa",
+      "offsiteLast": "última cópia {when}",
+      "offsiteNever": "Nenhum backup copiado ainda",
+      "offsiteNotSetUp": "Não configurada. Para copiar também cada backup para um bucket em outro lugar (S3, R2, B2…), execute <code>dcubby backup offsite</code> no servidor.",
+      "offsiteFailed": "O último backup foi feito, mas não foi copiado para fora: {error}"
     },
     "schedule": {
       "title": "Agendamento",
@@ -217,7 +227,7 @@
       "off": "Desligado (só quando iniciado)",
       "daily": "Todos os dias às {time}",
       "keep": "Backups a manter",
-      "keepHint": "Após cada backup, os mais antigos além deste número são removidos.",
+      "keepHint": "Após cada backup, os mais antigos além deste número são removidos, na pasta e na cópia externa.",
       "save": "Salvar",
       "saved": "Agendamento salvo.",
       "saveFailed": "Não foi possível salvar o agendamento."
@@ -232,6 +242,10 @@
       "succeeded": "Concluído",
       "failed": "Falhou"
     },
+    "offsite": {
+      "succeeded": "Copiado para fora",
+      "failed": "Não copiado para fora"
+    },
     "history": {
       "title": "Histórico",
       "description": "Os backups mais recentes, incluindo os que falharam.",
@@ -245,7 +259,8 @@
       "inProgress": "Em andamento…",
       "mismatched": "{count, plural, one {# arquivo não corresponde à sua soma de verificação} other {# arquivos não correspondem às suas somas de verificação}}",
       "missing": "{count, plural, one {# arquivo foi excluído durante o backup} other {# arquivos foram excluídos durante o backup}}",
-      "pruned": "{count, plural, one {# backup antigo removido} other {# backups antigos removidos}}"
+      "pruned": "{count, plural, one {# backup antigo removido} other {# backups antigos removidos}}",
+      "offsiteError": "Externa: {error}"
     },
     "snapshots": {
       "title": "Backups na pasta",
@@ -255,7 +270,8 @@
       "made": "Feito em",
       "version": "Versão",
       "assets": "Recursos",
-      "size": "Tamanho"
+      "size": "Tamanho",
+      "offsiteHint": "Os backups externos: <code>dcubby backup list --offsite</code>; para restaurar um deles, adicione <code>--offsite</code>."
     }
   },
   "devices": {

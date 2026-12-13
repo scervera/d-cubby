@@ -31,6 +31,10 @@ interface BackupRun {
   mismatched_count: number
   pruned_count: number
   error: string | null
+  offsite_status: 'succeeded' | 'failed' | null
+  offsite_error: string | null
+  offsite_files_copied: number | null
+  offsite_bytes_copied: number | null
   started_at: string
   finished_at: string | null
   requested_by: string | null
@@ -53,6 +57,7 @@ interface BackupsStatus {
   next_run_at: string | null
   running: boolean
   last_success: BackupRun | null
+  offsite: { configured: boolean; location: string | null; last_copied_at: string | null; last_snapshot_id: string | null }
   runs: BackupRun[]
   snapshots: Snapshot[]
   folder_error: string | null
@@ -77,9 +82,10 @@ function utcToLocalHour(utc: number): number {
 const code = (chunks: ReactNode) => <code className="rounded-thumb bg-sunken px-1 font-mono">{chunks}</code>
 
 /**
- * Settings → Backups: when the last backup was made, "Back up now", the schedule, the
- * history and the backups in the folder. The folder and passphrase are set on the server
- * (`dcubby backup setup`), and restoring is done there (`dcubby restore`).
+ * Settings → Backups: when the last backup was made (and copied off-site), "Back up now",
+ * the schedule, the history and the backups in the folder. The folder, passphrase and
+ * off-site bucket are set on the server (`dcubby backup setup`, `dcubby backup offsite`),
+ * and restoring is done there (`dcubby restore`).
  */
 export default function BackupsSettings() {
   const t = useTranslations('settings.backups')
@@ -179,6 +185,19 @@ export default function BackupsSettings() {
                 <span className="text-muted">{t('status.none')}</span>
               )}
             </dd>
+            <dt className="text-subtle">{t('status.offsite')}</dt>
+            <dd className="text-fg">
+              {status.offsite.configured ? (
+                <>
+                  <span className="break-all font-mono text-xs">{status.offsite.location}</span>
+                  <span className="ml-2 text-muted">
+                    {status.offsite.last_copied_at ? t('status.offsiteLast', { when: when(status.offsite.last_copied_at) }) : t('status.offsiteNever')}
+                  </span>
+                </>
+              ) : (
+                <span className="text-muted">{t.rich('status.offsiteNotSetUp', { code })}</span>
+              )}
+            </dd>
             <dt className="text-subtle">{t('status.next')}</dt>
             <dd className="text-fg">{status.next_run_at ? when(status.next_run_at) : <span className="text-muted">{t('status.notScheduled')}</span>}</dd>
           </dl>
@@ -191,6 +210,9 @@ export default function BackupsSettings() {
           )}
           {!status.running && latestFailed && (
             <FormError message={t('status.lastFailed', { when: when(latest.finished_at), error: latest.error ?? '' })} />
+          )}
+          {!status.running && latest?.status === 'succeeded' && latest.offsite_status === 'failed' && (
+            <FormError message={t('status.offsiteFailed', { error: latest.offsite_error ?? '' })} />
           )}
           {status.folder_error && <FormError message={status.folder_error} />}
 
@@ -227,7 +249,12 @@ export default function BackupsSettings() {
                       {run.requested_by && <span className="ml-1 text-muted">({run.requested_by})</span>}
                     </td>
                     <td className={TABLE.td}>
-                      <Badge tone={STATUS_TONES[run.status]}>{t(`result.${run.status}`)}</Badge>
+                      <span className="flex flex-wrap gap-1">
+                        <Badge tone={STATUS_TONES[run.status]}>{t(`result.${run.status}`)}</Badge>
+                        {run.offsite_status && (
+                          <Badge tone={run.offsite_status === 'succeeded' ? 'success' : 'warning'}>{t(`offsite.${run.offsite_status}`)}</Badge>
+                        )}
+                      </span>
                     </td>
                     <td className={`${TABLE.tdMeta} text-right`}>
                       {run.status === 'succeeded' ? t('history.copiedValue', { files: run.files_copied ?? 0, size: formatBytes(run.bytes_copied ?? 0) }) : '—'}
@@ -243,7 +270,16 @@ export default function BackupsSettings() {
         )}
       </Panel>
 
-      <Panel title={t('snapshots.title')} description={t.rich('snapshots.description', { code })} padded={false}>
+      <Panel
+        title={t('snapshots.title')}
+        description={
+          <>
+            {t.rich('snapshots.description', { code })}
+            {status.offsite.configured && <> {t.rich('snapshots.offsiteHint', { code })}</>}
+          </>
+        }
+        padded={false}
+      >
         {status.snapshots.length === 0 ? (
           <p className="px-5 py-4 text-sm text-muted">{t('snapshots.empty')}</p>
         ) : (
@@ -285,10 +321,12 @@ function RunDetails({ run }: { run: BackupRun }) {
   if (run.mismatched_count > 0) notes.push(t('mismatched', { count: run.mismatched_count }))
   if (run.missing_count > 0) notes.push(t('missing', { count: run.missing_count }))
   if (run.pruned_count > 0) notes.push(t('pruned', { count: run.pruned_count }))
+  if (run.offsite_status === 'failed') notes.push(t('offsiteError', { error: run.offsite_error ?? '' }))
   if (notes.length === 0) return <span className="font-mono text-muted">{run.snapshot_id}</span>
+  const warn = run.mismatched_count > 0 || run.offsite_status === 'failed'
   return (
-    <span className={run.mismatched_count > 0 ? 'flex gap-1 text-warning-text' : 'text-muted'}>
-      {run.mismatched_count > 0 && <ExclamationTriangleIcon className="h-4 w-4 shrink-0" aria-hidden />}
+    <span className={warn ? 'flex gap-1 break-words text-warning-text' : 'text-muted'}>
+      {warn && <ExclamationTriangleIcon className="h-4 w-4 shrink-0" aria-hidden />}
       {notes.join(' · ')}
     </span>
   )

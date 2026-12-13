@@ -202,6 +202,27 @@ Once backups are set up, owners and admins can manage them in **Settings → Bac
 If a backup fails, owners and admins get an email, as long as email is set up. The
 folder and the passphrase can only be changed on the server, with `dcubby backup setup`.
 
+### Off-site copy
+
+A backup on the same premises doesn't survive a fire, a flood or a theft. D-cubby can also
+copy each backup to one S3-compatible bucket somewhere else: AWS S3, Cloudflare R2,
+Backblaze B2, Wasabi, or your own MinIO or Garage at another site. Create a private bucket
+and a key that can reach only that bucket (it needs to list, read, write and delete), then:
+
+```bash
+dcubby backup offsite        # the endpoint, bucket, folder in the bucket and key; tested live
+dcubby backup list --offsite # the backups in the bucket
+```
+
+(`dcubby backup setup` offers it too.) Each backup is made in the folder first, then copied:
+after the first copy, only new files are sent. The bucket keeps as many backups as the
+folder (**Backups to keep**). If a copy fails, the backup in the folder is still made,
+owners and admins get an email, and the next backup sends everything the bucket is
+missing. Settings → Backups shows when the last copy was made.
+
+As in the folder, the database and files are stored as they are; only the settings are
+encrypted (with the backup passphrase). Use one bucket folder per server.
+
 ### Restoring
 
 ```bash
@@ -220,13 +241,25 @@ D-cubby is refused: upgrade first.
 dcubby restore --from /Volumes/Backups/d-cubby-backups --with-settings
 ```
 
+**From the off-site copy**, set up backups (`dcubby backup setup`, including the off-site
+bucket), then:
+
+```bash
+dcubby restore --offsite --with-settings              # the newest backup in the bucket
+dcubby restore 20261213-020000 --offsite              # a particular one
+```
+
+It downloads the backup into the backup folder first (only the stored files the folder
+doesn't have), then restores it as above. `--from DIR` downloads it into another folder.
+
 `--with-settings` asks for the backup passphrase and also restores the settings saved
 in the backup: email, file storage (S3), AI, face detection, the license, and the keys
 that keep people signed in. The new server keeps its own address, ports, folders and
 database password. Afterwards, `dcubby check` tests the restored settings.
 
-Without dcubby: `./install.sh --backups`, `--backup`, `--list-backups` and `--restore`
-(`--backup-id ID`, `--from DIR`, `--with-settings`) in the install folder. For scripts:
+Without dcubby: `./install.sh --backups`, `--backup-offsite`, `--backup`, `--list-backups`
+and `--restore` (`--backup-id ID`, `--from DIR`, `--offsite`, `--with-settings`) in the
+install folder. For scripts:
 `./install.sh --restore --non-interactive --yes`, with the passphrase in
 `RESTORE_PASSPHRASE` when restoring settings.
 

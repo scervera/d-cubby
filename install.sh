@@ -15,12 +15,17 @@
 #   ./install.sh --remove-license    go back to the Community Edition
 #   ./install.sh --backups           set up backups: a folder on this server and the backup
 #                                    passphrase (asks; restarts D-cubby)
+#   ./install.sh --backup-offsite    set up (or change) the off-site copy of each backup:
+#                                    an S3-compatible bucket (asks; restarts D-cubby)
 #   ./install.sh --backup            make a backup now
-#   ./install.sh --list-backups      list the backups (--from DIR: another backup folder)
+#   ./install.sh --list-backups      list the backups (--from DIR: another backup folder;
+#                                    --offsite: the backups in the off-site bucket)
 #   ./install.sh --restore           put a backup back (the newest, or --backup-id ID; asks
 #                                    first). --from DIR: a backup folder other than this
-#                                    server's. --with-settings: restore the settings saved
-#                                    in the backup too (asks for the backup passphrase)
+#                                    server's. --offsite: download it from the off-site
+#                                    bucket first (into the backup folder, or --from DIR).
+#                                    --with-settings: restore the settings saved in the
+#                                    backup too (asks for the backup passphrase)
 #
 # Most people run these through the dcubby command (dcubby install, dcubby upgrade,
 # dcubby license add KEY), which keeps this folder's files up to date.
@@ -78,6 +83,7 @@ cli_hint() {
         case "$1" in
             backups) echo "dcubby backup setup" ;;
             list-backups) echo "dcubby backup list" ;;
+            backup-offsite) echo "dcubby backup offsite" ;;
             *) echo "dcubby $1" ;;
         esac
     elif [ "$1" = install ]; then echo "./install.sh"
@@ -134,7 +140,7 @@ trap 'rm -f "$PENDING_FILE" "$PROBE_FILE"; [ -z "$WORK_DIR" ] || rm -rf "$WORK_D
 # Options
 # ---------------------------------------------------------------------------------------
 MODE=install; INTERACTIVE=true; BUILD=false; START=true; RUN_TESTS=true; TEST_EMAIL=""; VERSION_OPT=""
-RESET=false; ASSUME_YES=false; LICENSE_OPT=""; FROM_OPT=""; BACKUP_ID_OPT=""; WITH_SETTINGS=false
+RESET=false; ASSUME_YES=false; LICENSE_OPT=""; FROM_OPT=""; BACKUP_ID_OPT=""; WITH_SETTINGS=false; OFFSITE=false
 # Kept when .env is loaded, so OPTIONAL_GEMS=sync ./install.sh --build still means the private build.
 SHELL_OPTIONAL_GEMS="${OPTIONAL_GEMS:-}"
 while [ $# -gt 0 ]; do
@@ -155,6 +161,8 @@ while [ $# -gt 0 ]; do
         --remove-license) MODE=remove-license ;;
         --backups) MODE=backups ;;
         --backup) MODE=backup ;;
+        --backup-offsite) MODE=backup-offsite ;;
+        --offsite) OFFSITE=true ;;
         --list-backups) MODE=list-backups ;;
         --restore) MODE=restore ;;
         --from) [ -n "${2:-}" ] || die "--from needs a folder"; FROM_OPT="$2"; shift ;;
@@ -171,6 +179,7 @@ done
 [ -n "$LICENSE_OPT" ] && [ "$MODE" = install ] && [ -f "$ENV_FILE" ] && MODE=license
 # Upgrading and adding a license keep every setting, so they ask nothing.
 case "$MODE" in upgrade|license|backup|list-backups) INTERACTIVE=false ;; esac
+[ "$OFFSITE" = true ] && [ "$MODE" != list-backups ] && [ "$MODE" != restore ] && die "--offsite goes with --list-backups or --restore"
 
 # ---------------------------------------------------------------------------------------
 # Settings storage: every setting is a shell variable named like its .env key.
@@ -180,12 +189,14 @@ SECRET_KEY_BASE JWT_SECRET_KEY POSTGRES_PASSWORD SETUP_TOKEN
 STORAGE_PROVIDER STORAGE_HOST_PATH S3_ENDPOINT S3_REGION S3_BUCKET S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY S3_FORCE_PATH_STYLE
 MAX_UPLOAD_SIZE_GB DAM_MAX_FILE_SIZE_GB WATCHED_MOUNTS WATCHED_FOLDER_KEEP_ORIGINALS
 BACKUP_HOST_PATH BACKUP_PASSPHRASE
+BACKUP_OFFSITE_ENDPOINT BACKUP_OFFSITE_REGION BACKUP_OFFSITE_BUCKET BACKUP_OFFSITE_PREFIX
+BACKUP_OFFSITE_ACCESS_KEY_ID BACKUP_OFFSITE_SECRET_ACCESS_KEY BACKUP_OFFSITE_FORCE_PATH_STYLE
 SMTP_HOST SMTP_PORT SMTP_USERNAME SMTP_PASSWORD SMTP_TLS SMTP_FROM
 DAM_AI_PROVIDER DAM_AI_API_KEY DAM_AI_MODEL DAM_AI_BASE_URL
 DAM_FACE_DETECTION_ENABLED AWS_REGION AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY
 DAM_SYNC_LICENSE OPTIONAL_GEMS
 WEB_CONCURRENCY RAILS_MAX_THREADS JOB_CONCURRENCY"
-SECRET_KEYS=" SECRET_KEY_BASE JWT_SECRET_KEY POSTGRES_PASSWORD SETUP_TOKEN S3_SECRET_ACCESS_KEY SMTP_PASSWORD DAM_AI_API_KEY AWS_SECRET_ACCESS_KEY DAM_SYNC_LICENSE BACKUP_PASSPHRASE "
+SECRET_KEYS=" SECRET_KEY_BASE JWT_SECRET_KEY POSTGRES_PASSWORD SETUP_TOKEN S3_SECRET_ACCESS_KEY SMTP_PASSWORD DAM_AI_API_KEY AWS_SECRET_ACCESS_KEY DAM_SYNC_LICENSE BACKUP_PASSPHRASE BACKUP_OFFSITE_SECRET_ACCESS_KEY "
 
 is_secret() { case "$SECRET_KEYS" in *" $1 "*) return 0 ;; esac; return 1; }
 
@@ -1005,9 +1016,12 @@ configure_faces() {
 # ---------------------------------------------------------------------------------------
 MIN_PASSPHRASE=12
 # Settings that describe this server rather than the library: a restore keeps this
-# server's own (its address, ports, folders, database password and tuning).
+# server's own (its address, ports, folders, database password and tuning, and its backups:
+# the folder, passphrase and off-site bucket it was set up with).
 SERVER_KEYS="APP_VERSION APP_URL CADDY_SITE_ADDRESS RAILS_DISABLE_SSL HTTP_PORT HTTPS_PORT POSTGRES_PASSWORD
 STORAGE_HOST_PATH WATCHED_MOUNTS WATCHED_FOLDER_KEEP_ORIGINALS BACKUP_HOST_PATH BACKUP_PASSPHRASE
+BACKUP_OFFSITE_ENDPOINT BACKUP_OFFSITE_REGION BACKUP_OFFSITE_BUCKET BACKUP_OFFSITE_PREFIX
+BACKUP_OFFSITE_ACCESS_KEY_ID BACKUP_OFFSITE_SECRET_ACCESS_KEY BACKUP_OFFSITE_FORCE_PATH_STYLE
 WEB_CONCURRENCY RAILS_MAX_THREADS JOB_CONCURRENCY"
 
 # What happens when the passphrase is lost. Shown whenever a passphrase is chosen.
@@ -1099,6 +1113,7 @@ configure_backups() {
     if [ "$INTERACTIVE" = true ]; then
         if ! yes_no "Back up to a folder on this server?" "$use"; then
             BACKUP_HOST_PATH=""
+            clear_offsite
             return 0
         fi
         while true; do
@@ -1123,7 +1138,10 @@ configure_backups() {
         done
         ask_backup_passphrase
     else
-        [ -n "${BACKUP_HOST_PATH:-}" ] || return 0
+        if [ -z "${BACKUP_HOST_PATH:-}" ]; then
+            [ -z "${BACKUP_OFFSITE_BUCKET:-}" ] || die "BACKUP_OFFSITE_BUCKET needs BACKUP_HOST_PATH: each backup is made in a folder on this server, then copied off-site"
+            return 0
+        fi
         case "$BACKUP_HOST_PATH" in /*) ;; *) die "BACKUP_HOST_PATH must be a full path starting with /, for example $(example_folder d-cubby-backups)" ;; esac
         [ -n "${BACKUP_PASSPHRASE:-}" ] || die "BACKUP_HOST_PATH needs BACKUP_PASSPHRASE (at least $MIN_PASSPHRASE characters)"
         local problem; problem="$(passphrase_problem "$BACKUP_PASSPHRASE")"
@@ -1133,6 +1151,86 @@ configure_backups() {
         test_integration backups -v "$BACKUP_HOST_PATH:/backups" -e BACKUP_PATH=/backups
     fi
     ok "Backups: $BACKUP_HOST_PATH"
+    configure_offsite
+}
+
+# Every backup setting, to tell whether setting up changed anything.
+backup_settings() {
+    local key
+    for key in BACKUP_HOST_PATH BACKUP_PASSPHRASE BACKUP_OFFSITE_ENDPOINT BACKUP_OFFSITE_REGION BACKUP_OFFSITE_BUCKET \
+        BACKUP_OFFSITE_PREFIX BACKUP_OFFSITE_ACCESS_KEY_ID BACKUP_OFFSITE_SECRET_ACCESS_KEY BACKUP_OFFSITE_FORCE_PATH_STYLE; do
+        printf '%s|' "${!key:-}"
+    done
+}
+
+clear_offsite() {
+    BACKUP_OFFSITE_ENDPOINT=""; BACKUP_OFFSITE_REGION=""; BACKUP_OFFSITE_BUCKET=""; BACKUP_OFFSITE_PREFIX=""
+    BACKUP_OFFSITE_ACCESS_KEY_ID=""; BACKUP_OFFSITE_SECRET_ACCESS_KEY=""; BACKUP_OFFSITE_FORCE_PATH_STYLE=""
+}
+
+# Where off-site copies go, for people (no keys).
+offsite_location() {
+    local host="${BACKUP_OFFSITE_ENDPOINT:-AWS S3}"
+    host="${host#*://}"; host="${host%%/*}"
+    echo "$host: $BACKUP_OFFSITE_BUCKET/${BACKUP_OFFSITE_PREFIX:-d-cubby}"
+}
+
+# The off-site copy: after each backup is made in the folder, it's copied to one
+# S3-compatible bucket (BACKUP_OFFSITE_*). Only new files are sent each time.
+configure_offsite() {
+    step "Off-site copy (recommended)"
+    echo "A backup on this server doesn't survive a fire, a flood or a theft. D-cubby can also copy"
+    echo "each backup to an S3-compatible bucket somewhere else: AWS S3, Cloudflare R2, Backblaze B2,"
+    echo "Wasabi, or your own MinIO or Garage at another site. After the first copy, only new files"
+    echo "are sent. The bucket keeps as many backups as the folder (Settings → Backups)."
+    echo "As in the folder, the database and files are stored as they are (only the settings are"
+    echo "encrypted), so use a private bucket, and a key that can reach only that bucket."
+    if [ "$MODE" != backup-offsite ]; then
+        echo "You can set this up or change it later with: $(cli_hint backup-offsite)"
+    fi
+    local use=n
+    if [ -n "${BACKUP_OFFSITE_BUCKET:-}" ] || [ "$MODE" = backup-offsite ]; then use=y; fi
+    if [ "$INTERACTIVE" = true ]; then
+        if ! yes_no "Copy each backup off-site?" "$use"; then
+            clear_offsite
+            return 0
+        fi
+        while true; do
+            ask BACKUP_OFFSITE_ENDPOINT "Endpoint URL (empty for AWS S3; R2: https://<account>.r2.cloudflarestorage.com)" "${BACKUP_OFFSITE_ENDPOINT:-}"
+            ask BACKUP_OFFSITE_REGION "Region (R2: auto)" "${BACKUP_OFFSITE_REGION:-us-east-1}"
+            ask BACKUP_OFFSITE_BUCKET "Bucket (create it first)" "${BACKUP_OFFSITE_BUCKET:-}"
+            ask BACKUP_OFFSITE_PREFIX "Folder in the bucket" "${BACKUP_OFFSITE_PREFIX:-d-cubby}"
+            ask BACKUP_OFFSITE_ACCESS_KEY_ID "Access key ID" "${BACKUP_OFFSITE_ACCESS_KEY_ID:-}"
+            ask_secret BACKUP_OFFSITE_SECRET_ACCESS_KEY "Secret access key"
+            if [ -z "$BACKUP_OFFSITE_BUCKET" ] || [ -z "$BACKUP_OFFSITE_ACCESS_KEY_ID" ] || [ -z "${BACKUP_OFFSITE_SECRET_ACCESS_KEY:-}" ]; then
+                warn "The off-site copy needs a bucket, an access key ID and a secret access key."
+                continue
+            fi
+            if [ "${STORAGE_PROVIDER:-local}" = s3 ] && [ "$BACKUP_OFFSITE_BUCKET" = "${S3_BUCKET:-}" ] && [ "$BACKUP_OFFSITE_ENDPOINT" = "${S3_ENDPOINT:-}" ]; then
+                warn "That's the bucket D-cubby stores its files in: a problem with it would take the backups too."
+                yes_no "Use it anyway?" n || continue
+            fi
+            BACKUP_OFFSITE_FORCE_PATH_STYLE=""  # worked out again for this endpoint
+            offsite_path_style
+            test_integration offsite && break
+        done
+    else
+        [ -n "${BACKUP_OFFSITE_BUCKET:-}" ] || { clear_offsite; return 0; }
+        [ -n "${BACKUP_OFFSITE_ACCESS_KEY_ID:-}" ] && [ -n "${BACKUP_OFFSITE_SECRET_ACCESS_KEY:-}" ] || \
+            die "BACKUP_OFFSITE_BUCKET needs BACKUP_OFFSITE_ACCESS_KEY_ID and BACKUP_OFFSITE_SECRET_ACCESS_KEY"
+        BACKUP_OFFSITE_PREFIX="${BACKUP_OFFSITE_PREFIX:-d-cubby}"
+        BACKUP_OFFSITE_REGION="${BACKUP_OFFSITE_REGION:-us-east-1}"
+        offsite_path_style
+        test_integration offsite
+    fi
+    ok "Off-site copy: $(offsite_location)"
+}
+
+# Path-style addressing for most non-AWS services (an endpoint is set), unless chosen in .env.
+offsite_path_style() {
+    if [ -z "${BACKUP_OFFSITE_FORCE_PATH_STYLE:-}" ]; then
+        if [ -n "${BACKUP_OFFSITE_ENDPOINT:-}" ]; then BACKUP_OFFSITE_FORCE_PATH_STYLE=true; else BACKUP_OFFSITE_FORCE_PATH_STYLE=false; fi
+    fi
 }
 
 # Creates the backup folder and, on Linux, hands it to the app's uid (1000) so it can write
@@ -1178,16 +1276,31 @@ backup_tool() {
         2> >(drop_compose_noise)
 }
 
+# offsite_task TASK [docker args] — bin/rails d_cubby:backup:offsite:TASK in a one-off
+# container, with the off-site settings from .env.
+offsite_task() {
+    local task="$1"; shift
+    [ -n "${BACKUP_OFFSITE_BUCKET:-}" ] || die "There's no off-site copy set up on this server. Set it up with: $(cli_hint backup-offsite)"
+    dc "$ENV_FILE" run --rm --no-deps -T -e RAILS_LOG_LEVEL=warn "$@" api bin/rails "d_cubby:backup:offsite:$task" \
+        2> >(drop_compose_noise)
+}
+
 list_backups() {
-    local dir lines id created version assets files bytes
-    dir="$(backup_dir)"
-    lines="$(backup_tool "$dir" list)" || die "Couldn't read the backups in $dir."
+    local dir lines id created version assets files bytes where
+    if [ "$OFFSITE" = true ]; then
+        where="$(offsite_location)"
+        lines="$(offsite_task list)" || die "Couldn't list the backups in $where."
+    else
+        dir="$(backup_dir)"
+        where="$dir"
+        lines="$(backup_tool "$dir" list)" || die "Couldn't read the backups in $dir."
+    fi
     if [ -z "$lines" ]; then
-        ok "There are no backups in $dir yet."
+        ok "There are no backups in $where yet."
         if [ -n "${BACKUP_HOST_PATH:-}" ]; then echo "Make one with: $(cli_hint backup)"; fi
         return 0
     fi
-    echo -e "${BOLD}Backups in $dir${NC} (newest first)"
+    echo -e "${BOLD}Backups in $where${NC} (newest first)"
     printf "  %-17s %-20s %-12s %8s %10s\n" BACKUP "MADE (UTC)" VERSION ASSETS SIZE
     while IFS=$'\t' read -r id created version assets files bytes; do
         created="${created%Z}"
@@ -1195,7 +1308,8 @@ list_backups() {
     done <<< "$lines"
     local hint
     if [ -n "${DCUBBY_CLI:-}" ]; then hint="$(cli_hint restore) BACKUP"; else hint="$(cli_hint restore) --backup-id BACKUP"; fi
-    if [ -n "$FROM_OPT" ]; then hint="$hint --from $dir"; fi
+    if [ "$OFFSITE" = true ]; then hint="$hint --offsite"
+    elif [ -n "$FROM_OPT" ]; then hint="$hint --from $dir"; fi
     echo ""
     echo "Restore one with: $hint"
 }
@@ -1235,8 +1349,28 @@ apply_restored_settings() {
     for key in $SERVER_KEYS; do saved="__keep_$key"; printf -v "$key" '%s' "${!saved}"; done
 }
 
+# Downloads a backup from the off-site bucket into the backup folder (or --from DIR), so
+# it can be restored from there. Sets BACKUP_ID_OPT to the backup downloaded.
+pull_offsite() {
+    local dir id
+    if [ -n "$FROM_OPT" ]; then
+        mkdir -p "$FROM_OPT" 2>/dev/null || die "couldn't create $FROM_OPT"
+        BACKUP_HOST_PATH="$FROM_OPT" prepare_backup_folder
+    fi
+    [ -n "${FROM_OPT:-${BACKUP_HOST_PATH:-}}" ] || die "Restoring from off-site downloads the backup into a folder on this server first. Set up backups ($(cli_hint backups)), or name a folder with --from DIR."
+    dir="$(backup_dir)"
+    step "Downloading the backup from $(offsite_location)"
+    echo "Into $dir. Only the stored files that folder doesn't have are downloaded."
+    id="$(offsite_task pull -v "$dir:/restore" -e PULL_INTO=/restore -e BACKUP_ID="${BACKUP_ID_OPT:-latest}")" || \
+        die "Couldn't download the backup (see above). Nothing changed."
+    [ -n "$id" ] || die "Couldn't download the backup. Nothing changed."
+    ok "Downloaded backup $id."
+    BACKUP_ID_OPT="$id"
+}
+
 restore_backup() {
     local dir details id created version assets files has_settings with_settings=false safety=false answer settings_file=""
+    if [ "$OFFSITE" = true ]; then pull_offsite; fi
     dir="$(backup_dir)"
     details="$(backup_tool "$dir" show "${BACKUP_ID_OPT:-latest}")" || die "Couldn't read that backup. See: $(cli_hint list-backups)"
     id="$(printf '%s\n' "$details" | sed -n 's/^ID=//p')"
@@ -1250,7 +1384,7 @@ restore_backup() {
     created="${created%Z}"
     echo "  Made:     ${created/T/ } UTC, by D-cubby $version"
     echo "  Library:  $assets assets, $files stored files"
-    echo "  From:     $dir"
+    if [ "$OFFSITE" = true ]; then echo "  From:     $(offsite_location) (downloaded to $dir)"; else echo "  From:     $dir"; fi
     # Refuses a backup this server can't read (made by a newer D-cubby, or damaged) before
     # anything is stopped.
     if ! dc "$ENV_FILE" run --rm --no-deps -T -v "$dir:/restore:ro" -e RESTORE_FROM=/restore -e BACKUP_ID="$id" \
@@ -1774,6 +1908,7 @@ if [ "$MODE" = check ]; then
     [ -n "${DAM_AI_PROVIDER:-}" ] && { run_check ai || status=1; }
     [ "${DAM_FACE_DETECTION_ENABLED:-false}" = true ] && { run_check faces || status=1; }
     [ -n "${BACKUP_HOST_PATH:-}" ] && { run_check backups || status=1; }
+    [ -n "${BACKUP_OFFSITE_BUCKET:-}" ] && { run_check offsite || status=1; }
     if [ $status -eq 0 ]; then ok "All configured integrations work."; else die "Some checks failed (see above)."; fi
     exit 0
 fi
@@ -1814,8 +1949,9 @@ if [ "$MODE" = watchers ]; then
 fi
 
 # Backups: --backups sets them up (then restarts D-cubby so its containers see the folder),
-# --backup makes one now, --list-backups lists them and --restore puts one back.
-if [ "$MODE" = backups ] || [ "$MODE" = backup ] || [ "$MODE" = list-backups ] || [ "$MODE" = restore ]; then
+# --backup-offsite sets up only the off-site copy, --backup makes one now, --list-backups
+# lists them and --restore puts one back.
+if [ "$MODE" = backups ] || [ "$MODE" = backup-offsite ] || [ "$MODE" = backup ] || [ "$MODE" = list-backups ] || [ "$MODE" = restore ]; then
     [ -f "$ENV_FILE" ] || die "D-cubby isn't installed here (no .env). On a new server, install it first ($(cli_hint install)), then restore."
     load_env_file "$ENV_FILE"
     [ -n "$SHELL_OPTIONAL_GEMS" ] && OPTIONAL_GEMS="$SHELL_OPTIONAL_GEMS"
@@ -1825,12 +1961,17 @@ if [ "$MODE" = backups ] || [ "$MODE" = backup ] || [ "$MODE" = list-backups ] |
         backup) make_backup ;;
         list-backups) list_backups ;;
         restore) preflight; restore_backup ;;
-        backups)
+        backups|backup-offsite)
             [ "$INTERACTIVE" = true ] || die "Setting up backups asks questions: run it in a terminal."
             preflight
-            before="${BACKUP_HOST_PATH:-}|${BACKUP_PASSPHRASE:-}"
-            configure_backups
-            if [ "${BACKUP_HOST_PATH:-}|${BACKUP_PASSPHRASE:-}" = "$before" ]; then
+            before="$(backup_settings)"
+            if [ "$MODE" = backups ]; then
+                configure_backups
+            else
+                [ -n "${BACKUP_HOST_PATH:-}" ] || die "Each backup is made in a folder on this server, then copied off-site. Set up backups first: $(cli_hint backups)"
+                configure_offsite
+            fi
+            if [ "$(backup_settings)" = "$before" ]; then
                 ok "Nothing changed."
                 exit 0
             fi
@@ -1842,7 +1983,7 @@ if [ "$MODE" = backups ] || [ "$MODE" = backup ] || [ "$MODE" = list-backups ] |
             start_stack
             echo ""
             if [ -n "$BACKUP_HOST_PATH" ]; then
-                ok "Backups go to $BACKUP_HOST_PATH."
+                ok "Backups go to $BACKUP_HOST_PATH${BACKUP_OFFSITE_BUCKET:+, and are copied to $(offsite_location)}."
                 if yes_no "Make the first backup now?" y; then make_backup; else echo "Make one any time with: $(cli_hint backup)"; fi
             else
                 ok "Backups are off. Backups already made stay in their folder."

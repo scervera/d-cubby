@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_14_100100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_14_100200) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -61,6 +61,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_100100) do
     t.text "error"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "offsite_status"
+    t.text "offsite_error"
+    t.integer "offsite_files_copied"
+    t.bigint "offsite_bytes_copied"
+    t.datetime "offsite_finished_at"
     t.index ["requested_by_id"], name: "index_backup_runs_on_requested_by_id"
     t.index ["started_at"], name: "index_backup_runs_on_started_at"
   end

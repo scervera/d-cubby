@@ -176,11 +176,16 @@
       "from": "Remitente",
       "model": "Modelo",
       "error": "Problema",
-      "folder": "Carpeta"
+      "folder": "Carpeta",
+      "location": "Ubicación"
     },
     "backups": {
       "title": "Copias de seguridad",
       "description": "Copias de la biblioteca y la configuración, en una carpeta del servidor. Recomendado."
+    },
+    "offsite": {
+      "title": "Copia externa",
+      "description": "Cada copia de seguridad se copia también a un bucket en otro lugar. Recomendado."
     }
   },
   "backups": {
@@ -207,7 +212,12 @@
       "next": "Próxima copia",
       "notScheduled": "Sin programar",
       "running": "Haciendo la copia… Esta página se actualiza cuando termine.",
-      "lastFailed": "La última copia falló ({when}): {error}"
+      "lastFailed": "La última copia falló ({when}): {error}",
+      "offsite": "Copia externa",
+      "offsiteLast": "última copia {when}",
+      "offsiteNever": "Todavía no se ha copiado ninguna",
+      "offsiteNotSetUp": "Sin configurar. Para copiar también cada copia de seguridad a un bucket en otro lugar (S3, R2, B2…), ejecuta <code>dcubby backup offsite</code> en el servidor.",
+      "offsiteFailed": "La última copia se hizo, pero no se copió al exterior: {error}"
     },
     "schedule": {
       "title": "Programación",
@@ -217,7 +227,7 @@
       "off": "Desactivada (solo al iniciarla)",
       "daily": "Todos los días a las {time}",
       "keep": "Copias que conservar",
-      "keepHint": "Después de cada copia, se eliminan las más antiguas que superen este número.",
+      "keepHint": "Después de cada copia, se eliminan las más antiguas que superen este número, en la carpeta y en el exterior.",
       "save": "Guardar",
       "saved": "Programación guardada.",
       "saveFailed": "No se pudo guardar la programación."
@@ -232,6 +242,10 @@
       "succeeded": "Hecha",
       "failed": "Fallida"
     },
+    "offsite": {
+      "succeeded": "Copiada al exterior",
+      "failed": "No copiada al exterior"
+    },
     "history": {
       "title": "Historial",
       "description": "Las últimas copias, incluidas las que fallaron.",
@@ -245,7 +259,8 @@
       "inProgress": "En curso…",
       "mismatched": "{count, plural, one {# archivo no coincide con su suma de comprobación} other {# archivos no coinciden con su suma de comprobación}}",
       "missing": "{count, plural, one {# archivo se eliminó durante la copia} other {# archivos se eliminaron durante la copia}}",
-      "pruned": "{count, plural, one {# copia antigua eliminada} other {# copias antiguas eliminadas}}"
+      "pruned": "{count, plural, one {# copia antigua eliminada} other {# copias antiguas eliminadas}}",
+      "offsiteError": "Externa: {error}"
     },
     "snapshots": {
       "title": "Copias en la carpeta",
@@ -255,7 +270,8 @@
       "made": "Hecha",
       "version": "Versión",
       "assets": "Recursos",
-      "size": "Tamaño"
+      "size": "Tamaño",
+      "offsiteHint": "Las copias externas: <code>dcubby backup list --offsite</code>; para restaurar una de ellas, añade <code>--offsite</code>."
     }
   },
   "devices": {

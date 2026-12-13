@@ -176,11 +176,16 @@
       "from": "From",
       "model": "Model",
       "error": "Problem",
-      "folder": "Folder"
+      "folder": "Folder",
+      "location": "Location"
     },
     "backups": {
       "title": "Backups",
       "description": "Copies of the library and settings, in a folder on the server. Recommended."
+    },
+    "offsite": {
+      "title": "Off-site copy",
+      "description": "Each backup is also copied to a bucket somewhere else. Recommended."
     }
   },
   "backups": {
@@ -207,7 +212,12 @@
       "next": "Next backup",
       "notScheduled": "Not scheduled",
       "running": "Backing up… This page updates when it's done.",
-      "lastFailed": "The last backup failed ({when}): {error}"
+      "lastFailed": "The last backup failed ({when}): {error}",
+      "offsite": "Off-site copy",
+      "offsiteLast": "last copied {when}",
+      "offsiteNever": "No backup copied yet",
+      "offsiteNotSetUp": "Not set up. To also copy each backup to a bucket somewhere else (S3, R2, B2…), run <code>dcubby backup offsite</code> on the server.",
+      "offsiteFailed": "The last backup was made, but it wasn't copied off-site: {error}"
     },
     "schedule": {
       "title": "Schedule",
@@ -217,7 +227,7 @@
       "off": "Off (only when started)",
       "daily": "Every day at {time}",
       "keep": "Backups to keep",
-      "keepHint": "After each backup, older ones beyond this number are removed.",
+      "keepHint": "After each backup, older ones beyond this number are removed, in the folder and off-site.",
       "save": "Save",
       "saved": "Schedule saved.",
       "saveFailed": "Couldn't save the schedule."
@@ -232,6 +242,10 @@
       "succeeded": "Done",
       "failed": "Failed"
     },
+    "offsite": {
+      "succeeded": "Copied off-site",
+      "failed": "Not copied off-site"
+    },
     "history": {
       "title": "History",
       "description": "The latest backups, including those that failed.",
@@ -245,7 +259,8 @@
       "inProgress": "In progress…",
       "mismatched": "{count, plural, one {# file doesn't match its checksum} other {# files don't match their checksums}}",
       "missing": "{count, plural, one {# file was deleted during the backup} other {# files were deleted during the backup}}",
-      "pruned": "{count, plural, one {# old backup removed} other {# old backups removed}}"
+      "pruned": "{count, plural, one {# old backup removed} other {# old backups removed}}",
+      "offsiteError": "Off-site: {error}"
     },
     "snapshots": {
       "title": "Backups in the folder",
@@ -255,7 +270,8 @@
       "made": "Made",
       "version": "Version",
       "assets": "Assets",
-      "size": "Size"
+      "size": "Size",
+      "offsiteHint": "The backups off-site: <code>dcubby backup list --offsite</code>; to restore one of them, add <code>--offsite</code>."
     }
   },
   "devices": {
