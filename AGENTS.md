@@ -45,7 +45,7 @@ Open http://localhost:4080 only. Next.js proxies `/api` and `/rails/active_stora
 | Task | Command |
 |------|---------|
 | Migrate / seed | `bin/rails db:migrate` / `bin/rails db:seed` |
-| Test | `bundle exec rspec` |
+| Test | `bundle exec rspec` (the backup specs need pg_dump 17: `PG_BIN_DIR=/opt/homebrew/opt/postgresql@17/bin` on a Mac with an older one) |
 | Lint | `bundle exec rubocop` |
 | With desktop sync (private `dam-sync` gem, off by default) | prefix commands with `BUNDLE_WITH=sync RAILS_GROUPS=sync` (also `bin/dev`); private image `d-cubby-api-sync` (never push it publicly): see README "Private build with desktop sync" |
 
@@ -69,6 +69,7 @@ Open http://localhost:4080 only. Next.js proxies `/api` and `/rails/active_stora
 | Organization | `GET/PATCH /organization` (name, locale, retention days, logo) |
 | Dashboard / system | `GET /dashboard/stats`; `GET /system/status`, `POST /system/checks/:name` |
 | Integration checks (CLI) | `bin/rails d_cubby:check:{storage,smtp,ai,faces,all}` |
+| Backups (CLI; `dcubby backup` / `dcubby restore` wrap them) | `bin/rails d_cubby:backup:{run,restore}`, `d_cubby:check:backups`; code in `app/services/backups/` and `lib/backups/` (plain Ruby, also used by `bin/backup-tool`) |
 
 Everything else under `/api/v1` is the dam gem. Roles: `owner` > `admin` > `editor` > `viewer`; `owner` and `admin` are `admin?` to the gem, and only the owner grants admin.
 

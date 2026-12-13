@@ -11,6 +11,14 @@
 #                                  desktop sync for the D-cubby Mac app)
 #   dcubby license remove          go back to the Community Edition
 #   dcubby license status          show the license (never the key)
+#   dcubby backup                  back up now (database, stored files and settings)
+#   dcubby backup setup            choose the backup folder and the backup passphrase
+#   dcubby backup list [--from DIR]
+#                                  list the backups (DIR: another backup folder)
+#   dcubby restore [BACKUP] [--from DIR] [--with-settings]
+#                                  put a backup back (default: the newest); asks first.
+#                                  --with-settings also restores the settings saved in it
+#                                  (asks for the backup passphrase); use on a new server
 #   dcubby status                  versions and containers
 #   dcubby logs [SERVICE]          follow the logs
 #   dcubby start | stop | restart
@@ -385,11 +393,40 @@ case "$COMMAND" in
         esac
         ;;
 
+    backup)
+        need_install
+        need_current_files
+        sub="${1:-now}"; [ $# -gt 0 ] && shift
+        case "$sub" in
+            now) installer --backup "$@" ;;
+            setup) installer --backups "$@" ;;
+            list) installer --list-backups "$@" ;;
+            *) die "usage: dcubby backup | backup setup | backup list [--from DIR]" ;;
+        esac
+        ;;
+
+    restore)
+        need_install
+        need_current_files
+        PASS=()
+        while [ $# -gt 0 ]; do
+            case "$1" in
+                --from|--backup-id) [ -n "${2:-}" ] || die "$1 needs a value"; PASS+=("$1" "$2"); shift ;;
+                -*) PASS+=("$1") ;;
+                *) PASS+=(--backup-id "$1") ;;
+            esac
+            shift
+        done
+        installer --restore ${PASS[@]+"${PASS[@]}"}
+        ;;
+
     status)
         need_install
         echo "D-cubby:        $(env_value APP_VERSION) ($( [ "$(env_value OPTIONAL_GEMS)" = sync ] && echo "Licensed Edition, with desktop sync" || echo "Community Edition"))"
         echo "Address:        $(env_value APP_URL)"
         echo "dcubby:         $SELF_VERSION"
+        if [ -n "$(env_value BACKUP_HOST_PATH)" ]; then echo "Backups:        to $(env_value BACKUP_HOST_PATH) (list them: dcubby backup list)"
+        else echo "Backups:        not set up (dcubby backup setup)"; fi
         echo ""
         compose ps
         ;;

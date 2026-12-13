@@ -9,7 +9,7 @@ apps/api/config/master.key
 apps/api/config/credentials/*.key
 
 # --- Local data / output ---------------------------------------------------------------
-backups/
+/backups/
 tmp/
 log/
 coverage/

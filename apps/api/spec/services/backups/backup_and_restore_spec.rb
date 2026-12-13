@@ -1,0 +1,191 @@
+require "rails_helper"
+require "open3"
+
+# Runs the real pg_dump and pg_restore, so it needs PostgreSQL client tools at least as new as
+# the server (set PG_BIN_DIR when an older pg_dump comes first on the PATH).
+RSpec.describe "Backups", :pg_tools do
+  self.use_transactional_tests = false
+
+  let(:root) { Dir.mktmpdir("d-cubby-backups") }
+  let(:passphrase) { "correct horse battery staple" }
+  let(:owner) { create_user(role: "owner") }
+  let(:scratch_db) { "#{ActiveRecord::Base.connection_db_config.database}_restore" }
+
+  before do
+    client = Backups::Database.new.client_version.to_i
+    server = ActiveRecord::Base.connection.select_value("SHOW server_version").to_i
+    skip "pg_dump #{client} is older than the database (#{server}); set PG_BIN_DIR" if client < server
+  end
+
+  after do
+    FileUtils.rm_rf(root)
+    tables = ActiveRecord::Base.connection.tables - %w[schema_migrations ar_internal_metadata]
+    ActiveRecord::Base.connection.truncate_tables(*tables)
+    Backups::Database.new.send(:run, "dropdb", "--force", "--if-exists", scratch_db)
+  end
+
+  def make_asset(name, bytes)
+    Dam::Asset.new(name: name, tenant: organization, user: owner).tap do |asset|
+      asset.file.attach(io: StringIO.new(bytes), filename: name, content_type: "text/plain")
+      asset.save!
+    end
+  end
+
+  def backup(**options)
+    Backups::Create.new(root: root, passphrase: passphrase, **options).call
+  end
+
+  def disk_path(blob) = ActiveStorage::Blob.service.path_for(blob.key)
+
+  describe Backups::Create do
+    it "saves the database, the encrypted settings and every stored file" do
+      asset = make_asset("a.txt", "first file")
+
+      result = with_env("SMTP_HOST" => "smtp.example.org") { backup }
+
+      snapshot = result.snapshot
+      expect(snapshot.id).to match(Backups::Catalog::ID_PATTERN)
+      expect(snapshot.manifest).to include("app_version" => DCubby::VERSION, "schema_version" => ActiveRecord::Migrator.current_version)
+      expect(snapshot.assets).to eq(1)
+      expect(snapshot.manifest.dig("database", "sha256")).to eq(Digest::SHA256.file(snapshot.path("database.dump")).hexdigest)
+
+      settings = Backups::SettingsCrypto.decrypt(File.read(snapshot.path("settings.env.enc")), passphrase)
+      expect(settings).to include("SMTP_HOST='smtp.example.org'")
+
+      copy = Backups::Catalog.file_path(root, asset.file.blob.key)
+      expect(File.read(copy)).to eq("first file")
+      expect(File.readlines(snapshot.path("files.txt"), chomp: true)).to include(asset.file.blob.key)
+      expect(File.read(File.join(root, "README.txt"))).to include("there is no reset")
+    end
+
+    it "copies only the files the folder doesn't have yet" do
+      make_asset("a.txt", "first file")
+      first = backup
+      travel 1.minute
+      make_asset("b.txt", "second file")
+
+      second = backup
+
+      expect(first.copied).to eq(1)
+      expect(second).to have_attributes(copied: 1, already_there: 1)
+      expect(Backups::Catalog.new(root).snapshots.map(&:id)).to eq([ second.snapshot.id, first.snapshot.id ])
+    end
+
+    it "reports a file that no longer matches its checksum, and still keeps it" do
+      asset = make_asset("a.txt", "first file")
+      File.write(disk_path(asset.file.blob), "damaged!!!")
+
+      result = backup
+
+      expect(result.mismatched).to eq([ asset.file.blob.key ])
+      expect(File.read(Backups::Catalog.file_path(root, asset.file.blob.key))).to eq("damaged!!!")
+    end
+
+    it "leaves no half-made backup when it fails" do
+      make_asset("a.txt", "first file")
+      allow_any_instance_of(Backups::Database).to receive(:dump).and_raise(Backups::Error, "pg_dump failed: disk full")
+
+      expect { backup }.to raise_error(Backups::Error, /disk full/)
+      expect(Dir.children(File.join(root, "snapshots"))).to be_empty
+    end
+
+    it "refuses to run without a folder or a passphrase" do
+      expect { Backups::Create.new(root: nil, passphrase: passphrase).call }.to raise_error(Backups::NotConfigured, /dcubby backup setup/)
+      expect { Backups::Create.new(root: root, passphrase: nil).call }.to raise_error(Backups::NotConfigured)
+      expect { Backups::Create.new(root: File.join(root, "gone"), passphrase: passphrase).call }
+        .to raise_error(Backups::Error, /is the disk attached/)
+    end
+
+    it "refuses to run while another backup holds the folder" do
+      File.open(File.join(root, ".lock"), File::RDWR | File::CREAT) do |lock|
+        lock.flock(File::LOCK_EX)
+        expect { backup }.to raise_error(Backups::AlreadyRunning)
+      end
+    end
+  end
+
+  describe Backups::Restore do
+    it "restores the database from the backup into an empty database" do
+      make_asset("a.txt", "first file")
+      backup
+      make_asset("b.txt", "made after the backup")
+
+      Backups::Restore.new(source: root).restore_database(database: scratch_db)
+
+      config = ActiveRecord::Base.connection_db_config.configuration_hash
+      conn = PG.connect(host: config[:host], port: config[:port], user: config[:username], password: config[:password], dbname: scratch_db)
+      expect(conn.exec("SELECT name FROM dam_assets").column_values(0)).to eq([ "a.txt" ])
+      expect(conn.exec("SELECT count(*) FROM schema_migrations").getvalue(0, 0).to_i).to be > 0
+      conn.close
+    end
+
+    it "copies back stored files that are missing, and leaves the others alone" do
+      gone = make_asset("a.txt", "first file")
+      kept = make_asset("b.txt", "second file")
+      backup
+      File.delete(disk_path(gone.file.blob))
+
+      result = Backups::Restore.new(source: root).restore_files
+
+      expect(result).to include(files_restored: 1, files_present: 1, missing: [])
+      expect(File.read(disk_path(gone.file.blob))).to eq("first file")
+      expect(File.read(disk_path(kept.file.blob))).to eq("second file")
+    end
+
+    it "refuses a backup made by a newer D-cubby" do
+      make_asset("a.txt", "first file")
+      snapshot = backup.snapshot
+      manifest = snapshot.manifest.merge("schema_version" => 99_990_101_000_000, "app_version" => "9.0.0")
+      File.write(snapshot.path("manifest.json"), manifest.to_json)
+
+      expect { Backups::Restore.new(source: root).check! }.to raise_error(Backups::Error, /made by D-cubby 9.0.0.*dcubby upgrade/)
+    end
+
+    it "refuses a damaged database dump" do
+      make_asset("a.txt", "first file")
+      snapshot = backup.snapshot
+      File.open(snapshot.path("database.dump"), "ab") { |f| f.write("junk") }
+
+      expect { Backups::Restore.new(source: root).check! }.to raise_error(Backups::Error, /damaged/)
+    end
+
+    it "says when the backup asked for isn't there" do
+      make_asset("a.txt", "first file")
+      backup
+
+      expect { Backups::Restore.new(source: root, id: "20000101-000000").check! }.to raise_error(Backups::Error, /no backup 20000101-000000/)
+    end
+  end
+
+  describe "bin/backup-tool" do
+    def tool(*args, stdin: "")
+      Open3.capture3(Rails.root.join("bin/backup-tool").to_s, *args, stdin_data: stdin)
+    end
+
+    it "lists backups and shows one" do
+      make_asset("a.txt", "first file")
+      id = backup.snapshot.id
+
+      out, _err, status = tool("list", root)
+      expect(status).to be_success
+      expect(out.split("\t").first(4)).to eq([ id, Backups::Catalog.new(root).find(id).created_at, DCubby::VERSION, "1" ])
+
+      out, = tool("show", root, "latest")
+      expect(out).to include("ID=#{id}\n", "SETTINGS=yes\n")
+    end
+
+    it "opens the settings only with the right passphrase" do
+      make_asset("a.txt", "first file")
+      id = with_env("SMTP_HOST" => "smtp.example.org") { backup.snapshot.id }
+
+      out, _err, status = tool("decrypt-settings", root, id, stdin: "#{passphrase}\n")
+      expect(status).to be_success
+      expect(out).to include("SMTP_HOST='smtp.example.org'")
+
+      out, err, status = tool("decrypt-settings", root, id, stdin: "wrong passphrase!!\n")
+      expect(status.exitstatus).to eq(2)
+      expect(out).to be_empty
+      expect(err).to include("doesn't open")
+    end
+  end
+end

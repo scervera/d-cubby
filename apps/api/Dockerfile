@@ -56,6 +56,8 @@ RUN --mount=type=secret,id=github_token \
     bundle exec bootsnap precompile --gemfile
 
 COPY apps/api ./
+# The list of .env keys, which backups use to rebuild the settings (Backups::SettingsFile).
+COPY .env.example config/env.example
 RUN bundle exec bootsnap precompile app/ lib/
 
 # ---------------------------------------------------------------------------

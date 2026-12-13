@@ -1,0 +1,49 @@
+#!/usr/bin/env ruby
+# Reads D-cubby backups without starting Rails (install.sh uses it for dcubby backup list
+# and dcubby restore):
+#
+#   bin/backup-tool list DIR                 one backup per line, newest first, tab-separated:
+#                                            id, created_at, app_version, assets, files, bytes
+#   bin/backup-tool show DIR [ID]            KEY=value lines about one backup (default: latest)
+#   bin/backup-tool decrypt-settings DIR ID  prints that backup's .env; reads the passphrase
+#                                            from the first line of stdin
+#
+# Exit status: 0 done, 1 error, 2 wrong passphrase.
+require_relative "../lib/backups/catalog"
+require_relative "../lib/backups/settings_crypto"
+
+def fail!(message, status = 1)
+  warn message
+  exit status
+end
+
+command, dir, id = ARGV
+fail!("usage: bin/backup-tool list|show|decrypt-settings DIR [ID]") unless command && dir
+fail!("#{dir} isn't a folder on this server") unless File.directory?(dir)
+catalog = Backups::Catalog.new(dir)
+
+begin
+  case command
+  when "list"
+    catalog.snapshots.each do |s|
+      puts [ s.id, s.created_at, s.app_version, s.assets, s.files, s.bytes ].join("\t")
+    end
+  when "show"
+    s = catalog.find(id)
+    puts "ID=#{s.id}", "CREATED_AT=#{s.created_at}", "APP_VERSION=#{s.app_version}", "ASSETS=#{s.assets}",
+         "FILES=#{s.files}", "BYTES=#{s.bytes}", "SETTINGS=#{File.file?(s.path('settings.env.enc')) ? 'yes' : 'no'}"
+  when "decrypt-settings"
+    s = catalog.find(id)
+    file = s.path("settings.env.enc")
+    fail!("Backup #{s.id} has no saved settings.") unless File.file?(file)
+    passphrase = $stdin.gets.to_s.chomp
+    fail!("No passphrase given.") if passphrase.empty?
+    print Backups::SettingsCrypto.decrypt(File.read(file), passphrase)
+  else
+    fail!("unknown command: #{command}")
+  end
+rescue Backups::SettingsCrypto::WrongPassphrase
+  fail!("That passphrase doesn't open backup #{id}'s settings.", 2)
+rescue Backups::Catalog::Error, Backups::SettingsCrypto::Error => e
+  fail!(e.message)
+end
