@@ -3,6 +3,7 @@
 #   bin/rails d_cubby:check:smtp TO=you@example.com
 #   bin/rails d_cubby:check:ai
 #   bin/rails d_cubby:check:faces
+#   bin/rails d_cubby:check:backups      (defined in backup.rake)
 #   bin/rails d_cubby:check:all          # skips integrations that are not configured
 # Exit status is non-zero when a check fails.
 namespace :d_cubby do

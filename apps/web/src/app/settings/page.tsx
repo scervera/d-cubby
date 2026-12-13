@@ -73,7 +73,7 @@ function SettingsOverviewPageContent() {
 
       <Panel title={t('manage')}>
         <ul className="grid gap-2 sm:grid-cols-2">
-          {(['users', 'organization', 'watched-folders', 'system'] as const).map((key) => (
+          {(['users', 'organization', 'watched-folders', 'backups', 'system'] as const).map((key) => (
             <li key={key}>
               <Link href={`/settings/${key}`} className="block rounded-card border p-3 transition-colors hover:bg-hover">
                 <div className="text-sm font-medium text-fg">{t(`links.${key}.title`)}</div>

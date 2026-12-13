@@ -21,6 +21,8 @@ class Organization < ApplicationRecord
   validates :watermark_scale, numericality: { only_integer: true, in: 5..100 }
   validates :watermark_position, inclusion: { in: WATERMARK_POSITIONS }
   validate :watermark_needs_a_raster_logo, if: -> { watermark_enabled? && will_save_change_to_watermark_enabled? }
+  validates :backup_hour, numericality: { only_integer: true, in: 0..23 }, allow_nil: true
+  validates :backup_keep, numericality: { only_integer: true, in: 1..365 }
 
   def self.current = first
 

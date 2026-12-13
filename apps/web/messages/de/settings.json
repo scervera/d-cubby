@@ -18,10 +18,26 @@
     },
     "manage": "Verwalten",
     "links": {
-      "users": { "title": "Benutzer", "description": "Lade Personen ein und lege fest, was sie tun dürfen." },
-      "organization": { "title": "Organisation", "description": "Name, Logo, Sprache und Papierkorb." },
-      "watched-folders": { "title": "Überwachte Ordner", "description": "Importiere Dateien aus Ordnern auf dem Server." },
-      "system": { "title": "Systemstatus", "description": "Speicher, E-Mail, KI-Tagging und Gesichtserkennung." }
+      "users": {
+        "title": "Benutzer",
+        "description": "Lade Personen ein und lege fest, was sie tun dürfen."
+      },
+      "organization": {
+        "title": "Organisation",
+        "description": "Name, Logo, Sprache und Papierkorb."
+      },
+      "watched-folders": {
+        "title": "Überwachte Ordner",
+        "description": "Importiere Dateien aus Ordnern auf dem Server."
+      },
+      "system": {
+        "title": "Systemstatus",
+        "description": "Speicher, E-Mail, KI-Tagging und Gesichtserkennung."
+      },
+      "backups": {
+        "title": "Backups",
+        "description": "Bibliothek und Einstellungen sichern, nach Zeitplan oder sofort."
+      }
     }
   },
   "users": {
@@ -39,7 +55,12 @@
     "lastSignIn": "Letzte Anmeldung",
     "never": "Nie",
     "you": "du",
-    "roles": { "owner": "Eigentümer", "admin": "Administrator", "editor": "Bearbeiter", "viewer": "Betrachter" },
+    "roles": {
+      "owner": "Eigentümer",
+      "admin": "Administrator",
+      "editor": "Bearbeiter",
+      "viewer": "Betrachter"
+    },
     "active": "Aktiv",
     "disabled": "Deaktiviert",
     "pendingPassword": "Muss Passwort festlegen",
@@ -102,7 +123,17 @@
       "saveFailed": "Das Wasserzeichen konnte nicht gespeichert werden.",
       "noLogo": "Lade oben ein Logo hoch, um es als Wasserzeichen zu verwenden.",
       "svgLogo": "Das Wasserzeichen braucht ein PNG-, JPEG- oder WebP-Logo. SVG-Logos können nicht aufgesetzt werden: Lade ein PNG mit transparentem Hintergrund hoch.",
-      "positions": { "top_left": "Oben links", "top_center": "Oben Mitte", "top_right": "Oben rechts", "middle_left": "Mitte links", "center": "Mitte", "middle_right": "Mitte rechts", "bottom_left": "Unten links", "bottom_center": "Unten Mitte", "bottom_right": "Unten rechts" }
+      "positions": {
+        "top_left": "Oben links",
+        "top_center": "Oben Mitte",
+        "top_right": "Oben rechts",
+        "middle_left": "Mitte links",
+        "center": "Mitte",
+        "middle_right": "Mitte rechts",
+        "bottom_left": "Unten links",
+        "bottom_center": "Unten Mitte",
+        "bottom_right": "Unten rechts"
+      }
     }
   },
   "system": {
@@ -119,10 +150,22 @@
     "sendTestEmail": "Test-E-Mail senden",
     "reconfigureHint": "Um diese Einstellungen zu ändern, führe <code>./install.sh --reconfigure</code> auf dem Server aus.",
     "version": "D-cubby {version}",
-    "storage": { "title": "Dateispeicher", "description": "Wo hochgeladene Dateien abgelegt werden." },
-    "smtp": { "title": "E-Mail", "description": "Einladungen und Passwort-Zurücksetzungen. Optional." },
-    "ai": { "title": "KI-Auto-Tagging", "description": "Schlägt Tags für neue Bilder vor. Optional." },
-    "faces": { "title": "Gesichtserkennung", "description": "Findet und benennt Personen auf Fotos (AWS Rekognition). Optional." },
+    "storage": {
+      "title": "Dateispeicher",
+      "description": "Wo hochgeladene Dateien abgelegt werden."
+    },
+    "smtp": {
+      "title": "E-Mail",
+      "description": "Einladungen und Passwort-Zurücksetzungen. Optional."
+    },
+    "ai": {
+      "title": "KI-Auto-Tagging",
+      "description": "Schlägt Tags für neue Bilder vor. Optional."
+    },
+    "faces": {
+      "title": "Gesichtserkennung",
+      "description": "Findet und benennt Personen auf Fotos (AWS Rekognition). Optional."
+    },
     "fields": {
       "provider": "Anbieter",
       "bucket": "Bucket",
@@ -132,7 +175,87 @@
       "port": "Port",
       "from": "Absender",
       "model": "Modell",
-      "error": "Problem"
+      "error": "Problem",
+      "folder": "Ordner"
+    },
+    "backups": {
+      "title": "Backups",
+      "description": "Kopien der Bibliothek und Einstellungen in einem Ordner auf dem Server. Empfohlen."
+    }
+  },
+  "backups": {
+    "title": "Backups",
+    "description": "Kopien der Bibliothek und ihrer Einstellungen, auf dem Server erstellt.",
+    "loading": "Backups werden geladen…",
+    "loadFailed": "Die Backups konnten nicht geladen werden.",
+    "startFailed": "Das Backup konnte nicht gestartet werden.",
+    "finished": "Das Backup ist fertig.",
+    "failedToast": "Das Backup ist fehlgeschlagen. Details im Verlauf unten.",
+    "backUpNow": "Jetzt sichern",
+    "passphrase": "Die Einstellungen in jedem Backup sind mit der Backup-Passphrase verschlüsselt, die beim Einrichten der Backups auf dem Server gewählt wurde. Bewahren Sie sie sicher auf, nicht auf dem Server: Wird sie vergessen, kann niemand die Einstellungen in Ihren Backups öffnen, und es gibt kein Zurücksetzen. Die Bibliothek selbst ließe sich trotzdem wiederherstellen.",
+    "notSetUp": {
+      "title": "Backups sind nicht eingerichtet",
+      "body": "D-cubby kann seine Datenbank, die gespeicherten Dateien und die Einstellungen in einen Ordner auf dem Server sichern: eine zweite Festplatte, ein USB-Laufwerk oder eine Netzwerkfreigabe (NAS).",
+      "command": "Zum Einrichten führen Sie <code>dcubby backup setup</code> auf dem Server aus."
+    },
+    "status": {
+      "title": "Status",
+      "folder": "Backup-Ordner",
+      "last": "Letztes Backup",
+      "lastDetail": "{assets, plural, one {# Datei} other {# Dateien}} · {size}",
+      "none": "Noch kein Backup",
+      "next": "Nächstes Backup",
+      "notScheduled": "Nicht geplant",
+      "running": "Backup läuft… Diese Seite aktualisiert sich, wenn es fertig ist.",
+      "lastFailed": "Das letzte Backup ist fehlgeschlagen ({when}): {error}"
+    },
+    "schedule": {
+      "title": "Zeitplan",
+      "description": "Einmal täglich automatisch sichern und festlegen, wie viele Backups aufbewahrt werden.",
+      "when": "Automatisch sichern",
+      "whenHint": "Die Uhrzeiten gelten in Ihrer Zeitzone.",
+      "off": "Aus (nur wenn gestartet)",
+      "daily": "Täglich um {time}",
+      "keep": "Aufzubewahrende Backups",
+      "keepHint": "Nach jedem Backup werden ältere über diese Anzahl hinaus entfernt.",
+      "save": "Speichern",
+      "saved": "Zeitplan gespeichert.",
+      "saveFailed": "Der Zeitplan konnte nicht gespeichert werden."
+    },
+    "trigger": {
+      "scheduled": "Zeitplan",
+      "manual": "Jetzt sichern",
+      "cli": "Auf dem Server"
+    },
+    "result": {
+      "running": "Läuft",
+      "succeeded": "Fertig",
+      "failed": "Fehlgeschlagen"
+    },
+    "history": {
+      "title": "Verlauf",
+      "description": "Die letzten Backups, auch fehlgeschlagene.",
+      "empty": "Noch keine Backups.",
+      "started": "Gestartet",
+      "how": "Gestartet von",
+      "result": "Ergebnis",
+      "copied": "Kopiert",
+      "copiedValue": "{files} neu · {size}",
+      "details": "Details",
+      "inProgress": "Läuft…",
+      "mismatched": "{count, plural, one {# Datei stimmt nicht mit ihrer Prüfsumme überein} other {# Dateien stimmen nicht mit ihren Prüfsummen überein}}",
+      "missing": "{count, plural, one {# Datei wurde während des Backups gelöscht} other {# Dateien wurden während des Backups gelöscht}}",
+      "pruned": "{count, plural, one {# altes Backup entfernt} other {# alte Backups entfernt}}"
+    },
+    "snapshots": {
+      "title": "Backups im Ordner",
+      "description": "Zum Wiederherstellen führen Sie <code>dcubby restore BACKUP</code> auf dem Server aus.",
+      "empty": "Noch keine Backups im Ordner.",
+      "id": "Backup",
+      "made": "Erstellt",
+      "version": "Version",
+      "assets": "Dateien",
+      "size": "Größe"
     }
   },
   "devices": {
@@ -159,7 +282,12 @@
     "organizationDefault": "Standard der Organisation ({language})",
     "emailNeedsPassword": "Gib dein Passwort ein, um deine E-Mail-Adresse zu ändern.",
     "role": "Deine Rolle: {role}",
-    "roles": { "owner": "Eigentümer", "admin": "Administrator", "editor": "Bearbeiter", "viewer": "Betrachter" },
+    "roles": {
+      "owner": "Eigentümer",
+      "admin": "Administrator",
+      "editor": "Bearbeiter",
+      "viewer": "Betrachter"
+    },
     "save": "Speichern",
     "saved": "Gespeichert",
     "saveFailed": "Speichern fehlgeschlagen.",

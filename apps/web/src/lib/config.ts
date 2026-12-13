@@ -26,6 +26,11 @@ export const API_ENDPOINTS = {
     STATUS: '/system/status',
     CHECK: (name: string) => `/system/checks/${name}`,
   },
+  BACKUPS: {
+    SHOW: '/backups',
+    CREATE: '/backups',
+    SCHEDULE: '/backups/schedule',
+  },
 
   // Desktop sync (the dam-sync gem; only when config.features.desktop_sync is on)
   DEVICES: {

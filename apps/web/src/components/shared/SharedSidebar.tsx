@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type ComponentType } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import {
+  ArchiveBoxIcon,
   ArrowRightOnRectangleIcon,
   ArrowUturnLeftIcon,
   BuildingOfficeIcon,
@@ -119,6 +120,7 @@ export default function SharedSidebar({
     { id: 'settings-users', label: t('users'), icon: UsersIcon, href: '/settings/users' },
     { id: 'settings-organization', label: t('organization'), icon: BuildingOfficeIcon, href: '/settings/organization' },
     { id: 'settings-watched-folders', label: t('watchedFolders'), icon: EyeIcon, href: '/settings/watched-folders' },
+    { id: 'settings-backups', label: t('backups'), icon: ArchiveBoxIcon, href: '/settings/backups' },
     { id: 'settings-system', label: t('system'), icon: ServerStackIcon, href: '/settings/system' },
     { id: 'settings-overview', label: t('overview'), icon: ChartPieIcon, href: '/settings' },
   ]

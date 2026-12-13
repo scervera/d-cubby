@@ -18,10 +18,26 @@
     },
     "manage": "Jere",
     "links": {
-      "users": { "title": "Itilizatè", "description": "Envite moun epi chwazi sa yo ka fè." },
-      "organization": { "title": "Òganizasyon", "description": "Non, logo, lang ak poubèl." },
-      "watched-folders": { "title": "Dosye ki sou siveyans", "description": "Enpòte fichye nan dosye ki sou sèvè a." },
-      "system": { "title": "Eta sistèm nan", "description": "Stokaj, imèl, etikètaj ak AI ak deteksyon figi." }
+      "users": {
+        "title": "Itilizatè",
+        "description": "Envite moun epi chwazi sa yo ka fè."
+      },
+      "organization": {
+        "title": "Òganizasyon",
+        "description": "Non, logo, lang ak poubèl."
+      },
+      "watched-folders": {
+        "title": "Dosye ki sou siveyans",
+        "description": "Enpòte fichye nan dosye ki sou sèvè a."
+      },
+      "system": {
+        "title": "Eta sistèm nan",
+        "description": "Stokaj, imèl, etikètaj ak AI ak deteksyon figi."
+      },
+      "backups": {
+        "title": "Sovgad",
+        "description": "Fè yon kopi bibliyotèk la ak paramèt yo, selon yon orè oswa kounye a."
+      }
     }
   },
   "users": {
@@ -39,7 +55,12 @@
     "lastSignIn": "Dènye koneksyon",
     "never": "Pa janm",
     "you": "ou menm",
-    "roles": { "owner": "Pwopriyetè", "admin": "Administratè", "editor": "Editè", "viewer": "Lektè" },
+    "roles": {
+      "owner": "Pwopriyetè",
+      "admin": "Administratè",
+      "editor": "Editè",
+      "viewer": "Lektè"
+    },
     "active": "Aktif",
     "disabled": "Dezaktive",
     "pendingPassword": "Dwe kreye modpas",
@@ -102,7 +123,17 @@
       "saveFailed": "Nou pa t kapab anrejistre filigràn nan.",
       "noLogo": "Telechaje yon logo anlè a pou sèvi ak li kòm filigràn.",
       "svgLogo": "Filigràn nan bezwen yon logo PNG, JPEG oswa WebP. Nou pa ka mete logo SVG sou imaj: telechaje yon PNG ak yon fon transparan.",
-      "positions": { "top_left": "Anwo agoch", "top_center": "Anwo nan mitan", "top_right": "Anwo adwat", "middle_left": "Nan mitan agoch", "center": "Mitan", "middle_right": "Nan mitan adwat", "bottom_left": "Anba agoch", "bottom_center": "Anba nan mitan", "bottom_right": "Anba adwat" }
+      "positions": {
+        "top_left": "Anwo agoch",
+        "top_center": "Anwo nan mitan",
+        "top_right": "Anwo adwat",
+        "middle_left": "Nan mitan agoch",
+        "center": "Mitan",
+        "middle_right": "Nan mitan adwat",
+        "bottom_left": "Anba agoch",
+        "bottom_center": "Anba nan mitan",
+        "bottom_right": "Anba adwat"
+      }
     }
   },
   "system": {
@@ -119,10 +150,22 @@
     "sendTestEmail": "Voye yon imèl tès",
     "reconfigureHint": "Pou chanje paramèt sa yo, egzekite <code>./install.sh --reconfigure</code> sou sèvè a.",
     "version": "D-cubby {version}",
-    "storage": { "title": "Stokaj fichye", "description": "Kote fichye yo voye yo kenbe." },
-    "smtp": { "title": "Imèl", "description": "Envitasyon ak reyinisyalizasyon modpas. Opsyonèl." },
-    "ai": { "title": "Etikètaj otomatik ak AI", "description": "Sijere etikèt pou nouvo imaj yo. Opsyonèl." },
-    "faces": { "title": "Deteksyon figi", "description": "Jwenn epi bay non moun nan foto yo (AWS Rekognition). Opsyonèl." },
+    "storage": {
+      "title": "Stokaj fichye",
+      "description": "Kote fichye yo voye yo kenbe."
+    },
+    "smtp": {
+      "title": "Imèl",
+      "description": "Envitasyon ak reyinisyalizasyon modpas. Opsyonèl."
+    },
+    "ai": {
+      "title": "Etikètaj otomatik ak AI",
+      "description": "Sijere etikèt pou nouvo imaj yo. Opsyonèl."
+    },
+    "faces": {
+      "title": "Deteksyon figi",
+      "description": "Jwenn epi bay non moun nan foto yo (AWS Rekognition). Opsyonèl."
+    },
     "fields": {
       "provider": "Founisè",
       "bucket": "Bucket",
@@ -132,7 +175,87 @@
       "port": "Pò",
       "from": "Ekspeditè",
       "model": "Modèl",
-      "error": "Pwoblèm"
+      "error": "Pwoblèm",
+      "folder": "Dosye"
+    },
+    "backups": {
+      "title": "Sovgad",
+      "description": "Kopi bibliyotèk la ak paramèt yo, nan yon dosye sou sèvè a. Nou rekòmande sa."
+    }
+  },
+  "backups": {
+    "title": "Sovgad",
+    "description": "Kopi bibliyotèk la ak paramèt li yo, ki fèt sou sèvè a.",
+    "loading": "N ap chaje sovgad yo…",
+    "loadFailed": "Nou pa t ka chaje sovgad yo.",
+    "startFailed": "Sovgad la pa t ka kòmanse.",
+    "finished": "Sovgad la fini.",
+    "failedToast": "Sovgad la echwe. Gade istwa a anba a.",
+    "backUpNow": "Fè sovgad kounye a",
+    "passphrase": "Paramèt ki nan chak sovgad yo chifre ak fraz sekrè yo te chwazi lè yo te konfigire sovgad yo sou sèvè a. Kenbe l yon kote ki an sekirite, pa sou sèvè a: si yo bliye l, pèsonn p ap ka louvri paramèt ki nan sovgad ou yo, e pa gen okenn fason pou reyinisyalize l. Bibliyotèk la li menm ta toujou ka retabli.",
+    "notSetUp": {
+      "title": "Sovgad yo pa konfigire",
+      "body": "D-cubby ka fè sovgad baz done li, fichye ki estoke yo ak paramèt li yo nan yon dosye sou sèvè a: yon dezyèm disk, yon kle USB oswa yon dosye rezo (NAS).",
+      "command": "Pou konfigire yo, egzekite <code>dcubby backup setup</code> sou sèvè a."
+    },
+    "status": {
+      "title": "Eta",
+      "folder": "Dosye sovgad",
+      "last": "Dènye sovgad",
+      "lastDetail": "{assets, plural, one {# fichye} other {# fichye}} · {size}",
+      "none": "Poko gen sovgad",
+      "next": "Pwochen sovgad",
+      "notScheduled": "Pa gen orè",
+      "running": "N ap fè sovgad la… Paj sa a ap mete l ajou lè l fini.",
+      "lastFailed": "Dènye sovgad la echwe ({when}): {error}"
+    },
+    "schedule": {
+      "title": "Orè",
+      "description": "Fè sovgad otomatikman yon fwa pa jou, epi chwazi konbyen sovgad pou kenbe.",
+      "when": "Sovgad otomatik",
+      "whenHint": "Lè yo nan fizo orè pa w.",
+      "off": "Etenn (sèlman lè yo lanse l)",
+      "daily": "Chak jou a {time}",
+      "keep": "Sovgad pou kenbe",
+      "keepHint": "Apre chak sovgad, sa ki pi ansyen yo ki depase kantite sa a ap efase.",
+      "save": "Anrejistre",
+      "saved": "Orè a anrejistre.",
+      "saveFailed": "Nou pa t ka anrejistre orè a."
+    },
+    "trigger": {
+      "scheduled": "Orè",
+      "manual": "Fè sovgad kounye a",
+      "cli": "Sou sèvè a"
+    },
+    "result": {
+      "running": "Ap fèt",
+      "succeeded": "Fini",
+      "failed": "Echwe"
+    },
+    "history": {
+      "title": "Istwa",
+      "description": "Dènye sovgad yo, menm sa ki echwe yo.",
+      "empty": "Poko gen sovgad.",
+      "started": "Kòmanse",
+      "how": "Lanse pa",
+      "result": "Rezilta",
+      "copied": "Kopye",
+      "copiedValue": "{files} nouvo · {size}",
+      "details": "Detay",
+      "inProgress": "Ap fèt…",
+      "mismatched": "{count, plural, one {# fichye pa koresponn ak sòm kontwòl li} other {# fichye pa koresponn ak sòm kontwòl yo}}",
+      "missing": "{count, plural, one {# fichye te efase pandan sovgad la} other {# fichye te efase pandan sovgad la}}",
+      "pruned": "{count, plural, one {# ansyen sovgad efase} other {# ansyen sovgad efase}}"
+    },
+    "snapshots": {
+      "title": "Sovgad ki nan dosye a",
+      "description": "Pou retabli youn, egzekite <code>dcubby restore SOVGAD</code> sou sèvè a.",
+      "empty": "Poko gen sovgad nan dosye a.",
+      "id": "Sovgad",
+      "made": "Fèt",
+      "version": "Vèsyon",
+      "assets": "Fichye",
+      "size": "Gwosè"
     }
   },
   "devices": {
@@ -159,7 +282,12 @@
     "organizationDefault": "Pa defo òganizasyon an ({language})",
     "emailNeedsPassword": "Antre modpas ou pou chanje imèl ou.",
     "role": "Wòl ou: {role}",
-    "roles": { "owner": "Pwopriyetè", "admin": "Administratè", "editor": "Editè", "viewer": "Lektè" },
+    "roles": {
+      "owner": "Pwopriyetè",
+      "admin": "Administratè",
+      "editor": "Editè",
+      "viewer": "Lektè"
+    },
     "save": "Anrejistre",
     "saved": "Anrejistre",
     "saveFailed": "Nou pa rive anrejistre.",

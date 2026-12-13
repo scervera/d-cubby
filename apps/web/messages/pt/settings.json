@@ -18,10 +18,26 @@
     },
     "manage": "Gerenciar",
     "links": {
-      "users": { "title": "Usuários", "description": "Convide pessoas e escolha o que elas podem fazer." },
-      "organization": { "title": "Organização", "description": "Nome, logotipo, idioma e lixeira." },
-      "watched-folders": { "title": "Pastas monitoradas", "description": "Importe arquivos de pastas do servidor." },
-      "system": { "title": "Status do sistema", "description": "Armazenamento, e-mail, marcação por IA e detecção de rostos." }
+      "users": {
+        "title": "Usuários",
+        "description": "Convide pessoas e escolha o que elas podem fazer."
+      },
+      "organization": {
+        "title": "Organização",
+        "description": "Nome, logotipo, idioma e lixeira."
+      },
+      "watched-folders": {
+        "title": "Pastas monitoradas",
+        "description": "Importe arquivos de pastas do servidor."
+      },
+      "system": {
+        "title": "Status do sistema",
+        "description": "Armazenamento, e-mail, marcação por IA e detecção de rostos."
+      },
+      "backups": {
+        "title": "Backups",
+        "description": "Faça backup da biblioteca e das configurações, agendado ou agora."
+      }
     }
   },
   "users": {
@@ -39,7 +55,12 @@
     "lastSignIn": "Último acesso",
     "never": "Nunca",
     "you": "você",
-    "roles": { "owner": "Proprietário", "admin": "Administrador", "editor": "Editor", "viewer": "Leitor" },
+    "roles": {
+      "owner": "Proprietário",
+      "admin": "Administrador",
+      "editor": "Editor",
+      "viewer": "Leitor"
+    },
     "active": "Ativo",
     "disabled": "Desativado",
     "pendingPassword": "Precisa definir a senha",
@@ -102,7 +123,17 @@
       "saveFailed": "Não foi possível salvar a marca d’água.",
       "noLogo": "Envie um logotipo acima para usá-lo como marca d’água.",
       "svgLogo": "A marca d’água precisa de um logotipo PNG, JPEG ou WebP. Logotipos SVG não podem ser aplicados: envie um PNG com fundo transparente.",
-      "positions": { "top_left": "Superior esquerdo", "top_center": "Superior central", "top_right": "Superior direito", "middle_left": "Centro à esquerda", "center": "Centro", "middle_right": "Centro à direita", "bottom_left": "Inferior esquerdo", "bottom_center": "Inferior central", "bottom_right": "Inferior direito" }
+      "positions": {
+        "top_left": "Superior esquerdo",
+        "top_center": "Superior central",
+        "top_right": "Superior direito",
+        "middle_left": "Centro à esquerda",
+        "center": "Centro",
+        "middle_right": "Centro à direita",
+        "bottom_left": "Inferior esquerdo",
+        "bottom_center": "Inferior central",
+        "bottom_right": "Inferior direito"
+      }
     }
   },
   "system": {
@@ -119,10 +150,22 @@
     "sendTestEmail": "Enviar e-mail de teste",
     "reconfigureHint": "Para alterar estas configurações, execute <code>./install.sh --reconfigure</code> no servidor.",
     "version": "D-cubby {version}",
-    "storage": { "title": "Armazenamento de arquivos", "description": "Onde os arquivos enviados são guardados." },
-    "smtp": { "title": "E-mail", "description": "Convites e redefinição de senha. Opcional." },
-    "ai": { "title": "Marcação automática por IA", "description": "Sugere tags para novas imagens. Opcional." },
-    "faces": { "title": "Detecção de rostos", "description": "Encontra e identifica pessoas nas fotos (AWS Rekognition). Opcional." },
+    "storage": {
+      "title": "Armazenamento de arquivos",
+      "description": "Onde os arquivos enviados são guardados."
+    },
+    "smtp": {
+      "title": "E-mail",
+      "description": "Convites e redefinição de senha. Opcional."
+    },
+    "ai": {
+      "title": "Marcação automática por IA",
+      "description": "Sugere tags para novas imagens. Opcional."
+    },
+    "faces": {
+      "title": "Detecção de rostos",
+      "description": "Encontra e identifica pessoas nas fotos (AWS Rekognition). Opcional."
+    },
     "fields": {
       "provider": "Provedor",
       "bucket": "Bucket",
@@ -132,7 +175,87 @@
       "port": "Porta",
       "from": "Remetente",
       "model": "Modelo",
-      "error": "Problema"
+      "error": "Problema",
+      "folder": "Pasta"
+    },
+    "backups": {
+      "title": "Backups",
+      "description": "Cópias da biblioteca e das configurações, numa pasta do servidor. Recomendado."
+    }
+  },
+  "backups": {
+    "title": "Backups",
+    "description": "Cópias da biblioteca e das suas configurações, feitas no servidor.",
+    "loading": "Carregando backups…",
+    "loadFailed": "Não foi possível carregar os backups.",
+    "startFailed": "Não foi possível iniciar o backup.",
+    "finished": "O backup terminou.",
+    "failedToast": "O backup falhou. Veja o histórico abaixo.",
+    "backUpNow": "Fazer backup agora",
+    "passphrase": "As configurações de cada backup são criptografadas com a frase secreta escolhida ao configurar os backups no servidor. Guarde-a em um lugar seguro, fora do servidor: se for esquecida, ninguém poderá abrir as configurações dos seus backups, e não há como redefini-la. A biblioteca ainda poderia ser restaurada.",
+    "notSetUp": {
+      "title": "Os backups não estão configurados",
+      "body": "O D-cubby pode copiar o banco de dados, os arquivos armazenados e as configurações para uma pasta no servidor: um segundo disco, uma unidade USB ou uma pasta de rede (NAS).",
+      "command": "Para configurá-los, execute <code>dcubby backup setup</code> no servidor."
+    },
+    "status": {
+      "title": "Status",
+      "folder": "Pasta de backups",
+      "last": "Último backup",
+      "lastDetail": "{assets, plural, one {# recurso} other {# recursos}} · {size}",
+      "none": "Nenhum backup ainda",
+      "next": "Próximo backup",
+      "notScheduled": "Não agendado",
+      "running": "Fazendo backup… Esta página é atualizada quando terminar.",
+      "lastFailed": "O último backup falhou ({when}): {error}"
+    },
+    "schedule": {
+      "title": "Agendamento",
+      "description": "Faça backup automaticamente uma vez por dia e escolha quantos backups manter.",
+      "when": "Backup automático",
+      "whenHint": "Os horários estão no seu fuso horário.",
+      "off": "Desligado (só quando iniciado)",
+      "daily": "Todos os dias às {time}",
+      "keep": "Backups a manter",
+      "keepHint": "Após cada backup, os mais antigos além deste número são removidos.",
+      "save": "Salvar",
+      "saved": "Agendamento salvo.",
+      "saveFailed": "Não foi possível salvar o agendamento."
+    },
+    "trigger": {
+      "scheduled": "Agendado",
+      "manual": "Fazer backup agora",
+      "cli": "No servidor"
+    },
+    "result": {
+      "running": "Em andamento",
+      "succeeded": "Concluído",
+      "failed": "Falhou"
+    },
+    "history": {
+      "title": "Histórico",
+      "description": "Os backups mais recentes, incluindo os que falharam.",
+      "empty": "Nenhum backup ainda.",
+      "started": "Início",
+      "how": "Iniciado por",
+      "result": "Resultado",
+      "copied": "Copiado",
+      "copiedValue": "{files} novos · {size}",
+      "details": "Detalhes",
+      "inProgress": "Em andamento…",
+      "mismatched": "{count, plural, one {# arquivo não corresponde à sua soma de verificação} other {# arquivos não correspondem às suas somas de verificação}}",
+      "missing": "{count, plural, one {# arquivo foi excluído durante o backup} other {# arquivos foram excluídos durante o backup}}",
+      "pruned": "{count, plural, one {# backup antigo removido} other {# backups antigos removidos}}"
+    },
+    "snapshots": {
+      "title": "Backups na pasta",
+      "description": "Para restaurar um, execute <code>dcubby restore BACKUP</code> no servidor.",
+      "empty": "Ainda não há backups na pasta.",
+      "id": "Backup",
+      "made": "Feito em",
+      "version": "Versão",
+      "assets": "Recursos",
+      "size": "Tamanho"
     }
   },
   "devices": {
@@ -159,7 +282,12 @@
     "organizationDefault": "Padrão da organização ({language})",
     "emailNeedsPassword": "Digite sua senha para alterar o e-mail.",
     "role": "Sua função: {role}",
-    "roles": { "owner": "Proprietário", "admin": "Administrador", "editor": "Editor", "viewer": "Leitor" },
+    "roles": {
+      "owner": "Proprietário",
+      "admin": "Administrador",
+      "editor": "Editor",
+      "viewer": "Leitor"
+    },
     "save": "Salvar",
     "saved": "Salvo",
     "saveFailed": "Não foi possível salvar.",

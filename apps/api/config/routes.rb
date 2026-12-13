@@ -26,6 +26,10 @@ Rails.application.routes.draw do
     # Folders the watched-folder form can pick from (the gem's /watched_folders is mounted below).
     get "watched_folder_choices", to: "watched_folder_choices#index"
     post "system/checks/:name", to: "system#check", as: :system_check
+
+    get "backups", to: "backups#show"
+    post "backups", to: "backups#create"
+    patch "backups/schedule", to: "backups#schedule"
   end
 
   # The DAM API (assets, tags, smart folders, drop zones, groups, ...).

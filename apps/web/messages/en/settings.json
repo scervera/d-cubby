@@ -18,10 +18,26 @@
     },
     "manage": "Manage",
     "links": {
-      "users": { "title": "Users", "description": "Invite people and choose what they can do." },
-      "organization": { "title": "Organization", "description": "Name, logo, language and recycle bin." },
-      "watched-folders": { "title": "Watched folders", "description": "Import files from folders on the server." },
-      "system": { "title": "System status", "description": "Storage, email, AI tagging and face detection." }
+      "users": {
+        "title": "Users",
+        "description": "Invite people and choose what they can do."
+      },
+      "organization": {
+        "title": "Organization",
+        "description": "Name, logo, language and recycle bin."
+      },
+      "watched-folders": {
+        "title": "Watched folders",
+        "description": "Import files from folders on the server."
+      },
+      "system": {
+        "title": "System status",
+        "description": "Storage, email, AI tagging and face detection."
+      },
+      "backups": {
+        "title": "Backups",
+        "description": "Back up the library and settings, on a schedule or now."
+      }
     }
   },
   "users": {
@@ -39,7 +55,12 @@
     "lastSignIn": "Last sign-in",
     "never": "Never",
     "you": "you",
-    "roles": { "owner": "Owner", "admin": "Admin", "editor": "Editor", "viewer": "Viewer" },
+    "roles": {
+      "owner": "Owner",
+      "admin": "Admin",
+      "editor": "Editor",
+      "viewer": "Viewer"
+    },
     "active": "Active",
     "disabled": "Disabled",
     "pendingPassword": "Must set password",
@@ -102,7 +123,17 @@
       "saveFailed": "Couldn't save the watermark.",
       "noLogo": "Upload a logo above to use it as a watermark.",
       "svgLogo": "Watermarks need a PNG, JPEG or WebP logo. SVG logos can't be stamped on images: upload a PNG with a transparent background.",
-      "positions": { "top_left": "Top left", "top_center": "Top center", "top_right": "Top right", "middle_left": "Middle left", "center": "Center", "middle_right": "Middle right", "bottom_left": "Bottom left", "bottom_center": "Bottom center", "bottom_right": "Bottom right" }
+      "positions": {
+        "top_left": "Top left",
+        "top_center": "Top center",
+        "top_right": "Top right",
+        "middle_left": "Middle left",
+        "center": "Center",
+        "middle_right": "Middle right",
+        "bottom_left": "Bottom left",
+        "bottom_center": "Bottom center",
+        "bottom_right": "Bottom right"
+      }
     }
   },
   "system": {
@@ -119,10 +150,22 @@
     "sendTestEmail": "Send test email",
     "reconfigureHint": "To change these settings, run <code>./install.sh --reconfigure</code> on the server.",
     "version": "D-cubby {version}",
-    "storage": { "title": "File storage", "description": "Where uploaded files are kept." },
-    "smtp": { "title": "Email", "description": "Invitations and password resets. Optional." },
-    "ai": { "title": "AI auto-tagging", "description": "Suggests tags for new images. Optional." },
-    "faces": { "title": "Face detection", "description": "Finds and names people in photos (AWS Rekognition). Optional." },
+    "storage": {
+      "title": "File storage",
+      "description": "Where uploaded files are kept."
+    },
+    "smtp": {
+      "title": "Email",
+      "description": "Invitations and password resets. Optional."
+    },
+    "ai": {
+      "title": "AI auto-tagging",
+      "description": "Suggests tags for new images. Optional."
+    },
+    "faces": {
+      "title": "Face detection",
+      "description": "Finds and names people in photos (AWS Rekognition). Optional."
+    },
     "fields": {
       "provider": "Provider",
       "bucket": "Bucket",
@@ -132,7 +175,87 @@
       "port": "Port",
       "from": "From",
       "model": "Model",
-      "error": "Problem"
+      "error": "Problem",
+      "folder": "Folder"
+    },
+    "backups": {
+      "title": "Backups",
+      "description": "Copies of the library and settings, in a folder on the server. Recommended."
+    }
+  },
+  "backups": {
+    "title": "Backups",
+    "description": "Copies of the library and its settings, made on the server.",
+    "loading": "Loading backups…",
+    "loadFailed": "Couldn't load the backups.",
+    "startFailed": "The backup couldn't start.",
+    "finished": "The backup is done.",
+    "failedToast": "The backup failed. See the history below.",
+    "backUpNow": "Back up now",
+    "passphrase": "The settings in each backup are encrypted with the backup passphrase chosen when backups were set up on the server. Keep it safe, away from the server: if it's forgotten, nobody can open the settings in your backups, and there is no reset. The library itself could still be restored.",
+    "notSetUp": {
+      "title": "Backups aren't set up",
+      "body": "D-cubby can back up its database, stored files and settings to a folder on the server: a second disk, a USB drive or a network share (NAS).",
+      "command": "To set them up, run <code>dcubby backup setup</code> on the server."
+    },
+    "status": {
+      "title": "Status",
+      "folder": "Backup folder",
+      "last": "Last backup",
+      "lastDetail": "{assets, plural, one {# asset} other {# assets}} · {size}",
+      "none": "No backup yet",
+      "next": "Next backup",
+      "notScheduled": "Not scheduled",
+      "running": "Backing up… This page updates when it's done.",
+      "lastFailed": "The last backup failed ({when}): {error}"
+    },
+    "schedule": {
+      "title": "Schedule",
+      "description": "Back up automatically once a day, and choose how many backups to keep.",
+      "when": "Back up automatically",
+      "whenHint": "Times are in your time zone.",
+      "off": "Off (only when started)",
+      "daily": "Every day at {time}",
+      "keep": "Backups to keep",
+      "keepHint": "After each backup, older ones beyond this number are removed.",
+      "save": "Save",
+      "saved": "Schedule saved.",
+      "saveFailed": "Couldn't save the schedule."
+    },
+    "trigger": {
+      "scheduled": "Schedule",
+      "manual": "Back up now",
+      "cli": "On the server"
+    },
+    "result": {
+      "running": "Running",
+      "succeeded": "Done",
+      "failed": "Failed"
+    },
+    "history": {
+      "title": "History",
+      "description": "The latest backups, including those that failed.",
+      "empty": "No backups yet.",
+      "started": "Started",
+      "how": "Started by",
+      "result": "Result",
+      "copied": "Copied",
+      "copiedValue": "{files} new · {size}",
+      "details": "Details",
+      "inProgress": "In progress…",
+      "mismatched": "{count, plural, one {# file doesn't match its checksum} other {# files don't match their checksums}}",
+      "missing": "{count, plural, one {# file was deleted during the backup} other {# files were deleted during the backup}}",
+      "pruned": "{count, plural, one {# old backup removed} other {# old backups removed}}"
+    },
+    "snapshots": {
+      "title": "Backups in the folder",
+      "description": "To restore one, run <code>dcubby restore BACKUP</code> on the server.",
+      "empty": "No backups in the folder yet.",
+      "id": "Backup",
+      "made": "Made",
+      "version": "Version",
+      "assets": "Assets",
+      "size": "Size"
     }
   },
   "devices": {
@@ -159,7 +282,12 @@
     "organizationDefault": "Organization default ({language})",
     "emailNeedsPassword": "Enter your password to change your email.",
     "role": "Your role: {role}",
-    "roles": { "owner": "Owner", "admin": "Admin", "editor": "Editor", "viewer": "Viewer" },
+    "roles": {
+      "owner": "Owner",
+      "admin": "Admin",
+      "editor": "Editor",
+      "viewer": "Viewer"
+    },
     "save": "Save",
     "saved": "Saved",
     "saveFailed": "Couldn't save.",
