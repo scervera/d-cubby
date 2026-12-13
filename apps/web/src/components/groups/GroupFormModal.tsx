@@ -4,7 +4,7 @@ import { useId, useState, type FormEvent } from 'react'
 import { useTranslations } from 'next-intl'
 
 import type { Group, GroupInput } from '@/lib/groupsApi'
-import { Button, CheckField, TextAreaField, TextField } from '@/components/forms/fields'
+import { Button, TextAreaField, TextField } from '@/components/forms/fields'
 import Modal from '@/components/ui/Modal'
 
 export default function GroupFormModal({
@@ -20,7 +20,6 @@ export default function GroupFormModal({
   const tCommon = useTranslations('common')
   const [name, setName] = useState(group?.name ?? '')
   const [description, setDescription] = useState(group?.description ?? '')
-  const [active, setActive] = useState(group?.active ?? true)
   const [saving, setSaving] = useState(false)
   const formId = useId()
 
@@ -28,7 +27,7 @@ export default function GroupFormModal({
     e.preventDefault()
     setSaving(true)
     try {
-      await onSubmit({ name: name.trim(), description: description.trim(), active })
+      await onSubmit({ name: name.trim(), description: description.trim() })
     } finally {
       setSaving(false)
     }
@@ -67,7 +66,6 @@ export default function GroupFormModal({
           onChange={(e) => setDescription(e.target.value)}
           placeholder={t('form.descriptionPlaceholder')}
         />
-        <CheckField label={t('form.activeLabel')} checked={active} onChange={(e) => setActive(e.target.checked)} />
       </form>
     </Modal>
   )

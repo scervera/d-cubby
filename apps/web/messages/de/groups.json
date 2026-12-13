@@ -6,7 +6,8 @@
   "emptyBody": "Get started by creating your first group.",
   "memberCount": "{count, plural, one {# member} other {# members}}",
   "manageMembers": "Manage Members",
-  "confirmDeleteGroup": "Are you sure you want to delete this group?",
+  "confirmDeleteGroup": "Die Gruppe „{name}“ löschen? Ihre Mitglieder behalten ihre Konten.",
+  "confirmDeleteGroupShared": "Die Gruppe „{name}“ löschen? {count, plural, one {# Smart-Ordner, der mit dieser Gruppe geteilt ist, wird} other {# Smart-Ordner, die mit dieser Gruppe geteilt sind, werden}} privat für die Personen, die sie erstellt haben.",
   "tooltips": {
     "editGroup": "Edit group",
     "deleteGroup": "Delete group"
@@ -18,8 +19,6 @@
     "namePlaceholder": "e.g., Marketing Team",
     "descriptionLabel": "Description",
     "descriptionPlaceholder": "Optional description",
-    "activeLabel": "Active",
-    "inactiveLabel": "Inaktiv",
     "update": "Update",
     "create": "Create"
   },
@@ -41,6 +40,7 @@
     "updated": "Gruppe aktualisiert",
     "saveFailed": "Die Gruppe konnte nicht gespeichert werden",
     "deleted": "Gruppe gelöscht",
+    "deletedUnshared": "Gruppe gelöscht. {count, plural, one {# Smart-Ordner ist} other {# Smart-Ordner sind}} jetzt privat für die Personen, die sie erstellt haben.",
     "deleteFailed": "Die Gruppe konnte nicht gelöscht werden",
     "membersLoadFailed": "Mitglieder konnten nicht geladen werden",
     "addMemberFailed": "Das Mitglied konnte nicht hinzugefügt werden",

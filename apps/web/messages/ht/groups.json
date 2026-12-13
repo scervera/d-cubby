@@ -6,7 +6,8 @@
   "emptyBody": "Kreye premye gwoup ou pou kòmanse.",
   "memberCount": "{count, plural, one {# manm} other {# manm}}",
   "manageMembers": "Jere manm yo",
-  "confirmDeleteGroup": "Èske ou sèten ou vle efase gwoup sa a?",
+  "confirmDeleteGroup": "Efase gwoup « {name} » a? Manm yo kenbe kont yo.",
+  "confirmDeleteGroupShared": "Efase gwoup « {name} » a? {count, plural, one {# katab entèlijan ki pataje ak gwoup sa a ap vin prive} other {# katab entèlijan ki pataje ak gwoup sa a ap vin prive}} pou moun ki te kreye yo.",
   "tooltips": {
     "editGroup": "Modifye gwoup",
     "deleteGroup": "Efase gwoup"
@@ -18,8 +19,6 @@
     "namePlaceholder": "Ekri non gwoup la",
     "descriptionLabel": "Deskripsyon",
     "descriptionPlaceholder": "Ekri deskripsyon (opsyonèl)",
-    "activeLabel": "Aktif",
-    "inactiveLabel": "Inaktif",
     "create": "Kreye",
     "update": "Mete ajou"
   },
@@ -41,6 +40,7 @@
     "updated": "Gwoup mete ajou",
     "saveFailed": "Nou pa t ka anrejistre gwoup la",
     "deleted": "Gwoup efase",
+    "deletedUnshared": "Gwoup efase. {count, plural, one {# katab entèlijan vin prive} other {# katab entèlijan vin prive}} pou moun ki te kreye yo.",
     "deleteFailed": "Nou pa t ka efase gwoup la",
     "membersLoadFailed": "Nou pa t ka chaje manm yo",
     "addMemberFailed": "Nou pa t ka ajoute manm nan",

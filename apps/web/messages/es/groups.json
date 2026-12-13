@@ -6,7 +6,8 @@
   "emptyBody": "Empieza creando tu primer grupo.",
   "memberCount": "{count, plural, one {# miembro} other {# miembros}}",
   "manageMembers": "Administrar miembros",
-  "confirmDeleteGroup": "¿Seguro que quieres eliminar este grupo?",
+  "confirmDeleteGroup": "¿Eliminar el grupo «{name}»? Sus miembros conservan sus cuentas.",
+  "confirmDeleteGroupShared": "¿Eliminar el grupo «{name}»? {count, plural, one {# carpeta inteligente compartida con este grupo pasa} other {# carpetas inteligentes compartidas con este grupo pasan}} a ser privadas de quien las creó.",
   "tooltips": {
     "editGroup": "Editar grupo",
     "deleteGroup": "Eliminar grupo"
@@ -18,8 +19,6 @@
     "namePlaceholder": "p. ej., Equipo de marketing",
     "descriptionLabel": "Descripción",
     "descriptionPlaceholder": "Descripción opcional",
-    "activeLabel": "Activo",
-    "inactiveLabel": "Inactivo",
     "update": "Actualizar",
     "create": "Crear"
   },
@@ -41,6 +40,7 @@
     "updated": "Grupo actualizado",
     "saveFailed": "No se pudo guardar el grupo",
     "deleted": "Grupo eliminado",
+    "deletedUnshared": "Grupo eliminado. {count, plural, one {# carpeta inteligente ahora es privada} other {# carpetas inteligentes ahora son privadas}} de quien las creó.",
     "deleteFailed": "No se pudo eliminar el grupo",
     "membersLoadFailed": "No se pudieron cargar los miembros",
     "addMemberFailed": "No se pudo añadir al miembro",

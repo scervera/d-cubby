@@ -10,8 +10,9 @@ export interface Group {
   id: number
   name: string
   description: string | null
-  active: boolean
   member_count: number
+  /** Smart folders shared with the group; deleting it makes them private to their creators. */
+  smart_folder_count: number
   owner_id: number | null
   members: GroupMember[]
   created_at: string
@@ -28,7 +29,6 @@ export interface OrgUser {
 export interface GroupInput {
   name: string
   description?: string
-  active?: boolean
 }
 
 interface JsonApiResource<T> {
@@ -55,8 +55,8 @@ function toGroup(resource: JsonApiResource<GroupAttributes>, included: JsonApiDo
     id: Number(resource.id),
     name: a.name,
     description: a.description ?? null,
-    active: a.active,
     member_count: a.member_count ?? members.length,
+    smart_folder_count: a.smart_folder_count ?? 0,
     owner_id: a.owner_id ?? null,
     members,
     created_at: a.created_at,
@@ -91,8 +91,10 @@ export const groupsApi = {
     return toGroups(data)[0]
   },
 
-  delete: async (id: number): Promise<void> => {
-    await api.delete(API_ENDPOINTS.GROUPS.DELETE(id))
+  /** Deletes a group; returns how many smart folders shared with it became private to their creators. */
+  delete: async (id: number): Promise<number> => {
+    const { data } = await api.delete<{ unshared_smart_folders?: number }>(API_ENDPOINTS.GROUPS.DELETE(id))
+    return data?.unshared_smart_folders ?? 0
   },
 
   addMember: async (id: number, userId: number): Promise<Group> => {
