@@ -10,7 +10,9 @@
 # 4. Builds and uploads the licensed desktop sync image (bin/publish-private-image).
 #
 # Safe to run again with the same version: it skips what's already done, so it finishes a
-# release that stopped partway (for example, if the licensed image upload failed).
+# release that stopped partway (for example, if the licensed image upload failed). If that
+# version's tag isn't on the latest commit of main, it says what main has that the release
+# doesn't, and asks before resuming: new work needs a new version.
 # Needs: git, gh (logged in), Docker, and the aws profile set up once (see
 # DOCUMENTATION/03-DEVELOPMENT/releasing-and-licensing.md).
 
@@ -29,14 +31,36 @@ command -v gh >/dev/null 2>&1 || die "The GitHub CLI is required (brew install g
 gh auth status >/dev/null 2>&1 || die "Log in to GitHub first: gh auth login"
 
 # ---------------------------------------------------------------------------------------
+# The commit a tag points to on GitHub (a local tag isn't moved by git fetch). For an
+# annotated tag, ls-remote's last line is the commit it points to (^{}).
+remote_tag_commit() { git ls-remote origin "refs/tags/$1" "refs/tags/$1^{}" | awk 'END { print $1 }'; }
+
 step "1. Tag"
 git fetch --quiet --tags origin
+git fetch --quiet origin main
 if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null 2>&1; then
+    tag_commit="$(remote_tag_commit "$tag")"
+    main_commit="$(git rev-parse origin/main)"
+    if [ "$tag_commit" != "$main_commit" ]; then
+        # Resuming would finish the release of the tagged commit, not ship what's on main since.
+        echo "! $tag is already pushed, at $(git log -1 --format='%h %s' "$tag_commit")" >&2
+        missing="$(git log --oneline --first-parent "$tag_commit..origin/main" 2>/dev/null || true)"
+        if [ -n "$missing" ]; then
+            echo "  main has $(printf '%s\n' "$missing" | wc -l | tr -d ' ') commit(s) that $tag doesn't:" >&2
+            printf '%s\n' "$missing" | head -10 | sed 's/^/    /' >&2
+        fi
+        case "$version" in
+            *-*) next="" ;;
+            *) next="${version%.*}.$(( ${version##*.} + 1 ))" ;;
+        esac
+        [ -n "$next" ] && echo "  To release what's on main, use a new version: bin/release $next" >&2
+        read -r -p "Continue the $tag release from $(git rev-parse --short "$tag_commit") anyway? [y/N] " answer
+        case "$answer" in [Yy]*) ;; *) die "Nothing released." ;; esac
+    fi
     ok "$tag is already pushed; continuing that release."
 else
     [ "$(git rev-parse --abbrev-ref HEAD)" = main ] || die "Check out main first (git switch main)."
     [ -z "$(git status --porcelain)" ] || die "There are uncommitted changes. Commit or stash them first."
-    git fetch --quiet origin main
     [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || die "Your main differs from GitHub's. Run git pull (or push) first."
     sha="$(git rev-parse HEAD)"
     ci="$(gh run list --workflow ci.yml --commit "$sha" -L 1 --json databaseId,status,conclusion -q '.[0] | "\(.databaseId) \(.status) \(.conclusion)"')"
@@ -61,9 +85,8 @@ fi
 step "2. Release workflow (images, GitHub release, Homebrew)"
 # The run for the tag as it is on GitHub now. A tag deleted and pushed again (to release
 # the same version from a newer commit) also has the old commit's runs, so match the commit
-# too. It's read from GitHub because a local tag isn't moved by git fetch. For an annotated
-# tag, ls-remote's last line is the commit it points to (^{}).
-tag_commit="$(git ls-remote origin "refs/tags/$tag" "refs/tags/$tag^{}" | awk 'END { print $1 }')"
+# too.
+tag_commit="$(remote_tag_commit "$tag")"
 [ -n "$tag_commit" ] || die "Couldn't find $tag on GitHub."
 run=""
 for _ in $(seq 1 30); do
