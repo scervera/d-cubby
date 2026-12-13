@@ -3,7 +3,12 @@
 #   RESTORE_FROM=/restore BACKUP_ID=20261213-020000 \
 #     bin/rails d_cubby:backup:restore                    put one back (dcubby restore);
 #                                                         CHECK_ONLY=1: only check it can be restored
+#   bin/rails d_cubby:backup:offsite:list                 the backups off-site (dcubby backup list --offsite)
+#   PULL_INTO=/restore BACKUP_ID=20261213-020000 \
+#     bin/rails d_cubby:backup:offsite:pull               download one into a backup folder, to restore
+#                                                         from there (dcubby restore --offsite); prints its id
 #   bin/rails d_cubby:check:backups                       check the folder and tools
+#   bin/rails d_cubby:check:offsite                       check the off-site bucket
 # Exit status is non-zero on failure.
 namespace :d_cubby do
   namespace :backup do
@@ -19,6 +24,12 @@ namespace :d_cubby do
       warn "WARN #{run.missing_count} file(s) were deleted while the backup ran and aren't in it" if run.missing_count.positive?
       if run.mismatched_count.positive?
         warn "WARN #{run.mismatched_count} file(s) don't match their checksum (damaged in storage?); see the backup's manifest.json"
+      end
+      case run.offsite_status
+      when "succeeded"
+        puts "OK   copied off-site to #{Backups::Offsite.location} (#{run.offsite_files_copied} new files, #{human.call(run.offsite_bytes_copied)})"
+      when "failed"
+        warn "WARN the backup wasn't copied off-site: #{run.offsite_error}"
       end
       puts "     The settings in it are encrypted with your backup passphrase: keep the passphrase safe, away from this server."
     rescue Backups::Error => e
@@ -46,7 +57,37 @@ namespace :d_cubby do
     end
   end
 
+  namespace :backup do
+    namespace :offsite do
+      # One backup per line, newest first, tab-separated as bin/backup-tool list prints them.
+      task list: :environment do
+        Backups::Offsite.snapshots(Backups::Offsite.store).each do |s|
+          puts [ s.id, s.created_at, s.app_version, s.assets, s.files, s.bytes ].join("\t")
+        end
+      rescue Backups::Error, Aws::Errors::ServiceError, Seahorse::Client::NetworkingError => e
+        warn "FAIL #{e.message}"
+        exit 1
+      end
+
+      # Progress goes to stderr; stdout gets only the id of the backup downloaded.
+      task pull: :environment do
+        into = ENV["PULL_INTO"].presence || Backups.path || abort("FAIL set PULL_INTO to a backup folder")
+        id = Backups::Offsite::Pull.new(root: into, id: ENV["BACKUP_ID"], log: ->(message) { warn message }).call
+        puts id
+      rescue Backups::Error, Aws::Errors::ServiceError, Seahorse::Client::NetworkingError => e
+        warn "FAIL #{e.message}"
+        exit 1
+      end
+    end
+  end
+
   namespace :check do
+    task offsite: :environment do
+      result = Integrations::OffsiteCheck.new.call
+      puts "#{result.ok ? 'OK  ' : 'FAIL'} off-site copy: #{result.message}"
+      exit 1 unless result.ok
+    end
+
     task backups: :environment do
       result = Integrations::BackupsCheck.new.call
       puts "#{result.ok ? 'OK  ' : 'FAIL'} backups: #{result.message}"

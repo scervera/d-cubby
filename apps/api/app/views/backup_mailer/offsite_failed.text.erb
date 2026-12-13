@@ -1,0 +1,17 @@
+<%= @org_name %>'s D-cubby made a backup at <%= @run.started_at.utc.strftime("%Y-%m-%d %H:%M UTC") %>, in the backup folder on the server, but couldn't copy it off-site (<%= @location %>):
+
+  <%= @run.offsite_error %>
+
+<% if @last_offsite -%>
+The last backup copied off-site was made on <%= @last_offsite.started_at.utc.strftime("%Y-%m-%d %H:%M UTC") %>.
+<% else -%>
+No backup has been copied off-site yet.
+<% end -%>
+The next backup copies everything the off-site copy is missing.
+
+See Settings → Backups for details:
+
+<%= @url %>
+
+On the server, `dcubby check` tests the off-site bucket, and `dcubby backup offsite`
+changes its settings.

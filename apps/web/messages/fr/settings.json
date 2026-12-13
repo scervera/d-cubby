@@ -176,11 +176,16 @@
       "from": "Expéditeur",
       "model": "Modèle",
       "error": "Problème",
-      "folder": "Dossier"
+      "folder": "Dossier",
+      "location": "Emplacement"
     },
     "backups": {
       "title": "Sauvegardes",
       "description": "Copies de la bibliothèque et des réglages, dans un dossier du serveur. Recommandé."
+    },
+    "offsite": {
+      "title": "Copie externe",
+      "description": "Chaque sauvegarde est aussi copiée dans un bucket ailleurs. Recommandé."
     }
   },
   "backups": {
@@ -207,7 +212,12 @@
       "next": "Prochaine sauvegarde",
       "notScheduled": "Non planifiée",
       "running": "Sauvegarde en cours… Cette page se met à jour une fois terminée.",
-      "lastFailed": "La dernière sauvegarde a échoué ({when}) : {error}"
+      "lastFailed": "La dernière sauvegarde a échoué ({when}) : {error}",
+      "offsite": "Copie externe",
+      "offsiteLast": "dernière copie {when}",
+      "offsiteNever": "Aucune sauvegarde copiée pour l'instant",
+      "offsiteNotSetUp": "Non configurée. Pour copier aussi chaque sauvegarde dans un bucket ailleurs (S3, R2, B2…), exécutez <code>dcubby backup offsite</code> sur le serveur.",
+      "offsiteFailed": "La dernière sauvegarde a été faite, mais n'a pas été copiée à l'extérieur : {error}"
     },
     "schedule": {
       "title": "Planning",
@@ -217,7 +227,7 @@
       "off": "Désactivée (seulement à la demande)",
       "daily": "Tous les jours à {time}",
       "keep": "Sauvegardes à conserver",
-      "keepHint": "Après chaque sauvegarde, les plus anciennes au-delà de ce nombre sont supprimées.",
+      "keepHint": "Après chaque sauvegarde, les plus anciennes au-delà de ce nombre sont supprimées, dans le dossier et à l'extérieur.",
       "save": "Enregistrer",
       "saved": "Planning enregistré.",
       "saveFailed": "Impossible d'enregistrer le planning."
@@ -232,6 +242,10 @@
       "succeeded": "Terminée",
       "failed": "Échec"
     },
+    "offsite": {
+      "succeeded": "Copiée à l'extérieur",
+      "failed": "Non copiée à l'extérieur"
+    },
     "history": {
       "title": "Historique",
       "description": "Les dernières sauvegardes, y compris celles qui ont échoué.",
@@ -245,7 +259,8 @@
       "inProgress": "En cours…",
       "mismatched": "{count, plural, one {# fichier ne correspond pas à sa somme de contrôle} other {# fichiers ne correspondent pas à leur somme de contrôle}}",
       "missing": "{count, plural, one {# fichier a été supprimé pendant la sauvegarde} other {# fichiers ont été supprimés pendant la sauvegarde}}",
-      "pruned": "{count, plural, one {# ancienne sauvegarde supprimée} other {# anciennes sauvegardes supprimées}}"
+      "pruned": "{count, plural, one {# ancienne sauvegarde supprimée} other {# anciennes sauvegardes supprimées}}",
+      "offsiteError": "Externe : {error}"
     },
     "snapshots": {
       "title": "Sauvegardes dans le dossier",
@@ -255,7 +270,8 @@
       "made": "Faite le",
       "version": "Version",
       "assets": "Fichiers",
-      "size": "Taille"
+      "size": "Taille",
+      "offsiteHint": "Les sauvegardes externes : <code>dcubby backup list --offsite</code> ; pour en restaurer une, ajoutez <code>--offsite</code>."
     }
   },
   "devices": {

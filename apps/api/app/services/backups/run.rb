@@ -1,7 +1,8 @@
 module Backups
   # Makes a backup and keeps its history: records a BackupRun, makes the backup
-  # (Backups::Create), removes the backups beyond the organization's "keep" count
-  # (Backups::Prune), and emails the owner and admins when it fails.
+  # (Backups::Create), copies it off-site when that's set up (Backups::Offsite::Push),
+  # removes the backups beyond the organization's "keep" count (Backups::Prune), and emails
+  # the owner and admins when the backup or its off-site copy fails.
   #
   # Used by BackupJob (scheduled, and "Back up now" in Settings → Backups) and by
   # bin/rails d_cubby:backup:run (dcubby backup).
@@ -20,8 +21,9 @@ module Backups
     def call
       run = @run || BackupRun.create!(trigger: @trigger, requested_by: @requested_by, started_at: Time.current, status: "running")
       result = Create.new(log: @log).call
+      offsite = push(result.snapshot.id)
       pruned = prune
-      finish(run, result, pruned)
+      finish(run, result, pruned, offsite)
     rescue AlreadyRunning
       run&.destroy
       raise
@@ -31,10 +33,24 @@ module Backups
 
     private
 
-    def prune
-      keep = Organization.current&.backup_keep
-      return [] unless keep
+    def keep = Organization.current&.backup_keep || 14
 
+    # The backup is made either way: a failed off-site copy is recorded on the run and
+    # emailed, and the next backup copies everything the bucket is missing.
+    def push(snapshot_id)
+      return unless Offsite.configured?
+
+      result = Offsite::Push.new(root: Backups.path, snapshot_id: snapshot_id, keep: keep, log: @log).call
+      { offsite_status: "succeeded", offsite_files_copied: result.copied, offsite_bytes_copied: result.bytes_copied,
+        offsite_finished_at: Time.current }
+    rescue StandardError => e
+      message = e.is_a?(Error) ? e.message : "#{e.class}: #{e.message}"
+      Rails.logger.error("Off-site copy failed: #{message}")
+      @log.call("The off-site copy failed: #{message}")
+      { offsite_status: "failed", offsite_error: message, offsite_finished_at: Time.current }
+    end
+
+    def prune
       Prune.new(root: Backups.path, keep: keep, log: @log).call
     rescue StandardError => e
       # The backup itself worked; old ones stay until the next run tries again.
@@ -43,13 +59,15 @@ module Backups
       []
     end
 
-    def finish(run, result, pruned)
+    def finish(run, result, pruned, offsite)
       snapshot = result.snapshot
       run.update!(status: "succeeded", finished_at: Time.current, snapshot_id: snapshot.id,
                   assets_count: snapshot.assets, files_count: snapshot.files, files_copied: result.copied,
                   bytes_copied: result.bytes_copied, total_bytes: snapshot.bytes,
-                  missing_count: result.missing.size, mismatched_count: result.mismatched.size, pruned_count: pruned.size)
+                  missing_count: result.missing.size, mismatched_count: result.mismatched.size, pruned_count: pruned.size,
+                  **offsite.to_h)
       mark_interrupted(run)
+      BackupMailer.offsite_failed(run).deliver_later if run.offsite_status == "failed" && Integrations.smtp_enabled?
       run
     end
 

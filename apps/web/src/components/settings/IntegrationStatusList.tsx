@@ -10,7 +10,7 @@ import { LoadingBlock } from '@/components/ui/Spinner'
 import { api, apiErrorMessage } from '@/lib/api'
 import { API_ENDPOINTS } from '@/lib/config'
 
-type IntegrationName = 'storage' | 'smtp' | 'ai' | 'faces' | 'backups'
+type IntegrationName = 'storage' | 'smtp' | 'ai' | 'faces' | 'backups' | 'offsite'
 
 interface IntegrationStatus {
   configured: boolean
@@ -22,7 +22,7 @@ interface CheckResult {
   message: string
 }
 
-const ORDER: IntegrationName[] = ['storage', 'backups', 'smtp', 'ai', 'faces']
+const ORDER: IntegrationName[] = ['storage', 'backups', 'offsite', 'smtp', 'ai', 'faces']
 // Details shown per integration (never secrets; the API doesn't send any).
 const DETAILS: Record<IntegrationName, string[]> = {
   storage: ['provider', 'bucket', 'endpoint', 'region'],
@@ -30,6 +30,7 @@ const DETAILS: Record<IntegrationName, string[]> = {
   ai: ['provider', 'model', 'error'],
   faces: ['provider', 'region'],
   backups: ['folder'],
+  offsite: ['location'],
 }
 
 /**

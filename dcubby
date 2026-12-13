@@ -13,10 +13,14 @@
 #   dcubby license status          show the license (never the key)
 #   dcubby backup                  back up now (database, stored files and settings)
 #   dcubby backup setup            choose the backup folder and the backup passphrase
-#   dcubby backup list [--from DIR]
-#                                  list the backups (DIR: another backup folder)
-#   dcubby restore [BACKUP] [--from DIR] [--with-settings]
+#   dcubby backup offsite          set up (or change) the off-site copy: an S3-compatible
+#                                  bucket each backup is also copied to
+#   dcubby backup list [--from DIR | --offsite]
+#                                  list the backups (DIR: another backup folder; --offsite:
+#                                  the backups in the off-site bucket)
+#   dcubby restore [BACKUP] [--from DIR] [--offsite] [--with-settings]
 #                                  put a backup back (default: the newest); asks first.
+#                                  --offsite downloads it from the off-site bucket first.
 #                                  --with-settings also restores the settings saved in it
 #                                  (asks for the backup passphrase); use on a new server
 #   dcubby status                  versions and containers
@@ -400,8 +404,9 @@ case "$COMMAND" in
         case "$sub" in
             now) installer --backup "$@" ;;
             setup) installer --backups "$@" ;;
+            offsite) installer --backup-offsite "$@" ;;
             list) installer --list-backups "$@" ;;
-            *) die "usage: dcubby backup | backup setup | backup list [--from DIR]" ;;
+            *) die "usage: dcubby backup | backup setup | backup offsite | backup list [--from DIR | --offsite]" ;;
         esac
         ;;
 
@@ -427,6 +432,8 @@ case "$COMMAND" in
         echo "dcubby:         $SELF_VERSION"
         if [ -n "$(env_value BACKUP_HOST_PATH)" ]; then echo "Backups:        to $(env_value BACKUP_HOST_PATH) (list them: dcubby backup list)"
         else echo "Backups:        not set up (dcubby backup setup)"; fi
+        if [ -n "$(env_value BACKUP_OFFSITE_BUCKET)" ]; then echo "Off-site copy:  to bucket $(env_value BACKUP_OFFSITE_BUCKET) (list them: dcubby backup list --offsite)"
+        elif [ -n "$(env_value BACKUP_HOST_PATH)" ]; then echo "Off-site copy:  not set up (dcubby backup offsite)"; fi
         echo ""
         compose ps
         ;;

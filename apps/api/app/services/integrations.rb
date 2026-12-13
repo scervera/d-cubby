@@ -5,7 +5,7 @@
 # Statuses never include secrets: only whether something is configured, plus a provider
 # or host name.
 module Integrations
-  NAMES = %w[storage smtp ai faces backups].freeze
+  NAMES = %w[storage smtp ai faces backups offsite].freeze
 
   Result = Struct.new(:ok, :message, keyword_init: true) do
     def as_json(*) = { ok: ok, message: message }
@@ -19,7 +19,8 @@ module Integrations
       smtp: smtp_status,
       ai: ai_status,
       faces: faces_status,
-      backups: backups_status
+      backups: backups_status,
+      offsite: offsite_status
     }
   end
 
@@ -62,6 +63,11 @@ module Integrations
   # The folder as it is on the server (the container sees it at /backups).
   def backups_status
     { configured: Backups.configured?, folder: (ENV["BACKUP_HOST_PATH"].presence || Backups.path if Backups.configured?) }
+  end
+
+  # Where off-site copies go: host, bucket and prefix, never the keys.
+  def offsite_status
+    { configured: Backups::Offsite.configured?, location: Backups::Offsite.location }
   end
 
   def faces_status

@@ -176,11 +176,16 @@
       "from": "Ekspeditè",
       "model": "Modèl",
       "error": "Pwoblèm",
-      "folder": "Dosye"
+      "folder": "Dosye",
+      "location": "Kote"
     },
     "backups": {
       "title": "Sovgad",
       "description": "Kopi bibliyotèk la ak paramèt yo, nan yon dosye sou sèvè a. Nou rekòmande sa."
+    },
+    "offsite": {
+      "title": "Kopi deyò",
+      "description": "Chak sovgad kopye tou nan yon bucket yon lòt kote. Nou rekòmande sa."
     }
   },
   "backups": {
@@ -207,7 +212,12 @@
       "next": "Pwochen sovgad",
       "notScheduled": "Pa gen orè",
       "running": "N ap fè sovgad la… Paj sa a ap mete l ajou lè l fini.",
-      "lastFailed": "Dènye sovgad la echwe ({when}): {error}"
+      "lastFailed": "Dènye sovgad la echwe ({when}): {error}",
+      "offsite": "Kopi deyò",
+      "offsiteLast": "dènye kopi {when}",
+      "offsiteNever": "Poko gen sovgad ki kopye",
+      "offsiteNotSetUp": "Pa konfigire. Pou kopye chak sovgad tou nan yon bucket yon lòt kote (S3, R2, B2…), egzekite <code>dcubby backup offsite</code> sou sèvè a.",
+      "offsiteFailed": "Dènye sovgad la fèt, men li pa t kopye deyò: {error}"
     },
     "schedule": {
       "title": "Orè",
@@ -217,7 +227,7 @@
       "off": "Etenn (sèlman lè yo lanse l)",
       "daily": "Chak jou a {time}",
       "keep": "Sovgad pou kenbe",
-      "keepHint": "Apre chak sovgad, sa ki pi ansyen yo ki depase kantite sa a ap efase.",
+      "keepHint": "Apre chak sovgad, sa ki pi ansyen yo ki depase kantite sa a ap efase, nan dosye a ak deyò.",
       "save": "Anrejistre",
       "saved": "Orè a anrejistre.",
       "saveFailed": "Nou pa t ka anrejistre orè a."
@@ -232,6 +242,10 @@
       "succeeded": "Fini",
       "failed": "Echwe"
     },
+    "offsite": {
+      "succeeded": "Kopye deyò",
+      "failed": "Pa kopye deyò"
+    },
     "history": {
       "title": "Istwa",
       "description": "Dènye sovgad yo, menm sa ki echwe yo.",
@@ -245,7 +259,8 @@
       "inProgress": "Ap fèt…",
       "mismatched": "{count, plural, one {# fichye pa koresponn ak sòm kontwòl li} other {# fichye pa koresponn ak sòm kontwòl yo}}",
       "missing": "{count, plural, one {# fichye te efase pandan sovgad la} other {# fichye te efase pandan sovgad la}}",
-      "pruned": "{count, plural, one {# ansyen sovgad efase} other {# ansyen sovgad efase}}"
+      "pruned": "{count, plural, one {# ansyen sovgad efase} other {# ansyen sovgad efase}}",
+      "offsiteError": "Deyò: {error}"
     },
     "snapshots": {
       "title": "Sovgad ki nan dosye a",
@@ -255,7 +270,8 @@
       "made": "Fèt",
       "version": "Vèsyon",
       "assets": "Fichye",
-      "size": "Gwosè"
+      "size": "Gwosè",
+      "offsiteHint": "Sovgad ki deyò yo: <code>dcubby backup list --offsite</code>; pou retabli youn ladan yo, ajoute <code>--offsite</code>."
     }
   },
   "devices": {

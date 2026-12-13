@@ -176,11 +176,16 @@
       "from": "Absender",
       "model": "Modell",
       "error": "Problem",
-      "folder": "Ordner"
+      "folder": "Ordner",
+      "location": "Ort"
     },
     "backups": {
       "title": "Backups",
       "description": "Kopien der Bibliothek und Einstellungen in einem Ordner auf dem Server. Empfohlen."
+    },
+    "offsite": {
+      "title": "Externe Kopie",
+      "description": "Jedes Backup wird zusätzlich in einen Bucket an einem anderen Ort kopiert. Empfohlen."
     }
   },
   "backups": {
@@ -207,7 +212,12 @@
       "next": "Nächstes Backup",
       "notScheduled": "Nicht geplant",
       "running": "Backup läuft… Diese Seite aktualisiert sich, wenn es fertig ist.",
-      "lastFailed": "Das letzte Backup ist fehlgeschlagen ({when}): {error}"
+      "lastFailed": "Das letzte Backup ist fehlgeschlagen ({when}): {error}",
+      "offsite": "Externe Kopie",
+      "offsiteLast": "zuletzt kopiert {when}",
+      "offsiteNever": "Noch kein Backup kopiert",
+      "offsiteNotSetUp": "Nicht eingerichtet. Um jedes Backup zusätzlich in einen Bucket an einem anderen Ort zu kopieren (S3, R2, B2…), führen Sie <code>dcubby backup offsite</code> auf dem Server aus.",
+      "offsiteFailed": "Das letzte Backup wurde erstellt, aber nicht extern kopiert: {error}"
     },
     "schedule": {
       "title": "Zeitplan",
@@ -217,7 +227,7 @@
       "off": "Aus (nur wenn gestartet)",
       "daily": "Täglich um {time}",
       "keep": "Aufzubewahrende Backups",
-      "keepHint": "Nach jedem Backup werden ältere über diese Anzahl hinaus entfernt.",
+      "keepHint": "Nach jedem Backup werden ältere über diese Anzahl hinaus entfernt, im Ordner und extern.",
       "save": "Speichern",
       "saved": "Zeitplan gespeichert.",
       "saveFailed": "Der Zeitplan konnte nicht gespeichert werden."
@@ -232,6 +242,10 @@
       "succeeded": "Fertig",
       "failed": "Fehlgeschlagen"
     },
+    "offsite": {
+      "succeeded": "Extern kopiert",
+      "failed": "Nicht extern kopiert"
+    },
     "history": {
       "title": "Verlauf",
       "description": "Die letzten Backups, auch fehlgeschlagene.",
@@ -245,7 +259,8 @@
       "inProgress": "Läuft…",
       "mismatched": "{count, plural, one {# Datei stimmt nicht mit ihrer Prüfsumme überein} other {# Dateien stimmen nicht mit ihren Prüfsummen überein}}",
       "missing": "{count, plural, one {# Datei wurde während des Backups gelöscht} other {# Dateien wurden während des Backups gelöscht}}",
-      "pruned": "{count, plural, one {# altes Backup entfernt} other {# alte Backups entfernt}}"
+      "pruned": "{count, plural, one {# altes Backup entfernt} other {# alte Backups entfernt}}",
+      "offsiteError": "Extern: {error}"
     },
     "snapshots": {
       "title": "Backups im Ordner",
@@ -255,7 +270,8 @@
       "made": "Erstellt",
       "version": "Version",
       "assets": "Dateien",
-      "size": "Größe"
+      "size": "Größe",
+      "offsiteHint": "Die externen Backups: <code>dcubby backup list --offsite</code>; um eines davon wiederherzustellen, ergänzen Sie <code>--offsite</code>."
     }
   },
   "devices": {
