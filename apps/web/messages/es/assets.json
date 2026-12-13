@@ -147,6 +147,9 @@
       "view": "Ver",
       "download": "Descargar",
       "downloadTooltip": "Descargar recurso",
+      "downloadWatermarked": "Descargar con marca de agua",
+      "downloadWatermarkedTooltip": "Descargar una copia con el logotipo de la organización",
+      "downloadWatermarkedFailed": "No se pudo crear la copia con marca de agua.",
       "delete": "Eliminar",
       "deleteAsset": "Eliminar recurso",
       "deleteTooltip": "Eliminar recurso"

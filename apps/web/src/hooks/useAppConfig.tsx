@@ -17,6 +17,8 @@ export interface AppConfig {
   ai_provider?: string | null
   face_detection_enabled?: boolean
   smtp_enabled?: boolean
+  /** "Download with watermark" is available (on, with a usable logo). */
+  watermark_enabled?: boolean
 }
 
 interface ConfigContextValue {

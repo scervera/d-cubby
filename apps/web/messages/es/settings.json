@@ -84,7 +84,26 @@
     "removeLogo": "Quitar",
     "logoSaved": "Logotipo actualizado",
     "logoType": "Elige una imagen PNG, JPEG, WebP o SVG.",
-    "logoHint": "PNG, JPEG, WebP o SVG, hasta 2 MB. Se muestra en el encabezado y en la página de inicio de sesión."
+    "logoHint": "PNG, JPEG, WebP o SVG, hasta 2 MB. Se usa para la marca de agua (solo PNG, JPEG o WebP).",
+    "watermark": {
+      "title": "Marca de agua",
+      "description": "Estampa el logotipo en una copia de la imagen cuando alguien elige Descargar con marca de agua. Los originales nunca se modifican.",
+      "enable": "Ofrecer Descargar con marca de agua",
+      "enableHint": "Todos los que pueden descargar imágenes tendrán la opción. Los videos no llevan marca de agua.",
+      "position": "Posición",
+      "size": "Tamaño",
+      "opacity": "Opacidad",
+      "preview": "Vista previa",
+      "previewHint": "El tamaño es el ancho del logotipo como proporción del ancho de la imagen. Las descargas omiten los datos ocultos de la foto, como su ubicación.",
+      "noSamples": "Sube imágenes para ver la marca de agua sobre ellas.",
+      "sampleImages": "Imagen de vista previa",
+      "save": "Guardar marca de agua",
+      "saved": "Marca de agua guardada",
+      "saveFailed": "No se pudo guardar la marca de agua.",
+      "noLogo": "Sube un logotipo arriba para usarlo como marca de agua.",
+      "svgLogo": "La marca de agua necesita un logotipo PNG, JPEG o WebP. Los logotipos SVG no se pueden estampar: sube un PNG con fondo transparente.",
+      "positions": { "top_left": "Arriba a la izquierda", "top_center": "Arriba al centro", "top_right": "Arriba a la derecha", "middle_left": "Centro a la izquierda", "center": "Centro", "middle_right": "Centro a la derecha", "bottom_left": "Abajo a la izquierda", "bottom_center": "Abajo al centro", "bottom_right": "Abajo a la derecha" }
+    }
   },
   "system": {
     "title": "Estado del sistema",

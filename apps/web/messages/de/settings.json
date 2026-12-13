@@ -84,7 +84,26 @@
     "removeLogo": "Entfernen",
     "logoSaved": "Logo aktualisiert",
     "logoType": "Wähle ein Bild im Format PNG, JPEG, WebP oder SVG.",
-    "logoHint": "PNG, JPEG, WebP oder SVG, bis 2 MB. Wird in der Kopfzeile und auf der Anmeldeseite angezeigt."
+    "logoHint": "PNG, JPEG, WebP oder SVG, bis 2 MB. Wird für das Wasserzeichen verwendet (nur PNG, JPEG oder WebP).",
+    "watermark": {
+      "title": "Wasserzeichen",
+      "description": "Setzt das Logo auf eine Kopie des Bildes, wenn jemand „Mit Wasserzeichen herunterladen“ wählt. Originale werden nie verändert.",
+      "enable": "„Mit Wasserzeichen herunterladen“ anbieten",
+      "enableHint": "Alle, die Bilder herunterladen dürfen, erhalten die Option. Videos erhalten kein Wasserzeichen.",
+      "position": "Position",
+      "size": "Größe",
+      "opacity": "Deckkraft",
+      "preview": "Vorschau",
+      "previewHint": "Die Größe ist die Breite des Logos als Anteil an der Bildbreite. Downloads enthalten keine versteckten Fotodaten wie den Aufnahmeort.",
+      "noSamples": "Lade Bilder hoch, um das Wasserzeichen darauf zu sehen.",
+      "sampleImages": "Vorschaubild",
+      "save": "Wasserzeichen speichern",
+      "saved": "Wasserzeichen gespeichert",
+      "saveFailed": "Das Wasserzeichen konnte nicht gespeichert werden.",
+      "noLogo": "Lade oben ein Logo hoch, um es als Wasserzeichen zu verwenden.",
+      "svgLogo": "Das Wasserzeichen braucht ein PNG-, JPEG- oder WebP-Logo. SVG-Logos können nicht aufgesetzt werden: Lade ein PNG mit transparentem Hintergrund hoch.",
+      "positions": { "top_left": "Oben links", "top_center": "Oben Mitte", "top_right": "Oben rechts", "middle_left": "Mitte links", "center": "Mitte", "middle_right": "Mitte rechts", "bottom_left": "Unten links", "bottom_center": "Unten Mitte", "bottom_right": "Unten rechts" }
+    }
   },
   "system": {
     "title": "Systemstatus",
