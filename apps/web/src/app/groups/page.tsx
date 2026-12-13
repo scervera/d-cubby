@@ -8,7 +8,6 @@ import GroupFormModal from '@/components/groups/GroupFormModal'
 import GroupMembersModal from '@/components/groups/GroupMembersModal'
 import ConfirmDialog from '@/components/shared/ConfirmDialog'
 import SharedLayout from '@/components/shared/SharedLayout'
-import Badge from '@/components/ui/Badge'
 import { Button, IconButton } from '@/components/ui/Button'
 import { EmptyState, PageHeader } from '@/components/ui/Panel'
 import PageSpinner from '@/components/ui/PageSpinner'
@@ -70,8 +69,8 @@ export default function GroupsPage() {
     if (!deletingGroup) return
     setDeleting(true)
     try {
-      await groupsApi.delete(deletingGroup.id)
-      toast.success(t('toasts.deleted'))
+      const unshared = await groupsApi.delete(deletingGroup.id)
+      toast.success(unshared > 0 ? t('toasts.deletedUnshared', { count: unshared }) : t('toasts.deleted'))
       setDeletingGroup(null)
       await fetchGroups()
     } catch (error) {
@@ -108,12 +107,7 @@ export default function GroupsPage() {
             <li key={group.id} className="flex flex-col rounded-card border bg-surface p-4">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <h3 className="truncate text-sm font-semibold text-fg">{group.name}</h3>
-                    <Badge tone={group.active ? 'success' : 'neutral'}>
-                      {group.active ? t('form.activeLabel') : t('form.inactiveLabel')}
-                    </Badge>
-                  </div>
+                  <h3 className="truncate text-sm font-semibold text-fg">{group.name}</h3>
                   {group.description && <p className="mt-1 text-sm text-muted">{group.description}</p>}
                 </div>
                 {admin && (
@@ -174,7 +168,11 @@ export default function GroupsPage() {
       <ConfirmDialog
         open={!!deletingGroup}
         title={t('tooltips.deleteGroup')}
-        body={t('confirmDeleteGroup')}
+        body={
+          deletingGroup && deletingGroup.smart_folder_count > 0
+            ? t('confirmDeleteGroupShared', { name: deletingGroup.name, count: deletingGroup.smart_folder_count })
+            : t('confirmDeleteGroup', { name: deletingGroup?.name ?? '' })
+        }
         cancelLabel={tCommon('cancel')}
         confirmLabel={t('tooltips.deleteGroup')}
         loading={deleting}
