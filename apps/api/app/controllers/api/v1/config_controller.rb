@@ -23,7 +23,8 @@ module Api
             ai_tagging_enabled: ai[:configured],
             ai_provider: ai[:provider],
             face_detection_enabled: Dam.face_detection_enabled?,
-            smtp_enabled: Integrations.smtp_enabled?
+            smtp_enabled: Integrations.smtp_enabled?,
+            watermark_enabled: org&.watermark_available? == true
           )
         end
         render_success(config)

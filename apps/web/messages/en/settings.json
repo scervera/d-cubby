@@ -84,7 +84,26 @@
     "removeLogo": "Remove",
     "logoSaved": "Logo updated",
     "logoType": "Choose a PNG, JPEG, WebP or SVG image.",
-    "logoHint": "PNG, JPEG, WebP or SVG, up to 2 MB. Shown in the header and on the sign-in page."
+    "logoHint": "PNG, JPEG, WebP or SVG, up to 2 MB. Used for the watermark (PNG, JPEG or WebP only).",
+    "watermark": {
+      "title": "Watermark",
+      "description": "Stamp the logo on a copy of an image when someone chooses Download with watermark. Originals are never changed.",
+      "enable": "Offer Download with watermark",
+      "enableHint": "Everyone who can download images gets the option. Videos aren't watermarked.",
+      "position": "Position",
+      "size": "Size",
+      "opacity": "Opacity",
+      "preview": "Preview",
+      "previewHint": "Size is the logo's width as a share of the image's width. Downloads leave out the photo's hidden details, such as its location.",
+      "noSamples": "Upload images to preview the watermark on them.",
+      "sampleImages": "Preview image",
+      "save": "Save watermark",
+      "saved": "Watermark saved",
+      "saveFailed": "Couldn't save the watermark.",
+      "noLogo": "Upload a logo above to use it as a watermark.",
+      "svgLogo": "Watermarks need a PNG, JPEG or WebP logo. SVG logos can't be stamped on images: upload a PNG with a transparent background.",
+      "positions": { "top_left": "Top left", "top_center": "Top center", "top_right": "Top right", "middle_left": "Middle left", "center": "Center", "middle_right": "Middle right", "bottom_left": "Bottom left", "bottom_center": "Bottom center", "bottom_right": "Bottom right" }
+    }
   },
   "system": {
     "title": "System status",

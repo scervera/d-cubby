@@ -2,7 +2,12 @@ module OrganizationPresenter
   module_function
 
   def call(org)
-    public(org).merge(retention_days: org.retention_days)
+    public(org).merge(retention_days: org.retention_days, watermark: watermark(org))
+  end
+
+  def watermark(org)
+    { enabled: org.watermark_enabled, opacity: org.watermark_opacity, scale: org.watermark_scale,
+      position: org.watermark_position, logo_usable: org.watermark_logo?, available: org.watermark_available? }
   end
 
   # Shown on the sign-in page. The logo URL is relative: the app is served from one origin.

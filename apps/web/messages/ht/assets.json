@@ -110,6 +110,9 @@
       "view": "Gade",
       "download": "Telechaje",
       "downloadTooltip": "Telechaje byen",
+      "downloadWatermarked": "Telechaje ak filigràn",
+      "downloadWatermarkedTooltip": "Telechaje yon kopi ak logo òganizasyon an",
+      "downloadWatermarkedFailed": "Nou pa t kapab kreye kopi ak filigràn nan.",
       "delete": "Efase",
       "deleteAsset": "Efase byen",
       "deleteTooltip": "Efase byen"

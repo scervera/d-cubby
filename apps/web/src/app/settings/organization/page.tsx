@@ -5,18 +5,21 @@ import { useTranslations } from 'next-intl'
 
 import { FormError, SelectField, TextField } from '@/components/forms/fields'
 import SettingsPage, { Panel } from '@/components/settings/SettingsPage'
+import WatermarkPanel from '@/components/settings/WatermarkPanel'
 import { Button, buttonClass } from '@/components/ui/Button'
 import { useAppConfig } from '@/hooks/useAppConfig'
 import { localeNames, locales } from '@/i18n/config'
 import { api, apiErrorMessage } from '@/lib/api'
 import { API_ENDPOINTS } from '@/lib/config'
 import { toast } from '@/lib/toast'
+import type { WatermarkSettings } from '@/lib/watermark'
 
 interface Organization {
   name: string
   default_locale: string
   logo_url: string | null
   retention_days: number
+  watermark: WatermarkSettings
 }
 
 const LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml']
@@ -126,6 +129,13 @@ function OrganizationSettingsPageContent() {
             </div>
             <p className="mt-3 text-xs text-subtle">{t('logoHint')}</p>
           </Panel>
+
+          <WatermarkPanel
+            key={JSON.stringify(org.watermark)}
+            logoUrl={org.logo_url}
+            settings={org.watermark}
+            onSaved={(data) => applied(data as { organization: Organization })}
+          />
         </>
       )}
     </>

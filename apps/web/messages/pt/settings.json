@@ -84,7 +84,26 @@
     "removeLogo": "Remover",
     "logoSaved": "Logotipo atualizado",
     "logoType": "Escolha uma imagem PNG, JPEG, WebP ou SVG.",
-    "logoHint": "PNG, JPEG, WebP ou SVG, até 2 MB. Exibido no cabeçalho e na página de login."
+    "logoHint": "PNG, JPEG, WebP ou SVG, até 2 MB. Usado para a marca d’água (apenas PNG, JPEG ou WebP).",
+    "watermark": {
+      "title": "Marca d’água",
+      "description": "Aplica o logotipo em uma cópia da imagem quando alguém escolhe Baixar com marca d’água. Os originais nunca são alterados.",
+      "enable": "Oferecer Baixar com marca d’água",
+      "enableHint": "Todos que podem baixar imagens terão a opção. Vídeos não recebem marca d’água.",
+      "position": "Posição",
+      "size": "Tamanho",
+      "opacity": "Opacidade",
+      "preview": "Pré-visualização",
+      "previewHint": "O tamanho é a largura do logotipo como proporção da largura da imagem. Os downloads omitem os dados ocultos da foto, como a localização.",
+      "noSamples": "Envie imagens para ver a marca d’água sobre elas.",
+      "sampleImages": "Imagem de pré-visualização",
+      "save": "Salvar marca d’água",
+      "saved": "Marca d’água salva",
+      "saveFailed": "Não foi possível salvar a marca d’água.",
+      "noLogo": "Envie um logotipo acima para usá-lo como marca d’água.",
+      "svgLogo": "A marca d’água precisa de um logotipo PNG, JPEG ou WebP. Logotipos SVG não podem ser aplicados: envie um PNG com fundo transparente.",
+      "positions": { "top_left": "Superior esquerdo", "top_center": "Superior central", "top_right": "Superior direito", "middle_left": "Centro à esquerda", "center": "Centro", "middle_right": "Centro à direita", "bottom_left": "Inferior esquerdo", "bottom_center": "Inferior central", "bottom_right": "Inferior direito" }
+    }
   },
   "system": {
     "title": "Status do sistema",

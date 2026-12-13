@@ -84,7 +84,26 @@
     "removeLogo": "Retirer",
     "logoSaved": "Logo mis à jour",
     "logoType": "Choisissez une image PNG, JPEG, WebP ou SVG.",
-    "logoHint": "PNG, JPEG, WebP ou SVG, jusqu’à 2 Mo. Affiché dans l’en-tête et sur la page de connexion."
+    "logoHint": "PNG, JPEG, WebP ou SVG, jusqu’à 2 Mo. Utilisé pour le filigrane (PNG, JPEG ou WebP uniquement).",
+    "watermark": {
+      "title": "Filigrane",
+      "description": "Appose le logo sur une copie de l’image quand quelqu’un choisit Télécharger avec filigrane. Les originaux ne sont jamais modifiés.",
+      "enable": "Proposer Télécharger avec filigrane",
+      "enableHint": "Toute personne pouvant télécharger des images aura l’option. Les vidéos ne sont pas filigranées.",
+      "position": "Position",
+      "size": "Taille",
+      "opacity": "Opacité",
+      "preview": "Aperçu",
+      "previewHint": "La taille est la largeur du logo en proportion de la largeur de l’image. Les téléchargements omettent les données cachées de la photo, comme sa localisation.",
+      "noSamples": "Importez des images pour y prévisualiser le filigrane.",
+      "sampleImages": "Image d’aperçu",
+      "save": "Enregistrer le filigrane",
+      "saved": "Filigrane enregistré",
+      "saveFailed": "Impossible d’enregistrer le filigrane.",
+      "noLogo": "Importez un logo ci-dessus pour l’utiliser comme filigrane.",
+      "svgLogo": "Le filigrane nécessite un logo PNG, JPEG ou WebP. Les logos SVG ne peuvent pas être apposés : importez un PNG à fond transparent.",
+      "positions": { "top_left": "En haut à gauche", "top_center": "En haut au centre", "top_right": "En haut à droite", "middle_left": "Au milieu à gauche", "center": "Centre", "middle_right": "Au milieu à droite", "bottom_left": "En bas à gauche", "bottom_center": "En bas au centre", "bottom_right": "En bas à droite" }
+    }
   },
   "system": {
     "title": "État du système",

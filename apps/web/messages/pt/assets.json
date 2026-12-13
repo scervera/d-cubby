@@ -140,6 +140,9 @@
       "view": "Ver",
       "download": "Baixar",
       "downloadTooltip": "Baixar ativo",
+      "downloadWatermarked": "Baixar com marca d’água",
+      "downloadWatermarkedTooltip": "Baixar uma cópia com o logotipo da organização",
+      "downloadWatermarkedFailed": "Não foi possível criar a cópia com marca d’água.",
       "delete": "Excluir",
       "deleteAsset": "Excluir ativo",
       "deleteTooltip": "Excluir ativo"

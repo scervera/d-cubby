@@ -147,6 +147,9 @@
       "view": "Voir",
       "download": "Télécharger",
       "downloadTooltip": "Télécharger la ressource",
+      "downloadWatermarked": "Télécharger avec filigrane",
+      "downloadWatermarkedTooltip": "Télécharger une copie avec le logo de l’organisation",
+      "downloadWatermarkedFailed": "Impossible de créer la copie filigranée.",
       "delete": "Supprimer",
       "deleteAsset": "Supprimer la ressource",
       "deleteTooltip": "Supprimer la ressource"

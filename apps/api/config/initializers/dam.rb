@@ -30,6 +30,10 @@ Dam.configure do |config|
   config.soft_delete_enabled = -> { true }
   config.asset_retention_days = -> { Organization.current&.retention_days || 30 }
 
+  # "Download with watermark" stamps the organization's logo, with the settings from
+  # Settings → Organization (GET /assets/:id/watermarked).
+  config.watermark_for = ->(org) { org.watermark }
+
   config.serialize_user = ->(user) { { id: user.id, name: user.name, email: user.email } }
   config.serialize_tenant = ->(org) { { id: org.id, name: org.name } }
 

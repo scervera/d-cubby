@@ -147,6 +147,9 @@
       "view": "Anzeigen",
       "download": "Herunterladen",
       "downloadTooltip": "Asset herunterladen",
+      "downloadWatermarked": "Mit Wasserzeichen herunterladen",
+      "downloadWatermarkedTooltip": "Eine Kopie mit dem Logo der Organisation herunterladen",
+      "downloadWatermarkedFailed": "Die Kopie mit Wasserzeichen konnte nicht erstellt werden.",
       "delete": "Löschen",
       "deleteAsset": "Asset löschen",
       "deleteTooltip": "Asset löschen"

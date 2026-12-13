@@ -84,7 +84,26 @@
     "removeLogo": "Retire",
     "logoSaved": "Logo a mete ajou",
     "logoType": "Chwazi yon imaj PNG, JPEG, WebP oswa SVG.",
-    "logoHint": "PNG, JPEG, WebP oswa SVG, jiska 2 MB. Li parèt nan antèt la ak nan paj koneksyon an."
+    "logoHint": "PNG, JPEG, WebP oswa SVG, jiska 2 MB. Yo sèvi ak li pou filigràn nan (PNG, JPEG oswa WebP sèlman).",
+    "watermark": {
+      "title": "Filigràn",
+      "description": "Mete logo a sou yon kopi imaj la lè yon moun chwazi Telechaje ak filigràn. Orijinal yo pa janm chanje.",
+      "enable": "Ofri Telechaje ak filigràn",
+      "enableHint": "Tout moun ki ka telechaje imaj ap jwenn opsyon an. Videyo pa resevwa filigràn.",
+      "position": "Pozisyon",
+      "size": "Gwosè",
+      "opacity": "Opasite",
+      "preview": "Apèsi",
+      "previewHint": "Gwosè a se lajè logo a kòm yon pati nan lajè imaj la. Telechajman yo retire done kache foto a, tankou kote li te pran.",
+      "noSamples": "Telechaje imaj pou wè filigràn nan sou yo.",
+      "sampleImages": "Imaj apèsi",
+      "save": "Anrejistre filigràn nan",
+      "saved": "Filigràn anrejistre",
+      "saveFailed": "Nou pa t kapab anrejistre filigràn nan.",
+      "noLogo": "Telechaje yon logo anlè a pou sèvi ak li kòm filigràn.",
+      "svgLogo": "Filigràn nan bezwen yon logo PNG, JPEG oswa WebP. Nou pa ka mete logo SVG sou imaj: telechaje yon PNG ak yon fon transparan.",
+      "positions": { "top_left": "Anwo agoch", "top_center": "Anwo nan mitan", "top_right": "Anwo adwat", "middle_left": "Nan mitan agoch", "center": "Mitan", "middle_right": "Nan mitan adwat", "bottom_left": "Anba agoch", "bottom_center": "Anba nan mitan", "bottom_right": "Anba adwat" }
+    }
   },
   "system": {
     "title": "Eta sistèm nan",

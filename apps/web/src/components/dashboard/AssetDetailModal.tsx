@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import {
   ArrowDownTrayIcon,
+  CheckBadgeIcon,
   EyeIcon,
   PhotoIcon,
   PlusIcon,
@@ -22,6 +23,7 @@ import Badge from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import Modal from '@/components/ui/Modal'
 import { useAppConfig } from '@/hooks/useAppConfig'
+import { useDownloadSettings } from '@/hooks/useDownloadSettings'
 import type { User } from '@/hooks/useAuth'
 import { api, apiErrorMessage } from '@/lib/api'
 import { assetsApi, type AssetLineageResponse, type ImageDerivativeRequest } from '@/lib/assetsApi'
@@ -132,6 +134,20 @@ export default function AssetDetailModal({
   const mayTag = canWrite(user)
   const mayEditAsset = canRestoreAsset(user, { user_id: attrs.user_id })
   const aiTaggingEnabled = !!config?.ai_tagging_enabled
+  const watermarkEnabled = !!config?.watermark_enabled
+  const { downloadWatermarked } = useDownloadSettings()
+  const [watermarking, setWatermarking] = useState(false)
+
+  const handleWatermarkedDownload = async () => {
+    setWatermarking(true)
+    try {
+      await downloadWatermarked(asset.id, asset.attributes.name)
+    } catch (error) {
+      toast.error(apiErrorMessage(error, tAssets('details.actions.downloadWatermarkedFailed')))
+    } finally {
+      setWatermarking(false)
+    }
+  }
   const faceDetectionEnabled = !!config?.face_detection_enabled
 
   useEffect(() => {
@@ -506,6 +522,17 @@ export default function AssetDetailModal({
         <ArrowDownTrayIcon className="h-4 w-4" aria-hidden />
         {tAssets('details.actions.download')}
       </Button>
+      {isImage(asset) && watermarkEnabled && (
+        <Button
+          variant="secondary"
+          onClick={handleWatermarkedDownload}
+          loading={watermarking}
+          title={tAssets('details.actions.downloadWatermarkedTooltip')}
+        >
+          <CheckBadgeIcon className="h-4 w-4" aria-hidden />
+          {tAssets('details.actions.downloadWatermarked')}
+        </Button>
+      )}
       {mayEditAsset && (
         <Button
           variant="danger-ghost"

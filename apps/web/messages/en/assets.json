@@ -147,6 +147,9 @@
       "view": "View",
       "download": "Download",
       "downloadTooltip": "Download asset",
+      "downloadWatermarked": "Download with watermark",
+      "downloadWatermarkedTooltip": "Download a copy with the organization's logo",
+      "downloadWatermarkedFailed": "Couldn't create the watermarked copy.",
       "delete": "Delete",
       "deleteAsset": "Delete Asset",
       "deleteTooltip": "Delete asset"

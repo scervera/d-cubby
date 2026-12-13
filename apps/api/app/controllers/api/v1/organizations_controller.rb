@@ -8,10 +8,12 @@ module Api
       def show = render_success(organization: OrganizationPresenter.call(Current.tenant))
 
       # PATCH /api/v1/organization (JSON, or multipart with a logo file)
-      #   { organization: { name, default_locale, retention_days, logo, remove_logo } }
+      #   { organization: { name, default_locale, retention_days, logo, remove_logo,
+      #                     watermark_enabled, watermark_opacity, watermark_scale, watermark_position } }
       def update
         org = Current.tenant
-        attrs = params.require(:organization).permit(:name, :default_locale, :retention_days, :logo, :remove_logo)
+        attrs = params.require(:organization).permit(:name, :default_locale, :retention_days, :logo, :remove_logo,
+                                                              :watermark_enabled, :watermark_opacity, :watermark_scale, :watermark_position)
         org.logo.purge_later if ActiveModel::Type::Boolean.new.cast(attrs.delete(:remove_logo))
         return render_validation_errors(org) unless org.update(attrs)
 
