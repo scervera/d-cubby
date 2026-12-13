@@ -40,7 +40,7 @@ export default function TagAutocompleteInput({
     const normalized = normalizeTagName(tagInput)
     if (!normalized) return
 
-    const alreadySelected = tags.some((tag) => tag.toLowerCase() === normalized)
+    const alreadySelected = tags.some((tag) => tag.toLowerCase() === normalized.toLowerCase())
     if (alreadySelected) {
       setTagInput('')
       setShowTagSuggestions(false)

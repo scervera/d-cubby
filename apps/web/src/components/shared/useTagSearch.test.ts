@@ -30,7 +30,7 @@ describe('useTagSearch helpers', () => {
     ])
   })
 
-  it('normalizes tag names for storage', () => {
-    expect(normalizeTagName('  Sermon ')).toBe('sermon')
+  it('trims tag names and keeps their spelling', () => {
+    expect(normalizeTagName('  Sermon ')).toBe('Sermon')
   })
 })

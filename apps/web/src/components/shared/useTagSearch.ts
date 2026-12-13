@@ -34,8 +34,9 @@ export function filterExcludedTags(
   return suggestions.filter((tag) => !existing.includes(tag.name.toLowerCase()))
 }
 
+/** A tag name as typed, trimmed. The server matches tag names in any case and keeps a new tag's spelling. */
 export function normalizeTagName(name: string): string {
-  return name.trim().toLowerCase()
+  return name.trim()
 }
 
 interface UseTagSearchOptions {
