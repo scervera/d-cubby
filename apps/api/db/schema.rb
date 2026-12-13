@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_222244) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_13_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -303,7 +303,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_222244) do
     t.string "name"
     t.bigint "tenant_id", null: false
     t.datetime "updated_at", null: false
-    t.index ["tenant_id", "name"], name: "index_dam_tags_on_tenant_id_and_name", unique: true
+    t.index "tenant_id, lower((name)::text)", name: "index_dam_tags_on_tenant_id_and_lower_name", unique: true
     t.index ["tenant_id"], name: "index_dam_tags_on_tenant_id"
   end
 
