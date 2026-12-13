@@ -92,6 +92,7 @@ Open the setup page, enter the token, and create your organization and owner acc
 |------|---------|
 | Change settings | `dcubby reconfigure` |
 | Test storage, email, AI and faces | `dcubby check --test-email you@example.org` |
+| Back up now / list / restore | `dcubby backup` · `dcubby backup list` · `dcubby restore` (see [Backups](#backups)) |
 | Upgrade | `dcubby upgrade` |
 | Status / logs | `dcubby status` · `dcubby logs` |
 | Stop / start | `dcubby stop` · `dcubby start` |
@@ -134,29 +135,65 @@ again), delete the data and start fresh, or stop.
 
 ## Backups
 
-Back up two things: the database and the files.
+D-cubby backs up to a folder on the server: a second disk, a USB drive, or a network
+share (NAS) mounted there. Each backup holds:
+
+- **the database**: assets, collections, tags, users and the organization's settings;
+- **the stored files**: originals, thumbnails, previews and the logo, from the server's
+  disk or your S3 bucket. Each file is copied once and shared by every later backup, so
+  only new files are copied each time;
+- **the settings (`.env`)**, encrypted with your backup passphrase.
+
+Set it up during install, or later:
 
 ```bash
-# Database
-docker compose exec -T postgres pg_dump -U d_cubby -Fc d_cubby > d-cubby-$(date +%F).dump
-
-# Files (local storage in the Docker volume; skip if you use S3 — back up the bucket instead)
-docker run --rm -v d-cubby_storage:/data -v "$PWD":/backup alpine \
-  tar czf /backup/d-cubby-files-$(date +%F).tar.gz -C /data .
+dcubby backup setup     # choose the folder and the backup passphrase
+dcubby backup           # back up now
+dcubby backup list      # the backups in the folder
 ```
 
-If you chose a folder for files, back up that folder. Keep a copy of `.env` too, somewhere
-safe: it holds the keys that sign people in.
+> **Keep the backup passphrase safe, away from the server** (a password manager, or on
+> paper). If you forget it, the settings in your backups can't be opened, by you or
+> anyone else, D-cubby support included: there is no reset. Your library can still be
+> restored without it, but email, storage, AI and license settings would have to be
+> entered again. A backup's database and files aren't encrypted, so keep the backup
+> folder private.
 
-Restore onto a fresh install (same `.env`):
+Choose a different disk from D-cubby's own, so that one failed disk can't take both. A
+change of passphrase applies to new backups only: older ones keep the passphrase they
+were made with.
+
+D-cubby doesn't back up on a schedule yet. Run `dcubby backup` yourself, or from cron,
+for example every night at 2:00: `0 2 * * * /usr/local/bin/dcubby backup` (use the path
+`command -v dcubby` prints).
+
+### Restoring
 
 ```bash
-docker compose up -d postgres
-docker compose exec -T postgres pg_restore -U d_cubby -d d_cubby --clean --if-exists < d-cubby-2026-01-31.dump
-docker run --rm -v d-cubby_storage:/data -v "$PWD":/backup alpine \
-  tar xzf /backup/d-cubby-files-2026-01-31.tar.gz -C /data
-docker compose up -d
+dcubby restore                       # the newest backup
+dcubby restore 20261213-020000       # a particular one (see dcubby backup list)
 ```
+
+It shows the backup and asks before changing anything. It offers to back up the library
+as it is first, replaces the database with the backup's, and copies back any stored files
+that are missing. D-cubby is stopped while it runs. A backup made by a newer version of
+D-cubby is refused: upgrade first.
+
+**On a new server**, install D-cubby (`dcubby install`), attach the backup disk, then:
+
+```bash
+dcubby restore --from /Volumes/Backups/d-cubby-backups --with-settings
+```
+
+`--with-settings` asks for the backup passphrase and also restores the settings saved
+in the backup: email, file storage (S3), AI, face detection, the license, and the keys
+that keep people signed in. The new server keeps its own address, ports, folders and
+database password. Afterwards, `dcubby check` tests the restored settings.
+
+Without dcubby: `./install.sh --backups`, `--backup`, `--list-backups` and `--restore`
+(`--backup-id ID`, `--from DIR`, `--with-settings`) in the install folder. For scripts:
+`./install.sh --restore --non-interactive --yes`, with the passphrase in
+`RESTORE_PASSPHRASE` when restoring settings.
 
 ## Starting over
 

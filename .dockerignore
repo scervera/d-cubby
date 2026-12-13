@@ -4,6 +4,7 @@
 apps/web
 **/.env*
 !**/env.*.example
+!.env.example
 **/config/master.key
 **/config/credentials/*.key
 **/config/deploy.*.yml

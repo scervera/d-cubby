@@ -13,6 +13,14 @@
 #                                    sync for the D-cubby Mac app): downloads the licensed
 #                                    image (works with an install or --upgrade)
 #   ./install.sh --remove-license    go back to the Community Edition
+#   ./install.sh --backups           set up backups: a folder on this server and the backup
+#                                    passphrase (asks; restarts D-cubby)
+#   ./install.sh --backup            make a backup now
+#   ./install.sh --list-backups      list the backups (--from DIR: another backup folder)
+#   ./install.sh --restore           put a backup back (the newest, or --backup-id ID; asks
+#                                    first). --from DIR: a backup folder other than this
+#                                    server's. --with-settings: restore the settings saved
+#                                    in the backup too (asks for the backup passphrase)
 #
 # Most people run these through the dcubby command (dcubby install, dcubby upgrade,
 # dcubby license add KEY), which keeps this folder's files up to date.
@@ -26,7 +34,8 @@
 #   --reset           delete this server's D-cubby data (database, uploaded files in the
 #                     Docker volume, certificates) and install fresh; asks before deleting
 #   --yes             with --reset --non-interactive: delete without asking; with
-#                     --remove-license: don't ask
+#                     --remove-license: don't ask; with --restore --non-interactive: restore
+#                     (the settings' passphrase then comes from RESTORE_PASSPHRASE)
 #   -h, --help
 #
 # If D-cubby data already exists on this server (from an earlier install, perhaps in another
@@ -65,8 +74,14 @@ info() { echo -e "${BLUE}$*${NC}"; }
 ok()   { echo -e "${GREEN}✓ $*${NC}"; }
 # cli_hint COMMAND — how to run an installer command: through dcubby, or ./install.sh.
 cli_hint() {
-    if [ -n "${DCUBBY_CLI:-}" ]; then echo "dcubby $1"
+    if [ -n "${DCUBBY_CLI:-}" ]; then
+        case "$1" in
+            backups) echo "dcubby backup setup" ;;
+            list-backups) echo "dcubby backup list" ;;
+            *) echo "dcubby $1" ;;
+        esac
     elif [ "$1" = install ]; then echo "./install.sh"
+    elif [ "$1" = start ]; then echo "docker compose up -d"
     else echo "./install.sh --$1"; fi
 }
 step() { echo ""; echo -e "${BOLD}── $* ──${NC}"; }
@@ -119,7 +134,7 @@ trap 'rm -f "$PENDING_FILE" "$PROBE_FILE"; [ -z "$WORK_DIR" ] || rm -rf "$WORK_D
 # Options
 # ---------------------------------------------------------------------------------------
 MODE=install; INTERACTIVE=true; BUILD=false; START=true; RUN_TESTS=true; TEST_EMAIL=""; VERSION_OPT=""
-RESET=false; ASSUME_YES=false; LICENSE_OPT=""
+RESET=false; ASSUME_YES=false; LICENSE_OPT=""; FROM_OPT=""; BACKUP_ID_OPT=""; WITH_SETTINGS=false
 # Kept when .env is loaded, so OPTIONAL_GEMS=sync ./install.sh --build still means the private build.
 SHELL_OPTIONAL_GEMS="${OPTIONAL_GEMS:-}"
 while [ $# -gt 0 ]; do
@@ -138,6 +153,13 @@ while [ $# -gt 0 ]; do
         --upgrade) MODE=upgrade ;;
         --license) [ -n "${2:-}" ] || die "--license needs a key"; LICENSE_OPT="$2"; shift ;;
         --remove-license) MODE=remove-license ;;
+        --backups) MODE=backups ;;
+        --backup) MODE=backup ;;
+        --list-backups) MODE=list-backups ;;
+        --restore) MODE=restore ;;
+        --from) [ -n "${2:-}" ] || die "--from needs a folder"; FROM_OPT="$2"; shift ;;
+        --backup-id) [ -n "${2:-}" ] || die "--backup-id needs a backup (see --list-backups)"; BACKUP_ID_OPT="$2"; shift ;;
+        --with-settings) WITH_SETTINGS=true ;;
         -h|--help) sed -n '2,/^$/p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) die "unknown option: $1 (see --help)" ;;
     esac
@@ -148,7 +170,7 @@ done
 # --license with an existing install (and no other mode) only adds the license.
 [ -n "$LICENSE_OPT" ] && [ "$MODE" = install ] && [ -f "$ENV_FILE" ] && MODE=license
 # Upgrading and adding a license keep every setting, so they ask nothing.
-case "$MODE" in upgrade|license) INTERACTIVE=false ;; esac
+case "$MODE" in upgrade|license|backup|list-backups) INTERACTIVE=false ;; esac
 
 # ---------------------------------------------------------------------------------------
 # Settings storage: every setting is a shell variable named like its .env key.
@@ -157,12 +179,13 @@ KEYS="APP_VERSION APP_URL CADDY_SITE_ADDRESS RAILS_DISABLE_SSL HTTP_PORT HTTPS_P
 SECRET_KEY_BASE JWT_SECRET_KEY POSTGRES_PASSWORD SETUP_TOKEN
 STORAGE_PROVIDER STORAGE_HOST_PATH S3_ENDPOINT S3_REGION S3_BUCKET S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY S3_FORCE_PATH_STYLE
 MAX_UPLOAD_SIZE_GB DAM_MAX_FILE_SIZE_GB WATCHED_MOUNTS WATCHED_FOLDER_KEEP_ORIGINALS
+BACKUP_HOST_PATH BACKUP_PASSPHRASE
 SMTP_HOST SMTP_PORT SMTP_USERNAME SMTP_PASSWORD SMTP_TLS SMTP_FROM
 DAM_AI_PROVIDER DAM_AI_API_KEY DAM_AI_MODEL DAM_AI_BASE_URL
 DAM_FACE_DETECTION_ENABLED AWS_REGION AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY
 DAM_SYNC_LICENSE OPTIONAL_GEMS
 WEB_CONCURRENCY RAILS_MAX_THREADS JOB_CONCURRENCY"
-SECRET_KEYS=" SECRET_KEY_BASE JWT_SECRET_KEY POSTGRES_PASSWORD SETUP_TOKEN S3_SECRET_ACCESS_KEY SMTP_PASSWORD DAM_AI_API_KEY AWS_SECRET_ACCESS_KEY DAM_SYNC_LICENSE "
+SECRET_KEYS=" SECRET_KEY_BASE JWT_SECRET_KEY POSTGRES_PASSWORD SETUP_TOKEN S3_SECRET_ACCESS_KEY SMTP_PASSWORD DAM_AI_API_KEY AWS_SECRET_ACCESS_KEY DAM_SYNC_LICENSE BACKUP_PASSPHRASE "
 
 is_secret() { case "$SECRET_KEYS" in *" $1 "*) return 0 ;; esac; return 1; }
 
@@ -859,17 +882,26 @@ configure_watched() {
 }
 
 write_override() {
-    local entry name path
-    if [ -z "${WATCHED_MOUNTS:-}" ]; then
+    local entry name path svc
+    if [ -z "${WATCHED_MOUNTS:-}" ] && [ -z "${BACKUP_HOST_PATH:-}" ]; then
         rm -f "$OVERRIDE_FILE"
         return
     fi
     {
-        echo "# Generated by install.sh from WATCHED_MOUNTS in .env — don't edit; rerun ./install.sh --reconfigure."
+        echo "# Generated by install.sh from WATCHED_MOUNTS and BACKUP_HOST_PATH in .env — don't edit; rerun ./install.sh --reconfigure."
         echo "services:"
         for svc in api worker; do
             echo "  $svc:"
+            if [ -n "${BACKUP_HOST_PATH:-}" ]; then
+                echo "    environment:"
+                echo "      BACKUP_PATH: /backups"
+            fi
             echo "    volumes:"
+            if [ -n "${BACKUP_HOST_PATH:-}" ]; then
+                echo "      - type: bind"
+                echo "        source: \"$BACKUP_HOST_PATH\""
+                echo "        target: /backups"
+            fi
             while IFS= read -r entry; do
                 [ -n "$entry" ] || continue
                 name="${entry%%=*}"; path="${entry#*=}"
@@ -965,6 +997,324 @@ configure_faces() {
         ask_secret AWS_SECRET_ACCESS_KEY "AWS secret access key"
         test_integration faces && return
     done
+}
+
+# ---------------------------------------------------------------------------------------
+# Backups: to a folder on this server (BACKUP_HOST_PATH, mounted at /backups), with the
+# settings in each backup encrypted with BACKUP_PASSPHRASE.
+# ---------------------------------------------------------------------------------------
+MIN_PASSPHRASE=12
+# Settings that describe this server rather than the library: a restore keeps this
+# server's own (its address, ports, folders, database password and tuning).
+SERVER_KEYS="APP_VERSION APP_URL CADDY_SITE_ADDRESS RAILS_DISABLE_SSL HTTP_PORT HTTPS_PORT POSTGRES_PASSWORD
+STORAGE_HOST_PATH WATCHED_MOUNTS WATCHED_FOLDER_KEEP_ORIGINALS BACKUP_HOST_PATH BACKUP_PASSPHRASE
+WEB_CONCURRENCY RAILS_MAX_THREADS JOB_CONCURRENCY"
+
+# What happens when the passphrase is lost. Shown whenever a passphrase is chosen.
+passphrase_warning() {
+    echo ""
+    echo -e "${YELLOW}${BOLD}  ! Store the backup passphrase somewhere safe, away from this server:${NC}"
+    echo -e "${YELLOW}    in a password manager, or written down and kept somewhere safe.${NC}"
+    echo -e "${YELLOW}  ! If you forget it, the settings saved in your backups can't be opened: not by you,${NC}"
+    echo -e "${YELLOW}    not by anyone, D-cubby support included. There is no reset and no way to recover it.${NC}"
+    echo -e "${YELLOW}  ! Your library (database and files) could still be restored without it, but email,${NC}"
+    echo -e "${YELLOW}    storage, AI and license settings would have to be entered again.${NC}"
+    echo ""
+}
+
+# 24 random hex digits in groups of four (96 bits).
+generate_passphrase() { openssl rand -hex 12 | sed -e 's/\(....\)/\1-/g' -e 's/-$//'; }
+
+passphrase_problem() {
+    if [ ${#1} -lt $MIN_PASSPHRASE ]; then echo "Use at least $MIN_PASSPHRASE characters."
+    else case "$1" in *"'"*) echo "The passphrase can't contain a single quote (')." ;; esac; fi
+}
+
+# Sets BACKUP_PASSPHRASE: typed twice, or made here and typed back, and only once the user
+# says they've stored it.
+ask_backup_passphrase() {
+    echo ""
+    echo -e "${BOLD}Backup passphrase${NC}"
+    echo "Each backup includes D-cubby's settings (.env: passwords, keys and your license),"
+    echo "encrypted with a passphrase you choose now. The library in a backup (database and"
+    echo "files) isn't encrypted, so keep the backup folder private."
+    passphrase_warning
+    if [ -n "${BACKUP_PASSPHRASE:-}" ]; then
+        yes_no "Keep the current backup passphrase?" y && return 0
+        warn "Backups made before keep the passphrase they were made with. Keep a record of the"
+        warn "current one too, or the settings in those backups can't be opened."
+    fi
+    local first second problem
+    while true; do
+        read -r -s -p "$(echo -e "${BOLD}Choose a backup passphrase${NC} ${DIM}(at least $MIN_PASSPHRASE characters; Enter to have one made for you)${NC}: ")" first
+        echo ""
+        if [ -z "$first" ]; then
+            first="$(generate_passphrase)"
+            echo ""
+            echo -e "  Your backup passphrase:  ${BOLD}${first}${NC}"
+            echo ""
+            echo "  Save it now, in a password manager or on paper. It won't be shown again."
+            read -r -p "$(echo -e "${BOLD}Type it back to confirm you've saved it${NC}: ")" second
+            [ "$second" = "$first" ] || { warn "That doesn't match. Let's start again."; continue; }
+        else
+            problem="$(passphrase_problem "$first")"
+            [ -z "$problem" ] || { warn "$problem"; continue; }
+            read -r -s -p "$(echo -e "${BOLD}Type it again${NC}: ")" second
+            echo ""
+            [ "$second" = "$first" ] || { warn "The two don't match. Let's start again."; continue; }
+        fi
+        until yes_no "Have you stored the passphrase somewhere safe, away from this server?" n; do
+            warn "Store it now. Without it, the settings in your backups can't be opened, and there's no reset."
+        done
+        BACKUP_PASSPHRASE="$first"
+        ok "Backup passphrase set."
+        return 0
+    done
+}
+
+# same_disk A B — true when both paths are on the same file system.
+same_disk() {
+    local a b
+    a="$(df -P "$1" 2>/dev/null | awk 'NR == 2 { print $1 }')"
+    b="$(df -P "$2" 2>/dev/null | awk 'NR == 2 { print $1 }')"
+    [ -n "$a" ] && [ "$a" = "$b" ]
+}
+
+# paths_overlap A B — true when A is B, or one is inside the other.
+paths_overlap() {
+    local a="${1%/}/" b="${2%/}/"
+    [ "$a" = "$b" ] || [ "${a#"$b"}" != "$a" ] || [ "${b#"$a"}" != "$b" ]
+}
+
+configure_backups() {
+    step "Backups (recommended)"
+    echo "D-cubby can back up its database, stored files and settings to a folder on this server:"
+    echo "a second disk, a USB drive, or a network share (NAS) mounted here. Use a different disk"
+    echo "from D-cubby's own, so that one failed disk can't take both."
+    if [ "$MODE" != backups ]; then
+        echo "You can set this up or change it later with: $(cli_hint backups)"
+    fi
+    local use=n backup_folder
+    if [ -n "${BACKUP_HOST_PATH:-}" ] || [ "$MODE" = backups ]; then use=y; fi
+    if [ "$INTERACTIVE" = true ]; then
+        if ! yes_no "Back up to a folder on this server?" "$use"; then
+            BACKUP_HOST_PATH=""
+            return 0
+        fi
+        while true; do
+            # Not "path": pick_folder has a local of that name, which would hide the answer.
+            backup_folder="${BACKUP_HOST_PATH:-}"
+            pick_folder backup_folder "Which disk should hold the backups?" create d-cubby-backups "$(storage_folder_owner)"
+            if [ -n "${STORAGE_HOST_PATH:-}" ] && paths_overlap "$backup_folder" "$STORAGE_HOST_PATH"; then
+                warn "Can't use $backup_folder: it overlaps $STORAGE_HOST_PATH, where D-cubby keeps its files."
+                continue
+            fi
+            if same_disk "$backup_folder" "$ROOT" || { [ -n "${STORAGE_HOST_PATH:-}" ] && same_disk "$backup_folder" "$STORAGE_HOST_PATH"; }; then
+                warn "$backup_folder is on the same disk as D-cubby (its database or files): if that disk"
+                warn "fails, the backups go with it. A second disk, USB drive or NAS share is safer."
+                yes_no "Use it anyway?" n || continue
+            fi
+            BACKUP_HOST_PATH="$backup_folder"
+            prepare_backup_folder
+            # Checked before the passphrase is chosen, with a stand-in one, so a folder that
+            # doesn't work doesn't mean choosing the passphrase again.
+            test_integration backups -v "$BACKUP_HOST_PATH:/backups" -e BACKUP_PATH=/backups \
+                -e BACKUP_PASSPHRASE=folder-check-only && break
+        done
+        ask_backup_passphrase
+    else
+        [ -n "${BACKUP_HOST_PATH:-}" ] || return 0
+        case "$BACKUP_HOST_PATH" in /*) ;; *) die "BACKUP_HOST_PATH must be a full path starting with /, for example $(example_folder d-cubby-backups)" ;; esac
+        [ -n "${BACKUP_PASSPHRASE:-}" ] || die "BACKUP_HOST_PATH needs BACKUP_PASSPHRASE (at least $MIN_PASSPHRASE characters)"
+        local problem; problem="$(passphrase_problem "$BACKUP_PASSPHRASE")"
+        [ -z "$problem" ] || die "BACKUP_PASSPHRASE: $problem"
+        prepare_backup_folder
+        passphrase_warning
+        test_integration backups -v "$BACKUP_HOST_PATH:/backups" -e BACKUP_PATH=/backups
+    fi
+    ok "Backups: $BACKUP_HOST_PATH"
+}
+
+# Creates the backup folder and, on Linux, hands it to the app's uid (1000) so it can write
+# there. On macOS, Docker Desktop and OrbStack map files to the signed-in user.
+prepare_backup_folder() {
+    mkdir -p "$BACKUP_HOST_PATH" 2>/dev/null || die "couldn't create $BACKUP_HOST_PATH (run as a user who can, or create it first)"
+    if [ "$(uname -s)" = Darwin ] && [ "$(id -u)" != 0 ]; then
+        :
+    elif [ "$(stat -c %u "$BACKUP_HOST_PATH" 2>/dev/null)" != 1000 ]; then
+        chown 1000:1000 "$BACKUP_HOST_PATH" 2>/dev/null || \
+            warn "Couldn't hand $BACKUP_HOST_PATH to uid 1000. If backups fail, run: sudo chown -R 1000:1000 $BACKUP_HOST_PATH"
+    fi
+}
+
+# Compose's progress lines for one-off containers, dropped from stderr. (grep finding
+# nothing to print isn't a failure.)
+drop_compose_noise() { grep -v -e "^ *Container " -e "^ *Network " >&2 || true; }
+
+api_running() { [ -n "$(dc "$ENV_FILE" ps -q --status running api 2>/dev/null)" ]; }
+
+make_backup() {
+    [ -n "${BACKUP_HOST_PATH:-}" ] || die "Backups aren't set up. Run: $(cli_hint backups)"
+    api_running || die "D-cubby isn't running, so it can't make a backup. Start it with: $(cli_hint start)"
+    step "Backing up D-cubby to $BACKUP_HOST_PATH"
+    if ! dc "$ENV_FILE" exec -T -e RAILS_LOG_LEVEL=warn api bin/rails d_cubby:backup:run; then
+        die "The backup failed (see above)."
+    fi
+}
+
+# The backup folder to read: --from, else this server's.
+backup_dir() {
+    local dir="${FROM_OPT:-${BACKUP_HOST_PATH:-}}"
+    [ -n "$dir" ] || die "Backups aren't set up on this server. Name the backup folder with --from DIR."
+    [ -d "$dir" ] || die "$dir isn't a folder on this server (is the disk attached?)"
+    (cd "$dir" && pwd)
+}
+
+# backup_tool DIR COMMAND [ARGS] — bin/backup-tool in a one-off container, with the backup
+# folder DIR mounted read-only. Compose's own progress lines are dropped.
+backup_tool() {
+    local dir="$1" command="$2"; shift 2
+    dc "$ENV_FILE" run --rm --no-deps -T -v "$dir:/restore:ro" api bin/backup-tool "$command" /restore "$@" \
+        2> >(drop_compose_noise)
+}
+
+list_backups() {
+    local dir lines id created version assets files bytes
+    dir="$(backup_dir)"
+    lines="$(backup_tool "$dir" list)" || die "Couldn't read the backups in $dir."
+    if [ -z "$lines" ]; then
+        ok "There are no backups in $dir yet."
+        if [ -n "${BACKUP_HOST_PATH:-}" ]; then echo "Make one with: $(cli_hint backup)"; fi
+        return 0
+    fi
+    echo -e "${BOLD}Backups in $dir${NC} (newest first)"
+    printf "  %-17s %-20s %-12s %8s %10s\n" BACKUP "MADE (UTC)" VERSION ASSETS SIZE
+    while IFS=$'\t' read -r id created version assets files bytes; do
+        created="${created%Z}"
+        printf "  %-17s %-20s %-12s %8s %10s\n" "$id" "${created/T/ }" "$version" "$assets" "$(human_kb $(( ${bytes:-0} / 1024 )))"
+    done <<< "$lines"
+    local hint
+    if [ -n "${DCUBBY_CLI:-}" ]; then hint="$(cli_hint restore) BACKUP"; else hint="$(cli_hint restore) --backup-id BACKUP"; fi
+    if [ -n "$FROM_OPT" ]; then hint="$hint --from $dir"; fi
+    echo ""
+    echo "Restore one with: $hint"
+}
+
+# decrypt_settings DIR ID FILE — writes the backup's settings to FILE, asking for the backup
+# passphrase (up to three tries). Returns 1 when it can't be opened and the user chooses to
+# restore the library without the settings.
+decrypt_settings() {
+    local dir="$1" id="$2" file="$3" tries=0 passphrase status
+    while [ $tries -lt 3 ]; do
+        if [ "$INTERACTIVE" = true ]; then
+            read -r -s -p "$(echo -e "${BOLD}Backup passphrase${NC}: ")" passphrase
+            echo ""
+        else
+            passphrase="${RESTORE_PASSPHRASE:-}"
+            [ -n "$passphrase" ] || die "--with-settings needs the backup passphrase in RESTORE_PASSPHRASE (non-interactive mode). Nothing changed."
+        fi
+        status=0
+        printf '%s\n' "$passphrase" | backup_tool "$dir" decrypt-settings "$id" > "$file" || status=$?
+        [ $status -eq 0 ] && return 0
+        [ $status -eq 2 ] || die "Couldn't read the settings in backup $id. Nothing changed."
+        [ "$INTERACTIVE" = true ] || die "RESTORE_PASSPHRASE doesn't open the settings in backup $id. Nothing changed."
+        tries=$((tries + 1))
+    done
+    echo ""
+    warn "Without the passphrase, the settings in this backup can't be opened. There is no reset."
+    warn "You can still restore the library (database and files) and keep this server's settings."
+    yes_no "Restore the library without the backup's settings?" y || die "Nothing changed."
+    return 1
+}
+
+# Takes the settings from FILE, except those that describe this server (SERVER_KEYS).
+apply_restored_settings() {
+    local file="$1" key saved
+    for key in $SERVER_KEYS; do printf -v "__keep_$key" '%s' "${!key:-}"; done
+    load_env_file "$file"
+    for key in $SERVER_KEYS; do saved="__keep_$key"; printf -v "$key" '%s' "${!saved}"; done
+}
+
+restore_backup() {
+    local dir details id created version assets files has_settings with_settings=false safety=false answer settings_file=""
+    dir="$(backup_dir)"
+    details="$(backup_tool "$dir" show "${BACKUP_ID_OPT:-latest}")" || die "Couldn't read that backup. See: $(cli_hint list-backups)"
+    id="$(printf '%s\n' "$details" | sed -n 's/^ID=//p')"
+    created="$(printf '%s\n' "$details" | sed -n 's/^CREATED_AT=//p')"
+    version="$(printf '%s\n' "$details" | sed -n 's/^APP_VERSION=//p')"
+    assets="$(printf '%s\n' "$details" | sed -n 's/^ASSETS=//p')"
+    files="$(printf '%s\n' "$details" | sed -n 's/^FILES=//p')"
+    has_settings="$(printf '%s\n' "$details" | sed -n 's/^SETTINGS=//p')"
+
+    step "Restore backup $id"
+    created="${created%Z}"
+    echo "  Made:     ${created/T/ } UTC, by D-cubby $version"
+    echo "  Library:  $assets assets, $files stored files"
+    echo "  From:     $dir"
+    # Refuses a backup this server can't read (made by a newer D-cubby, or damaged) before
+    # anything is stopped.
+    if ! dc "$ENV_FILE" run --rm --no-deps -T -v "$dir:/restore:ro" -e RESTORE_FROM=/restore -e BACKUP_ID="$id" \
+        -e CHECK_ONLY=1 -e RAILS_LOG_LEVEL=warn api bin/rails d_cubby:backup:restore 2> >(drop_compose_noise); then
+        die "Nothing changed."
+    fi
+    echo ""
+    echo -e "${RED}${BOLD}This replaces everything in D-cubby now with the backup.${NC} Assets, collections, tags,"
+    echo "users and the organization's settings go back to how they were when it was made, and"
+    echo "anything added since is lost. Stored files already on this server stay; missing ones"
+    echo "are copied back from the backup."
+
+    if [ "$WITH_SETTINGS" = true ]; then
+        [ "$has_settings" = yes ] || die "Backup $id has no saved settings. Nothing changed."
+        with_settings=true
+    elif [ "$INTERACTIVE" = true ] && [ "$has_settings" = yes ]; then
+        echo ""
+        echo "The backup also holds D-cubby's settings, encrypted with the backup passphrase: email,"
+        echo "file storage (S3), AI, face detection, the license and the sign-in keys. Restore them"
+        echo "on a new server. This server keeps its own address, ports, folders and database password."
+        yes_no "Restore those settings too? (asks for the backup passphrase)" n && with_settings=true
+    fi
+    if [ "$with_settings" = true ]; then
+        WORK_DIR="${WORK_DIR:-$(mktemp -d)}"  # removed by the EXIT trap
+        chmod 700 "$WORK_DIR"
+        settings_file="$WORK_DIR/settings.env"
+        decrypt_settings "$dir" "$id" "$settings_file" || with_settings=false
+    fi
+
+    if [ -n "${BACKUP_HOST_PATH:-}" ] && api_running; then
+        if [ "$INTERACTIVE" != true ] || yes_no "First back up the library as it is now, so you can go back to it?" y; then safety=true; fi
+    fi
+    if [ "$INTERACTIVE" = true ]; then
+        read -r -p "$(echo -e "${BOLD}Type ${RED}restore${NC}${BOLD} to go ahead, or anything else to stop${NC}: ")" answer
+        [ "$answer" = restore ] || die "Nothing changed."
+    elif [ "$ASSUME_YES" != true ]; then
+        die "Refusing to restore without --yes (non-interactive mode). Nothing changed."
+    fi
+
+    if [ "$safety" = true ] && ! ( make_backup ); then
+        yes_no "The backup of the current library failed. Restore anyway?" n || die "Nothing changed."
+    fi
+    if [ "$with_settings" = true ]; then
+        apply_restored_settings "$settings_file"
+        rm -f "$settings_file"
+        prepare_images  # the license in the backup may call for the licensed image
+        cp "$ENV_FILE" "$ENV_FILE.bak"; chmod 600 "$ENV_FILE.bak"
+        write_env_file "$ENV_FILE"
+        write_override
+        ok "Settings restored from the backup (the old ones are in .env.bak). This server kept its address, ports, folders and database password."
+    fi
+
+    step "Restoring"
+    dc "$ENV_FILE" stop api worker
+    dc "$ENV_FILE" up -d postgres
+    wait_healthy postgres 120 || die "The database didn't start. See: docker compose logs postgres"
+    if ! dc "$ENV_FILE" run --rm --no-deps -T -v "$dir:/restore:ro" -e RESTORE_FROM=/restore -e BACKUP_ID="$id" \
+        -e RAILS_LOG_LEVEL=warn api bin/rails d_cubby:backup:restore 2> >(drop_compose_noise); then
+        die "The restore stopped (see above). D-cubby is stopped, and its database may be incomplete: fix the problem, then run $(cli_hint restore) again."
+    fi
+    start_stack
+    echo ""
+    ok "Restored backup $id. D-cubby is running at ${BOLD}${APP_URL}${NC}"
+    if [ "$with_settings" = true ]; then echo "  Test the restored settings with: $(cli_hint check)"; fi
 }
 
 # The last few characters of a license key, to tell keys apart without showing them.
@@ -1277,6 +1627,7 @@ wipe_existing() {
     if [ -n "$mounts" ]; then echo "$mounts" | tr ',' '\n' | sed -e 's/^[^=]*=/  - attached folder /'
     else echo "  - attached (watched) folders and the originals in them"; fi
     echo "  - S3 buckets (empty the bucket yourself if you used one)"
+    echo "  - the backup folder, if backups were set up"
     echo ""
     if [ "$INTERACTIVE" != true ] && [ "$ASSUME_YES" != true ]; then
         die "Refusing to delete data without --yes (non-interactive mode). Nothing deleted."
@@ -1422,6 +1773,7 @@ if [ "$MODE" = check ]; then
     fi
     [ -n "${DAM_AI_PROVIDER:-}" ] && { run_check ai || status=1; }
     [ "${DAM_FACE_DETECTION_ENABLED:-false}" = true ] && { run_check faces || status=1; }
+    [ -n "${BACKUP_HOST_PATH:-}" ] && { run_check backups || status=1; }
     if [ $status -eq 0 ]; then ok "All configured integrations work."; else die "Some checks failed (see above)."; fi
     exit 0
 fi
@@ -1458,6 +1810,45 @@ if [ "$MODE" = watchers ]; then
     else
         ok "No folders are attached now."
     fi
+    exit 0
+fi
+
+# Backups: --backups sets them up (then restarts D-cubby so its containers see the folder),
+# --backup makes one now, --list-backups lists them and --restore puts one back.
+if [ "$MODE" = backups ] || [ "$MODE" = backup ] || [ "$MODE" = list-backups ] || [ "$MODE" = restore ]; then
+    [ -f "$ENV_FILE" ] || die "D-cubby isn't installed here (no .env). On a new server, install it first ($(cli_hint install)), then restore."
+    load_env_file "$ENV_FILE"
+    [ -n "$SHELL_OPTIONAL_GEMS" ] && OPTIONAL_GEMS="$SHELL_OPTIONAL_GEMS"
+    [ -n "$VERSION_OPT" ] && APP_VERSION="$VERSION_OPT"
+    APP_VERSION="${APP_VERSION:-latest}"
+    case "$MODE" in
+        backup) make_backup ;;
+        list-backups) list_backups ;;
+        restore) preflight; restore_backup ;;
+        backups)
+            [ "$INTERACTIVE" = true ] || die "Setting up backups asks questions: run it in a terminal."
+            preflight
+            before="${BACKUP_HOST_PATH:-}|${BACKUP_PASSPHRASE:-}"
+            configure_backups
+            if [ "${BACKUP_HOST_PATH:-}|${BACKUP_PASSPHRASE:-}" = "$before" ]; then
+                ok "Nothing changed."
+                exit 0
+            fi
+            cp "$ENV_FILE" "$ENV_FILE.bak"; chmod 600 "$ENV_FILE.bak"
+            write_env_file "$ENV_FILE"
+            write_override
+            ok "Settings saved to .env."
+            [ "$START" = true ] || { info "Restart D-cubby to use them: docker compose up -d"; exit 0; }
+            start_stack
+            echo ""
+            if [ -n "$BACKUP_HOST_PATH" ]; then
+                ok "Backups go to $BACKUP_HOST_PATH."
+                if yes_no "Make the first backup now?" y; then make_backup; else echo "Make one any time with: $(cli_hint backup)"; fi
+            else
+                ok "Backups are off. Backups already made stay in their folder."
+            fi
+            ;;
+    esac
     exit 0
 fi
 
@@ -1575,6 +1966,7 @@ configure_address
 configure_uploads
 configure_storage
 configure_watched
+configure_backups
 configure_smtp
 configure_ai
 configure_faces
@@ -1615,11 +2007,15 @@ if [ -n "${DCUBBY_CLI:-}" ]; then  # run by the dcubby command
     echo "  Change settings:  dcubby reconfigure"
     echo "  Watched folders:  dcubby watchers"
     echo "  Test services:    dcubby check"
+    if [ -n "${BACKUP_HOST_PATH:-}" ]; then echo "  Back up now:      dcubby backup"
+    else echo "  Set up backups:   dcubby backup setup"; fi
     echo "  Upgrade:          dcubby upgrade"
     echo "  Status and logs:  dcubby status · dcubby logs"
 else
     echo "  Change settings:  ./install.sh --reconfigure"
     echo "  Watched folders:  ./install.sh --watchers"
     echo "  Test services:    ./install.sh --check"
+    if [ -n "${BACKUP_HOST_PATH:-}" ]; then echo "  Back up now:      ./install.sh --backup"
+    else echo "  Set up backups:   ./install.sh --backups"; fi
     echo "  Logs:             docker compose logs -f"
 fi
