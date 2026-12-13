@@ -68,6 +68,11 @@ It runs the whole release and tells you what it's doing:
 If anything stops it (a failed upload, a closed laptop), run the same command again. It
 skips the steps that are done, including architectures that are already uploaded.
 
+A version can be released only once. If its tag isn't on the latest commit of `main`, for
+example because it was released earlier and more pull requests have merged since,
+`bin/release` lists what that release is missing and asks before resuming it. To ship the
+new work, release the next version instead.
+
 Run it straight through. From the moment the tag is out, `dcubby upgrade` offers the new
 version everywhere. Licensed servers that try before step 4 finishes get "The licensed
 image for version 0.3.1 … isn't available yet" and stay on their current version.
