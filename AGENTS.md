@@ -69,7 +69,7 @@ Open http://localhost:4080 only. Next.js proxies `/api` and `/rails/active_stora
 | Organization | `GET/PATCH /organization` (name, locale, retention days, logo) |
 | Dashboard / system | `GET /dashboard/stats`; `GET /system/status`, `POST /system/checks/:name` |
 | Integration checks (CLI) | `bin/rails d_cubby:check:{storage,smtp,ai,faces,all}` |
-| Backups (CLI; `dcubby backup` / `dcubby restore` wrap them) | `bin/rails d_cubby:backup:{run,restore}`, `d_cubby:check:backups`; code in `app/services/backups/` and `lib/backups/` (plain Ruby, also used by `bin/backup-tool`) |
+| Backups (CLI; `dcubby backup` / `dcubby restore` wrap them) | `bin/rails d_cubby:backup:{run,restore}`, `d_cubby:check:backups`; code in `app/services/backups/` and `lib/backups/` (plain Ruby, also used by `bin/backup-tool`). Schedule: `BackupSchedulerJob` (hourly, `config/recurring.yml`) enqueues `BackupJob` at `organizations.backup_hour` (UTC); runs are recorded in `backup_runs` and shown in Settings → Backups |
 
 Everything else under `/api/v1` is the dam gem. Roles: `owner` > `admin` > `editor` > `viewer`; `owner` and `admin` are `admin?` to the gem, and only the owner grants admin.
 

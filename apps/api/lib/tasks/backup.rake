@@ -10,13 +10,15 @@ namespace :d_cubby do
     human = ->(bytes) { ActiveSupport::NumberHelper.number_to_human_size(bytes) }
 
     task run: :environment do
-      result = Backups::Create.new(log: ->(message) { puts message }).call
-      snapshot = result.snapshot
-      puts "OK   backup #{snapshot.id}: #{snapshot.assets} assets, #{snapshot.files} files " \
-           "(#{result.copied} new, #{human.call(result.bytes_copied)}), in #{snapshot.dir.sub(Backups.path, ENV['BACKUP_HOST_PATH'].presence || Backups.path)}"
-      warn "WARN #{result.missing.size} file(s) were deleted while the backup ran and aren't in it" if result.missing.any?
-      if result.mismatched.any?
-        warn "WARN #{result.mismatched.size} file(s) don't match their checksum (damaged in storage?): #{result.mismatched.first(5).join(', ')}"
+      run = Backups::Run.call(trigger: "cli", log: ->(message) { puts message })
+      abort "FAIL #{run.error}" unless run.status == "succeeded"
+
+      folder = ENV["BACKUP_HOST_PATH"].presence || Backups.path
+      puts "OK   backup #{run.snapshot_id}: #{run.assets_count} assets, #{run.files_count} files " \
+           "(#{run.files_copied} new, #{human.call(run.bytes_copied)}), in #{File.join(folder, 'snapshots', run.snapshot_id)}"
+      warn "WARN #{run.missing_count} file(s) were deleted while the backup ran and aren't in it" if run.missing_count.positive?
+      if run.mismatched_count.positive?
+        warn "WARN #{run.mismatched_count} file(s) don't match their checksum (damaged in storage?); see the backup's manifest.json"
       end
       puts "     The settings in it are encrypted with your backup passphrase: keep the passphrase safe, away from this server."
     rescue Backups::Error => e
@@ -46,7 +48,7 @@ namespace :d_cubby do
 
   namespace :check do
     task backups: :environment do
-      result = Integrations::BackupCheck.new.call
+      result = Integrations::BackupsCheck.new.call
       puts "#{result.ok ? 'OK  ' : 'FAIL'} backups: #{result.message}"
       exit 1 unless result.ok
     end

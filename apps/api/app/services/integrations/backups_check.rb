@@ -1,7 +1,7 @@
 module Integrations
   # Checks that a backup can be made: the folder is there and writable, the passphrase is
   # set, and pg_dump can talk to this database.
-  class BackupCheck
+  class BackupsCheck
     def call
       return Result.new(ok: false, message: Backups::NOT_CONFIGURED) unless Backups.configured?
 

@@ -18,10 +18,26 @@
     },
     "manage": "Gestionar",
     "links": {
-      "users": { "title": "Usuarios", "description": "Invita a personas y elige qué pueden hacer." },
-      "organization": { "title": "Organización", "description": "Nombre, logotipo, idioma y papelera." },
-      "watched-folders": { "title": "Carpetas vigiladas", "description": "Importa archivos desde carpetas del servidor." },
-      "system": { "title": "Estado del sistema", "description": "Almacenamiento, correo, etiquetado con IA y detección de rostros." }
+      "users": {
+        "title": "Usuarios",
+        "description": "Invita a personas y elige qué pueden hacer."
+      },
+      "organization": {
+        "title": "Organización",
+        "description": "Nombre, logotipo, idioma y papelera."
+      },
+      "watched-folders": {
+        "title": "Carpetas vigiladas",
+        "description": "Importa archivos desde carpetas del servidor."
+      },
+      "system": {
+        "title": "Estado del sistema",
+        "description": "Almacenamiento, correo, etiquetado con IA y detección de rostros."
+      },
+      "backups": {
+        "title": "Copias de seguridad",
+        "description": "Copia la biblioteca y la configuración, de forma programada o ahora."
+      }
     }
   },
   "users": {
@@ -39,7 +55,12 @@
     "lastSignIn": "Último acceso",
     "never": "Nunca",
     "you": "tú",
-    "roles": { "owner": "Propietario", "admin": "Administrador", "editor": "Editor", "viewer": "Lector" },
+    "roles": {
+      "owner": "Propietario",
+      "admin": "Administrador",
+      "editor": "Editor",
+      "viewer": "Lector"
+    },
     "active": "Activo",
     "disabled": "Desactivado",
     "pendingPassword": "Debe crear contraseña",
@@ -102,7 +123,17 @@
       "saveFailed": "No se pudo guardar la marca de agua.",
       "noLogo": "Sube un logotipo arriba para usarlo como marca de agua.",
       "svgLogo": "La marca de agua necesita un logotipo PNG, JPEG o WebP. Los logotipos SVG no se pueden estampar: sube un PNG con fondo transparente.",
-      "positions": { "top_left": "Arriba a la izquierda", "top_center": "Arriba al centro", "top_right": "Arriba a la derecha", "middle_left": "Centro a la izquierda", "center": "Centro", "middle_right": "Centro a la derecha", "bottom_left": "Abajo a la izquierda", "bottom_center": "Abajo al centro", "bottom_right": "Abajo a la derecha" }
+      "positions": {
+        "top_left": "Arriba a la izquierda",
+        "top_center": "Arriba al centro",
+        "top_right": "Arriba a la derecha",
+        "middle_left": "Centro a la izquierda",
+        "center": "Centro",
+        "middle_right": "Centro a la derecha",
+        "bottom_left": "Abajo a la izquierda",
+        "bottom_center": "Abajo al centro",
+        "bottom_right": "Abajo a la derecha"
+      }
     }
   },
   "system": {
@@ -119,10 +150,22 @@
     "sendTestEmail": "Enviar correo de prueba",
     "reconfigureHint": "Para cambiar estos ajustes, ejecuta <code>./install.sh --reconfigure</code> en el servidor.",
     "version": "D-cubby {version}",
-    "storage": { "title": "Almacenamiento de archivos", "description": "Dónde se guardan los archivos subidos." },
-    "smtp": { "title": "Correo electrónico", "description": "Invitaciones y restablecimiento de contraseñas. Opcional." },
-    "ai": { "title": "Etiquetado automático con IA", "description": "Sugiere etiquetas para las imágenes nuevas. Opcional." },
-    "faces": { "title": "Detección de rostros", "description": "Encuentra y nombra a las personas en las fotos (AWS Rekognition). Opcional." },
+    "storage": {
+      "title": "Almacenamiento de archivos",
+      "description": "Dónde se guardan los archivos subidos."
+    },
+    "smtp": {
+      "title": "Correo electrónico",
+      "description": "Invitaciones y restablecimiento de contraseñas. Opcional."
+    },
+    "ai": {
+      "title": "Etiquetado automático con IA",
+      "description": "Sugiere etiquetas para las imágenes nuevas. Opcional."
+    },
+    "faces": {
+      "title": "Detección de rostros",
+      "description": "Encuentra y nombra a las personas en las fotos (AWS Rekognition). Opcional."
+    },
     "fields": {
       "provider": "Proveedor",
       "bucket": "Bucket",
@@ -132,7 +175,87 @@
       "port": "Puerto",
       "from": "Remitente",
       "model": "Modelo",
-      "error": "Problema"
+      "error": "Problema",
+      "folder": "Carpeta"
+    },
+    "backups": {
+      "title": "Copias de seguridad",
+      "description": "Copias de la biblioteca y la configuración, en una carpeta del servidor. Recomendado."
+    }
+  },
+  "backups": {
+    "title": "Copias de seguridad",
+    "description": "Copias de la biblioteca y su configuración, hechas en el servidor.",
+    "loading": "Cargando copias de seguridad…",
+    "loadFailed": "No se pudieron cargar las copias de seguridad.",
+    "startFailed": "No se pudo iniciar la copia de seguridad.",
+    "finished": "La copia de seguridad ha terminado.",
+    "failedToast": "La copia de seguridad falló. Consulta el historial abajo.",
+    "backUpNow": "Hacer copia ahora",
+    "passphrase": "La configuración de cada copia está cifrada con la frase de contraseña elegida al configurar las copias en el servidor. Guárdala en un lugar seguro, fuera del servidor: si se olvida, nadie podrá abrir la configuración de tus copias y no hay forma de restablecerla. La biblioteca sí podría restaurarse.",
+    "notSetUp": {
+      "title": "Las copias de seguridad no están configuradas",
+      "body": "D-cubby puede copiar su base de datos, los archivos guardados y la configuración en una carpeta del servidor: un segundo disco, una unidad USB o una carpeta de red (NAS).",
+      "command": "Para configurarlas, ejecuta <code>dcubby backup setup</code> en el servidor."
+    },
+    "status": {
+      "title": "Estado",
+      "folder": "Carpeta de copias",
+      "last": "Última copia",
+      "lastDetail": "{assets, plural, one {# recurso} other {# recursos}} · {size}",
+      "none": "Todavía no hay copias",
+      "next": "Próxima copia",
+      "notScheduled": "Sin programar",
+      "running": "Haciendo la copia… Esta página se actualiza cuando termine.",
+      "lastFailed": "La última copia falló ({when}): {error}"
+    },
+    "schedule": {
+      "title": "Programación",
+      "description": "Haz una copia automática una vez al día y elige cuántas copias conservar.",
+      "when": "Copia automática",
+      "whenHint": "Las horas están en tu zona horaria.",
+      "off": "Desactivada (solo al iniciarla)",
+      "daily": "Todos los días a las {time}",
+      "keep": "Copias que conservar",
+      "keepHint": "Después de cada copia, se eliminan las más antiguas que superen este número.",
+      "save": "Guardar",
+      "saved": "Programación guardada.",
+      "saveFailed": "No se pudo guardar la programación."
+    },
+    "trigger": {
+      "scheduled": "Programada",
+      "manual": "Hacer copia ahora",
+      "cli": "En el servidor"
+    },
+    "result": {
+      "running": "En curso",
+      "succeeded": "Hecha",
+      "failed": "Fallida"
+    },
+    "history": {
+      "title": "Historial",
+      "description": "Las últimas copias, incluidas las que fallaron.",
+      "empty": "Todavía no hay copias.",
+      "started": "Inicio",
+      "how": "Iniciada por",
+      "result": "Resultado",
+      "copied": "Copiado",
+      "copiedValue": "{files} nuevos · {size}",
+      "details": "Detalles",
+      "inProgress": "En curso…",
+      "mismatched": "{count, plural, one {# archivo no coincide con su suma de comprobación} other {# archivos no coinciden con su suma de comprobación}}",
+      "missing": "{count, plural, one {# archivo se eliminó durante la copia} other {# archivos se eliminaron durante la copia}}",
+      "pruned": "{count, plural, one {# copia antigua eliminada} other {# copias antiguas eliminadas}}"
+    },
+    "snapshots": {
+      "title": "Copias en la carpeta",
+      "description": "Para restaurar una, ejecuta <code>dcubby restore COPIA</code> en el servidor.",
+      "empty": "Todavía no hay copias en la carpeta.",
+      "id": "Copia",
+      "made": "Hecha",
+      "version": "Versión",
+      "assets": "Recursos",
+      "size": "Tamaño"
     }
   },
   "devices": {
@@ -159,7 +282,12 @@
     "organizationDefault": "Predeterminado de la organización ({language})",
     "emailNeedsPassword": "Escribe tu contraseña para cambiar tu correo.",
     "role": "Tu rol: {role}",
-    "roles": { "owner": "Propietario", "admin": "Administrador", "editor": "Editor", "viewer": "Lector" },
+    "roles": {
+      "owner": "Propietario",
+      "admin": "Administrador",
+      "editor": "Editor",
+      "viewer": "Lector"
+    },
     "save": "Guardar",
     "saved": "Guardado",
     "saveFailed": "No se pudo guardar.",

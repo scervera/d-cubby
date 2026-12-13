@@ -11,6 +11,10 @@ default: &default
   purge_revoked_tokens:
     command: "RevokedToken.expired.delete_all"
     schedule: every day at 3am
+  # Starts a backup in the hour chosen in Settings → Backups (if any).
+  backup_scheduler:
+    class: BackupSchedulerJob
+    schedule: every hour at minute 0
   clear_solid_queue_finished_jobs:
     command: "SolidQueue::Job.clear_finished_in_batches(sleep_between_batches: 0.3)"
     schedule: every hour at minute 12

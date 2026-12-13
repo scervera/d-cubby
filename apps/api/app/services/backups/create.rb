@@ -27,7 +27,7 @@ module Backups
 
       catalog = Catalog.new(@root)
       FileUtils.mkdir_p(catalog.snapshots_dir)
-      with_lock(catalog) do
+      Lock.hold(catalog.root) do
         remove_partials(catalog)
         make(catalog)
       end
@@ -146,14 +146,6 @@ module Backups
     # that stopped.
     def remove_partials(catalog)
       Dir.glob(File.join(catalog.snapshots_dir, "*#{Catalog::PARTIAL}")).each { |dir| FileUtils.rm_rf(dir) }
-    end
-
-    def with_lock(catalog)
-      File.open(File.join(catalog.root, ".lock"), File::RDWR | File::CREAT, 0o644) do |lock|
-        raise AlreadyRunning, "Another backup is running in #{@root}." unless lock.flock(File::LOCK_EX | File::LOCK_NB)
-
-        yield
-      end
     end
 
     def write_readme(catalog)

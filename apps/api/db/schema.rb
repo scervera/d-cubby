@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_13_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_14_100100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -41,6 +41,28 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_140000) do
     t.bigint "blob_id", null: false
     t.string "variation_digest", null: false
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
+  end
+
+  create_table "backup_runs", force: :cascade do |t|
+    t.string "status", default: "running", null: false
+    t.string "trigger", null: false
+    t.bigint "requested_by_id"
+    t.datetime "started_at", null: false
+    t.datetime "finished_at"
+    t.string "snapshot_id"
+    t.integer "assets_count"
+    t.integer "files_count"
+    t.integer "files_copied"
+    t.bigint "bytes_copied"
+    t.bigint "total_bytes"
+    t.integer "missing_count", default: 0, null: false
+    t.integer "mismatched_count", default: 0, null: false
+    t.integer "pruned_count", default: 0, null: false
+    t.text "error"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["requested_by_id"], name: "index_backup_runs_on_requested_by_id"
+    t.index ["started_at"], name: "index_backup_runs_on_started_at"
   end
 
   create_table "dam_asset_tags", force: :cascade do |t|
@@ -355,6 +377,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_140000) do
     t.integer "watermark_opacity", default: 50, null: false
     t.integer "watermark_scale", default: 20, null: false
     t.string "watermark_position", default: "bottom_right", null: false
+    t.integer "backup_hour"
+    t.integer "backup_keep", default: 14, null: false
   end
 
   create_table "revoked_tokens", force: :cascade do |t|
@@ -546,6 +570,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_140000) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "backup_runs", "users", column: "requested_by_id", on_delete: :nullify
   add_foreign_key "dam_asset_tags", "dam_assets", column: "asset_id"
   add_foreign_key "dam_asset_tags", "dam_tags", column: "tag_id"
   add_foreign_key "dam_asset_tags", "organizations", column: "tenant_id"

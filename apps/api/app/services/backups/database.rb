@@ -3,12 +3,13 @@ require "open3"
 module Backups
   # pg_dump and pg_restore for the app's database, with the connection settings Rails uses.
   # Solid Queue and Solid Cache keep their tables in a backup but not their rows: queued jobs
-  # and cached values mean nothing on a restored server.
+  # and cached values mean nothing on a restored server. Nor does the backup history, which
+  # describes the backups of the server that made it.
   #
   # PG_BIN_DIR picks the PostgreSQL client tools (a development machine may have an older
   # pg_dump on its PATH, which refuses a newer server).
   class Database
-    EXCLUDED_DATA = %w[solid_queue_* solid_cache_*].freeze
+    EXCLUDED_DATA = %w[solid_queue_* solid_cache_* backup_runs].freeze
 
     def initialize(config = ActiveRecord::Base.connection_db_config.configuration_hash)
       @config = config

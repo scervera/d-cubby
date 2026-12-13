@@ -1,0 +1,16 @@
+The <%= @run.trigger == "scheduled" ? "scheduled " : "" %>backup of <%= @org_name %>'s D-cubby library failed at <%= @run.finished_at.utc.strftime("%Y-%m-%d %H:%M UTC") %>:
+
+  <%= @run.error %>
+
+<% if @last_success -%>
+The last backup that worked was made on <%= @last_success.started_at.utc.strftime("%Y-%m-%d %H:%M UTC") %>.
+<% else -%>
+No backup has worked on this server yet.
+<% end -%>
+
+See Settings → Backups for details, and to try again:
+
+<%= @url %>
+
+On the server, `dcubby check` tests the backup folder, and `dcubby backup` makes a backup
+and shows any error in full.

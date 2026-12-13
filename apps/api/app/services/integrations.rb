@@ -5,7 +5,7 @@
 # Statuses never include secrets: only whether something is configured, plus a provider
 # or host name.
 module Integrations
-  NAMES = %w[storage smtp ai faces].freeze
+  NAMES = %w[storage smtp ai faces backups].freeze
 
   Result = Struct.new(:ok, :message, keyword_init: true) do
     def as_json(*) = { ok: ok, message: message }
@@ -18,7 +18,8 @@ module Integrations
       storage: storage_status,
       smtp: smtp_status,
       ai: ai_status,
-      faces: faces_status
+      faces: faces_status,
+      backups: backups_status
     }
   end
 
@@ -56,6 +57,11 @@ module Integrations
     { configured: configured, provider: provider&.name&.to_s, model: provider&.model }
   rescue Dam::Ai::Providers::ConfigurationError => e
     { configured: false, provider: nil, model: nil, error: e.message }
+  end
+
+  # The folder as it is on the server (the container sees it at /backups).
+  def backups_status
+    { configured: Backups.configured?, folder: (ENV["BACKUP_HOST_PATH"].presence || Backups.path if Backups.configured?) }
   end
 
   def faces_status

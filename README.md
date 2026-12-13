@@ -163,9 +163,20 @@ Choose a different disk from D-cubby's own, so that one failed disk can't take b
 change of passphrase applies to new backups only: older ones keep the passphrase they
 were made with.
 
-D-cubby doesn't back up on a schedule yet. Run `dcubby backup` yourself, or from cron,
-for example every night at 2:00: `0 2 * * * /usr/local/bin/dcubby backup` (use the path
-`command -v dcubby` prints).
+### Schedule and the Backups page
+
+Once backups are set up, owners and admins can manage them in **Settings → Backups**:
+
+- **Back up automatically** once a day at a chosen hour (off until you choose one), or
+  start a backup with **Back up now**;
+- **Backups to keep** (14 unless changed): after each backup, older ones beyond that
+  number are removed, along with stored files no kept backup needs. Backups made with
+  `dcubby backup` count too;
+- the last backup, the next one, the history of recent backups (failed ones included)
+  and the backups in the folder.
+
+If a backup fails, owners and admins get an email, as long as email is set up. The
+folder and the passphrase can only be changed on the server, with `dcubby backup setup`.
 
 ### Restoring
 
