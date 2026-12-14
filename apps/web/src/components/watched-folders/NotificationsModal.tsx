@@ -16,9 +16,11 @@ const typeClass: Record<string, string> = {
   warning: 'text-warning-text',
   info: 'text-accent-text',
   scan_completed: 'text-success-text',
+  file_dropped: 'text-success-text',
+  drop_refused: 'text-danger-text',
 }
 
-/** The last 50 notifications (import errors, warnings) of a folder. */
+/** The last 50 notifications of a folder: imports, import errors, network drops and refused sign-ins. */
 export default function NotificationsModal({ folder, onClose }: { folder: WatchedFolder; onClose: () => void }) {
   const t = useTranslations('watchedFolders')
   const [notifications, setNotifications] = useState<WatchFolderNotification[] | null>(null)

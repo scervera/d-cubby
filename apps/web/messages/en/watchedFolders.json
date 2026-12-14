@@ -6,7 +6,8 @@
     "attach": "<b>Attach a folder on the server.</b> D-cubby can only see folders attached to it. On the server, run <code>dcubby watchers</code> and choose or create a folder. It shows up here under /watched, for example /watched/inbox.",
     "add": "<b>Add it here.</b> Pick the folder or one of its subfolders, and how often to scan it.",
     "import": "<b>Put files in it.</b> Each scan imports the new files. The originals stay where they are.",
-    "tip": "Tip: attach one parent folder once. Subfolders you create in it later appear here right away, without running dcubby watchers again."
+    "tip": "Tip: attach one parent folder once. Subfolders you create in it later appear here right away, without running dcubby watchers again.",
+    "drops": "To let people drop files from their own computers, edit the folder and turn on network drops."
   },
   "refresh": "Refresh",
   "addFolder": "Add folder",
@@ -64,6 +65,31 @@
     "activeLabel": "Active (scan this folder)",
     "create": "Add folder",
     "update": "Save"
+  },
+  "drops": {
+    "badge": "Network drops",
+    "legend": "Network drops",
+    "enable": "Allow drops over the network",
+    "enableHint": "People drop files into this folder from Finder, Windows Explorer or Cyberduck, signing in with an app password. Each file is imported as the person who dropped it.",
+    "accessLabel": "Who can drop files",
+    "accessWriters": "Everyone who can upload",
+    "accessGroups": "Only members of these groups",
+    "groupsLabel": "Groups that can drop files",
+    "groupsLoading": "Loading groups…",
+    "noGroups": "There are no groups yet. Create one under Groups.",
+    "viewersNever": "Viewers can never drop files."
+  },
+  "connect": {
+    "title": "How to connect",
+    "address": "Network address",
+    "signIn": "Sign in with your email and an <link>app password</link>, not your account password.",
+    "macTitle": "Mac (Finder)",
+    "mac": "Choose <b>Go → Connect to Server…</b>, paste the address and click <b>Connect</b>.",
+    "windowsTitle": "Windows",
+    "windows": "In File Explorer, right-click <b>This PC</b>, choose <b>Map network drive…</b>, paste the address and select <b>Connect using different credentials</b>.",
+    "cyberduckTitle": "Cyberduck",
+    "cyberduck": "Click <b>Open Connection</b>, choose <b>WebDAV (HTTPS)</b> and paste the address as the server.",
+    "privacy": "Each person sees only the files they dropped that haven't been imported yet."
   },
   "history": {
     "title": "Scan history",

@@ -6,7 +6,8 @@
     "attach": "<b>Conecte uma pasta no servidor.</b> O D-cubby só vê as pastas conectadas a ele. No servidor, execute <code>dcubby watchers</code> e escolha ou crie uma pasta. Ela aparece aqui em /watched, por exemplo /watched/inbox.",
     "add": "<b>Adicione-a aqui.</b> Escolha a pasta ou uma de suas subpastas e com que frequência verificá-la.",
     "import": "<b>Coloque arquivos nela.</b> Cada verificação importa os arquivos novos. Os originais ficam onde estão.",
-    "tip": "Dica: conecte uma pasta principal uma vez. As subpastas que você criar dentro dela depois aparecem aqui na hora, sem executar dcubby watchers de novo."
+    "tip": "Dica: conecte uma pasta principal uma vez. As subpastas que você criar dentro dela depois aparecem aqui na hora, sem executar dcubby watchers de novo.",
+    "drops": "Para que as pessoas entreguem arquivos dos próprios computadores, edite a pasta e ative a entrega pela rede."
   },
   "refresh": "Atualizar",
   "addFolder": "Adicionar pasta",
@@ -64,6 +65,31 @@
     "activeLabel": "Ativa (verificar esta pasta)",
     "create": "Adicionar pasta",
     "update": "Salvar"
+  },
+  "drops": {
+    "badge": "Entrega pela rede",
+    "legend": "Entrega pela rede",
+    "enable": "Permitir entregas pela rede",
+    "enableHint": "As pessoas colocam arquivos nesta pasta pelo Finder, Explorador do Windows ou Cyberduck, entrando com uma senha de app. Cada arquivo é importado em nome de quem o entregou.",
+    "accessLabel": "Quem pode entregar arquivos",
+    "accessWriters": "Todos que podem enviar arquivos",
+    "accessGroups": "Somente membros destes grupos",
+    "groupsLabel": "Grupos que podem entregar arquivos",
+    "groupsLoading": "Carregando grupos…",
+    "noGroups": "Ainda não há grupos. Crie um em Grupos.",
+    "viewersNever": "Leitores nunca podem entregar arquivos."
+  },
+  "connect": {
+    "title": "Como se conectar",
+    "address": "Endereço de rede",
+    "signIn": "Entre com seu e-mail e uma <link>senha de app</link>, não com a senha da sua conta.",
+    "macTitle": "Mac (Finder)",
+    "mac": "Escolha <b>Ir → Conectar ao Servidor…</b>, cole o endereço e clique em <b>Conectar</b>.",
+    "windowsTitle": "Windows",
+    "windows": "No Explorador de Arquivos, clique com o botão direito em <b>Este Computador</b>, escolha <b>Mapear unidade de rede…</b>, cole o endereço e marque <b>Conectar usando credenciais diferentes</b>.",
+    "cyberduckTitle": "Cyberduck",
+    "cyberduck": "Clique em <b>Abrir conexão</b>, escolha <b>WebDAV (HTTPS)</b> e cole o endereço como servidor.",
+    "privacy": "Cada pessoa vê somente os arquivos que entregou e que ainda não foram importados."
   },
   "history": {
     "title": "Histórico de verificações",

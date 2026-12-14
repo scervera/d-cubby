@@ -49,5 +49,8 @@
     "roleLabel": "Wòl:",
     "defaultRole": "Itilizatè",
     "folderPickerUnsupported": "Navigatè ou a pa sipòte seleksyon dosye. Telechajman yo ap ale nan dosye Downloads pa default."
-  }
+  },
+  "copy": "Kopye",
+  "copied": "Kopye",
+  "copyFailed": "Nou pa rive kopye l. Chwazi tèks la epi kopye l."
 }

@@ -2,6 +2,7 @@ import { api } from './api'
 import { API_ENDPOINTS } from './config'
 
 export type ScanFrequencyUnit = 'minutes' | 'hours' | 'days'
+export type DropAccess = 'writers' | 'groups'
 
 export interface WatchedFolder {
   id: number
@@ -23,6 +24,15 @@ export interface WatchedFolder {
   unread_notifications_count: number
   /** Active, and the path exists and is readable inside the API container. */
   can_scan: boolean
+  /** People can drop files into the folder over WebDAV. */
+  network_drops: boolean
+  /** writers: everyone who can upload; groups: members of drop_group_ids. */
+  drop_access: DropAccess
+  drop_group_ids: number[]
+  /** The folder's part of the WebDAV address; kept when the folder is renamed. */
+  dav_slug: string
+  /** The WebDAV address to connect to, while network drops are on. */
+  dav_url: string | null
   created_at: string
   updated_at: string
 }
@@ -46,6 +56,7 @@ export interface WatchFolderNotification {
   title: string
   message: string
   file_path: string | null
+  metadata: Record<string, unknown> | null
   status: 'unread' | 'read' | 'dismissed'
   time_ago: string
   created_at: string
@@ -59,6 +70,9 @@ export interface WatchedFolderInput {
   max_file_size_bytes: number
   auto_tags: string
   active: boolean
+  network_drops: boolean
+  drop_access: DropAccess
+  drop_group_ids: number[]
 }
 
 /** A folder D-cubby can see under a watched-folder root (/watched in Docker). */

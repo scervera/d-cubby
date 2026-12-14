@@ -6,7 +6,8 @@
     "attach": "<b>Rattachez un dossier sur le serveur.</b> D-cubby ne voit que les dossiers qui lui sont rattachés. Sur le serveur, lancez <code>dcubby watchers</code> et choisissez ou créez un dossier. Il apparaît ici sous /watched, par exemple /watched/inbox.",
     "add": "<b>Ajoutez-le ici.</b> Choisissez le dossier ou l'un de ses sous-dossiers, et la fréquence d'analyse.",
     "import": "<b>Déposez-y des fichiers.</b> Chaque analyse importe les nouveaux fichiers. Les originaux restent en place.",
-    "tip": "Astuce : rattachez une fois un dossier parent. Les sous-dossiers que vous y créez ensuite apparaissent ici aussitôt, sans relancer dcubby watchers."
+    "tip": "Astuce : rattachez une fois un dossier parent. Les sous-dossiers que vous y créez ensuite apparaissent ici aussitôt, sans relancer dcubby watchers.",
+    "drops": "Pour que les personnes déposent des fichiers depuis leurs propres ordinateurs, modifiez le dossier et activez le dépôt réseau."
   },
   "refresh": "Actualiser",
   "addFolder": "Ajouter un dossier",
@@ -64,6 +65,31 @@
     "activeLabel": "Active (analyser ce dossier)",
     "create": "Ajouter le dossier",
     "update": "Enregistrer"
+  },
+  "drops": {
+    "badge": "Dépôt réseau",
+    "legend": "Dépôt réseau",
+    "enable": "Autoriser le dépôt par le réseau",
+    "enableHint": "Les personnes déposent des fichiers dans ce dossier depuis Finder, l’Explorateur Windows ou Cyberduck, en se connectant avec un mot de passe d’app. Chaque fichier est importé au nom de la personne qui l’a déposé.",
+    "accessLabel": "Qui peut déposer des fichiers",
+    "accessWriters": "Toutes les personnes qui peuvent téléverser",
+    "accessGroups": "Seulement les membres de ces groupes",
+    "groupsLabel": "Groupes autorisés à déposer des fichiers",
+    "groupsLoading": "Chargement des groupes…",
+    "noGroups": "Il n’y a pas encore de groupe. Créez-en un dans Groupes.",
+    "viewersNever": "Les lecteurs ne peuvent jamais déposer de fichiers."
+  },
+  "connect": {
+    "title": "Comment se connecter",
+    "address": "Adresse réseau",
+    "signIn": "Connectez-vous avec votre adresse e-mail et un <link>mot de passe d’app</link>, pas avec le mot de passe de votre compte.",
+    "macTitle": "Mac (Finder)",
+    "mac": "Choisissez <b>Aller → Se connecter au serveur…</b>, collez l’adresse et cliquez sur <b>Se connecter</b>.",
+    "windowsTitle": "Windows",
+    "windows": "Dans l’Explorateur de fichiers, faites un clic droit sur <b>Ce PC</b>, choisissez <b>Connecter un lecteur réseau…</b>, collez l’adresse et cochez <b>Se connecter à l’aide d’informations d’identification différentes</b>.",
+    "cyberduckTitle": "Cyberduck",
+    "cyberduck": "Cliquez sur <b>Ouvrir une connexion</b>, choisissez <b>WebDAV (HTTPS)</b> et collez l’adresse comme serveur.",
+    "privacy": "Chaque personne ne voit que les fichiers qu’elle a déposés et qui n’ont pas encore été importés."
   },
   "history": {
     "title": "Historique des analyses",

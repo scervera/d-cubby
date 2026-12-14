@@ -49,5 +49,8 @@
     "roleLabel": "Rol:",
     "defaultRole": "Usuario",
     "folderPickerUnsupported": "Tu navegador no soporta la selección de carpetas. Las descargas irán a la carpeta de Descargas predeterminada."
-  }
+  },
+  "copy": "Copiar",
+  "copied": "Copiado",
+  "copyFailed": "No se pudo copiar. Selecciona el texto y cópialo."
 }

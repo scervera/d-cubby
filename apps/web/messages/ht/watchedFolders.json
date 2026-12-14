@@ -6,7 +6,8 @@
     "attach": "<b>Konekte yon dosye sou sèvè a.</b> D-cubby wè sèlman dosye ki konekte avè l. Sou sèvè a, kouri <code>dcubby watchers</code> epi chwazi oswa kreye yon dosye. Li parèt isit la anba /watched, pa egzanp /watched/inbox.",
     "add": "<b>Ajoute l isit la.</b> Chwazi dosye a oswa youn nan sou-dosye li yo, ak konbyen fwa pou eskane l.",
     "import": "<b>Mete fichye ladan l.</b> Chak eskanaj enpòte nouvo fichye yo. Orijinal yo rete kote yo ye a.",
-    "tip": "Konsèy: konekte yon dosye paran yon sèl fwa. Sou-dosye ou kreye ladan l apre parèt isit la touswit, san ou pa bezwen kouri dcubby watchers ankò."
+    "tip": "Konsèy: konekte yon dosye paran yon sèl fwa. Sou-dosye ou kreye ladan l apre parèt isit la touswit, san ou pa bezwen kouri dcubby watchers ankò.",
+    "drops": "Pou moun ka depoze fichye depi pwòp òdinatè yo, modifye dosye a epi aktive depo sou rezo."
   },
   "refresh": "Rafrechi",
   "addFolder": "Ajoute dosye",
@@ -64,6 +65,31 @@
     "activeLabel": "Aktif (eskane dosye sa a)",
     "create": "Ajoute dosye",
     "update": "Anrejistre"
+  },
+  "drops": {
+    "badge": "Depo sou rezo",
+    "legend": "Depo sou rezo",
+    "enable": "Pèmèt depo sou rezo a",
+    "enableHint": "Moun depoze fichye nan dosye sa a depi Finder, Windows Explorer oswa Cyberduck, yo konekte ak yon modpas aplikasyon. Chak fichye enpòte sou non moun ki depoze l la.",
+    "accessLabel": "Ki moun ki ka depoze fichye",
+    "accessWriters": "Tout moun ki ka telechaje fichye",
+    "accessGroups": "Sèlman manm gwoup sa yo",
+    "groupsLabel": "Gwoup ki ka depoze fichye",
+    "groupsLoading": "Ap chaje gwoup yo…",
+    "noGroups": "Poko gen gwoup. Kreye youn nan Gwoup.",
+    "viewersNever": "Moun ki sèlman ka gade pa janm ka depoze fichye."
+  },
+  "connect": {
+    "title": "Kijan pou konekte",
+    "address": "Adrès rezo a",
+    "signIn": "Konekte ak imèl ou ak yon <link>modpas aplikasyon</link>, pa modpas kont ou.",
+    "macTitle": "Mac (Finder)",
+    "mac": "Chwazi <b>Go → Connect to Server…</b>, kole adrès la epi klike sou <b>Connect</b>.",
+    "windowsTitle": "Windows",
+    "windows": "Nan File Explorer, klike adwat sou <b>This PC</b>, chwazi <b>Map network drive…</b>, kole adrès la epi chwazi <b>Connect using different credentials</b>.",
+    "cyberduckTitle": "Cyberduck",
+    "cyberduck": "Klike sou <b>Open Connection</b>, chwazi <b>WebDAV (HTTPS)</b> epi kole adrès la kòm sèvè.",
+    "privacy": "Chak moun wè sèlman fichye li depoze ki poko enpòte."
   },
   "history": {
     "title": "Istwa eskanaj",
