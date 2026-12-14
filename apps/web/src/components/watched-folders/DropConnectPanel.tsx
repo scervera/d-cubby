@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 
 import CopyValue from '@/components/shared/CopyValue'
+import { useAppConfig } from '@/hooks/useAppConfig'
 
 const richText = {
   b: (chunks: ReactNode) => <strong className="font-medium">{chunks}</strong>,
@@ -18,6 +19,8 @@ const richText = {
 /** How to connect to a folder's WebDAV address from a Mac, a Windows PC or Cyberduck. */
 export default function DropConnectPanel({ url }: { url: string }) {
   const t = useTranslations('watchedFolders.connect')
+  const { config } = useAppConfig()
+  const trustUrl = config?.ca_trust_url
 
   return (
     <details className="mt-3 rounded-control border bg-sunken p-3 text-sm text-fg">
@@ -25,6 +28,17 @@ export default function DropConnectPanel({ url }: { url: string }) {
       <div className="mt-3 space-y-3">
         <CopyValue value={url} label={t('address')} />
         <p className="text-muted">{t.rich('signIn', richText)}</p>
+        {trustUrl && (
+          <p className="text-muted">
+            {t.rich('trust', {
+              trust: (chunks: ReactNode) => (
+                <a href={trustUrl} target="_blank" rel="noreferrer" className="text-accent-text underline-offset-2 hover:underline">
+                  {chunks}
+                </a>
+              ),
+            })}
+          </p>
+        )}
         <dl className="space-y-2">
           <div>
             <dt className="font-medium">{t('macTitle')}</dt>

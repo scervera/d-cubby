@@ -13,7 +13,7 @@ Single source of truth for Claude Code, Cursor and other agents. Prefer linking 
 | API | Ruby on Rails (API mode), Puma, `dam` gem mounted at `/api/v1` |
 | DB / jobs / cache | PostgreSQL 17; Solid Queue and Solid Cache in the same database (no Redis) |
 | Web | Next.js App Router, TypeScript, Tailwind CSS |
-| Distribution | Docker Compose: `caddy`, `web`, `api`, `worker` (`bin/jobs`), `postgres`, `dav` (WebDAV network drops: Caddy with a vendored, patched `caddy-webdav` in `docker/dav/`) |
+| Distribution | Docker Compose: `caddy`, `web`, `api`, `worker` (`bin/jobs`), `postgres`, `dav` (WebDAV network drops: Caddy with a vendored, patched `caddy-webdav` in `docker/dav/`), `bonjour` (profile `bonjour`, Linux only, `network_mode: host`: `dcubby-bonjour` from `docker/dav/bonjour/`, a Go mDNS announcer shipped in the dav image) |
 
 ## Commands
 
@@ -38,7 +38,8 @@ Open http://localhost:4080 only. Next.js proxies `/api` and `/rails/active_stora
 | Licensed image: publish after a release / the download Worker | `bin/publish-private-image VERSION` · `packaging/download-worker/` (README there; `npm test`) |
 | Release (tag, wait for the workflow, publish the licensed image) | `bin/release VERSION`; rerun to finish a stopped release |
 | Release checklist, secrets, license lifecycle | `DOCUMENTATION/03-DEVELOPMENT/releasing-and-licensing.md` |
-| LAN HTTPS (`CADDY_TLS=internal`) | Caddy's own CA; its root is kept in `.env` as `CADDY_LOCAL_CA` and synced into `caddy_data` by `start_stack` in `install.sh`; `./install.sh --ca-cert FILE` / `dcubby ca-cert` |
+| LAN HTTPS (`CADDY_TLS=internal`) | Caddy's own CA; its root is kept in `.env` as `CADDY_LOCAL_CA` and synced into `caddy_data` by `start_stack` in `install.sh`; `./install.sh --ca-cert FILE` / `dcubby ca-cert`. The root certificate (never the key) is public at `http://<address>/dcubby-ca.crt`, with the help page `/trust` (`apps/web/src/app/trust`); in that mode the Caddyfile turns off Caddy's own redirects and an `http://` site redirects everything else. `CADDY_EXTRA_NAMES` adds addresses (the old IP after a move to a `.local` name); `CADDY_DEFAULT_SNI` picks the certificate for clients that send no SNI |
+| Bonjour (`BONJOUR=on`) | announces `_dcubby._tcp` (TXT `url`, `version`, `ca`: the format the Mac app's `ServerDiscovery` reads) and the A record `BONJOUR_NAME`. Linux: the `bonjour` service, enabled through `COMPOSE_PROFILES`; macOS: a LaunchAgent running `dns-sd -R` under the Mac's own `.local` name (`bonjour_agent` in `install.sh`). Test the Go code with `cd docker/dav/bonjour && go test ./...` |
 | Files | `docker-compose.yml` (pulls `ghcr.io/scervera/d-cubby-{api,web,dav}`), `docker-compose.build.yml`, `docker/Caddyfile`, `.env.example` |
 | Release | push a `v*` tag → `.github/workflows/release.yml` (multi-arch images + install bundle) |
 

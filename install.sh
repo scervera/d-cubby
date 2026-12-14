@@ -189,7 +189,8 @@ case "$MODE" in upgrade|license|backup|list-backups|ca-cert) INTERACTIVE=false ;
 # ---------------------------------------------------------------------------------------
 # Settings storage: every setting is a shell variable named like its .env key.
 # ---------------------------------------------------------------------------------------
-KEYS="APP_VERSION APP_URL CADDY_SITE_ADDRESS CADDY_TLS CADDY_LOCAL_CA RAILS_DISABLE_SSL HTTP_PORT HTTPS_PORT
+KEYS="APP_VERSION APP_URL CADDY_SITE_ADDRESS CADDY_TLS CADDY_LOCAL_CA CADDY_LOCAL_CA_FINGERPRINT CADDY_EXTRA_NAMES
+CADDY_DEFAULT_SNI RAILS_DISABLE_SSL HTTP_PORT HTTPS_PORT BONJOUR BONJOUR_NAME BONJOUR_INSTANCE COMPOSE_PROFILES
 SECRET_KEY_BASE JWT_SECRET_KEY POSTGRES_PASSWORD SETUP_TOKEN
 STORAGE_PROVIDER STORAGE_HOST_PATH S3_ENDPOINT S3_REGION S3_BUCKET S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY S3_FORCE_PATH_STYLE
 MAX_UPLOAD_SIZE_GB DAM_MAX_FILE_SIZE_GB WATCHED_MOUNTS WATCHED_FOLDER_KEEP_ORIGINALS
@@ -223,8 +224,25 @@ load_env_file() {
     done < "$file"
 }
 
+is_macos() { [ "$(uname -s)" = Darwin ]; }
+
+# Settings that follow from others; worked out whenever .env is written.
+derive_settings() {
+    # The LAN HTTPS root's fingerprint, for the /trust page and the Bonjour announcement.
+    CADDY_LOCAL_CA_FINGERPRINT=""
+    if [ "${CADDY_TLS:-}" = internal ] && [ -n "${CADDY_LOCAL_CA:-}" ]; then
+        CADDY_LOCAL_CA_FINGERPRINT="$(printf '%s' "$CADDY_LOCAL_CA" | openssl base64 -d -A 2>/dev/null |
+            tar -xzOf - root.crt 2>/dev/null | ca_fingerprint 2>/dev/null || true)"
+    fi
+    # The bonjour service needs the host's own network, which only Linux gives a container.
+    # On a Mac, a LaunchAgent announces instead (bonjour_agent).
+    COMPOSE_PROFILES=""
+    if [ "${BONJOUR:-}" = on ] && ! is_macos; then COMPOSE_PROFILES=bonjour; fi
+}
+
 write_env_file() {
     local file="$1" key value tmp
+    derive_settings
     tmp="$(mktemp "${file}.XXXXXX")"
     chmod 600 "$tmp"
     {
@@ -715,23 +733,216 @@ https_only_tld() {
 
 # LAN HTTPS: Caddy's own certificate authority (tls internal) signs a certificate for the
 # address people use. Each computer trusts the authority's root once; see ca_cert_hint.
+# ---------------------------------------------------------------------------------------
+# Bonjour: D-cubby announces itself on the local network, so the Mac app lists it at sign-in
+# and a .local name (dcubby.local) finds it whatever IP address the router gives it.
+# On Linux the bonjour service does it (docker/dav/bonjour, host network); on a Mac, a
+# LaunchAgent running dns-sd under the Mac's own .local name.
+# ---------------------------------------------------------------------------------------
+BONJOUR_AGENT_LABEL=org.dcubby.bonjour
+
+# This Mac's own .local name, which macOS announces itself (like studio-mac.local).
+mac_local_name() {
+    local n
+    n="$(scutil --get LocalHostName 2>/dev/null || true)"
+    [ -n "$n" ] && printf '%s.local' "$(printf '%s' "$n" | tr '[:upper:]' '[:lower:]')"
+}
+
+# This machine's IPv4 addresses, one per line.
+this_host_ips() {
+    if is_macos; then ifconfig 2>/dev/null | awk '$1 == "inet" {print $2}'
+    elif command -v ip >/dev/null 2>&1; then ip -4 -o addr show 2>/dev/null | awk '{split($4, a, "/"); print a[1]}'
+    else hostname -I 2>/dev/null | tr ' ' '\n'; fi
+}
+
+# The IPv4 addresses a .local NAME answers with on this network. Prints nothing when nothing
+# answers, or when this machine can't look .local names up (Linux without avahi or nss-mdns).
+resolve_local() {
+    if is_macos; then
+        dscacheutil -q host -a name "$1" 2>/dev/null | awk '/^ip_address:/ {print $2}'
+    elif command -v avahi-resolve >/dev/null 2>&1; then
+        avahi-resolve -4 -n "$1" 2>/dev/null | awk '{print $2}'
+    elif command -v getent >/dev/null 2>&1; then
+        getent ahostsv4 "$1" 2>/dev/null | awk '{print $1}' | sort -u
+    fi
+}
+
+# True when another device answers for NAME (this server answering doesn't count).
+local_name_taken() {
+    local ips ip mine
+    ips="$(resolve_local "$1" || true)"
+    [ -n "$ips" ] || return 1
+    mine="$(this_host_ips || true)"
+    for ip in $ips; do
+        printf '%s\n' "$mine" | grep -qxF "$ip" || return 0
+    done
+    return 1
+}
+
+# dcubby.local, or dcubby-2.local and so on when another device has it.
+free_local_name() {
+    local n=1 name=dcubby.local
+    while local_name_taken "$name" && [ $n -lt 9 ]; do
+        n=$((n + 1)); name="dcubby-$n.local"
+    done
+    printf '%s' "$name"
+}
+
+# Asks whether to announce D-cubby on this network; sets BONJOUR (on|off).
+ask_bonjour() {
+    local def=y
+    [ "${BONJOUR:-}" = off ] && def=n
+    echo "D-cubby can announce itself on this network (Bonjour): the Mac app then lists it when"
+    echo "you sign in, and a .local name reaches it even after the router changes its IP address."
+    if is_macos; then
+        echo "On a Mac, it's announced while you're logged in, under this Mac's name ($(mac_local_name))."
+    fi
+    if yes_no "Announce D-cubby on this network?" "$def"; then BONJOUR=on; else BONJOUR=off; fi
+}
+
+# The port in APP_URL, or the scheme's usual one.
+app_url_port() {
+    local port
+    port="$(printf '%s' "${APP_URL:-}" | sed -n 's#^[a-z]*://[^/:]*:\([0-9][0-9]*\).*#\1#p')"
+    if [ -z "$port" ]; then case "${APP_URL:-}" in https:*) port=443 ;; *) port=80 ;; esac; fi
+    printf '%s' "$port"
+}
+
+xml_escape() { printf '%s' "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }
+
+# The LaunchAgent that announces D-cubby from a Mac (dns-sd keeps the announcement up while
+# it runs; launchd starts it at login and restarts it).
+bonjour_agent_plist() {
+    local arg args="" fp
+    fp="$(printf '%s' "${CADDY_LOCAL_CA_FINGERPRINT:-}" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+    for arg in /usr/bin/dns-sd -R "${BONJOUR_INSTANCE:-D-cubby}" _dcubby._tcp local "$(app_url_port)" \
+        "url=${APP_URL%/}" ${APP_VERSION:+"version=$APP_VERSION"} ${fp:+"ca=$fp"}; do
+        args="$args
+		<string>$(xml_escape "$arg")</string>"
+    done
+    cat <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>$BONJOUR_AGENT_LABEL</string>
+	<key>ProgramArguments</key>
+	<array>$args
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<true/>
+	<key>StandardOutPath</key>
+	<string>/dev/null</string>
+</dict>
+</plist>
+PLIST
+}
+
+# Brings the announcement in line with the settings: starts, updates or stops it.
+apply_bonjour() {
+    if is_macos; then bonjour_agent; return 0; fi
+    [ "${BONJOUR:-}" = on ] && return 0
+    # Compose leaves a service running when its profile is turned off: stop it here.
+    local ids
+    ids="$(docker ps -aq --filter "label=com.docker.compose.project=$PROJECT" \
+        --filter "label=com.docker.compose.service=bonjour" 2>/dev/null || true)"
+    if [ -n "$ids" ]; then
+        # shellcheck disable=SC2086
+        docker rm -f $ids >/dev/null 2>&1 || true
+        ok "Stopped announcing D-cubby on the network (Bonjour)."
+    fi
+}
+
+bonjour_agent() {
+    local plist="$HOME/Library/LaunchAgents/$BONJOUR_AGENT_LABEL.plist" domain new
+    domain="gui/$(id -u)"
+    if [ "${BONJOUR:-}" != on ]; then
+        [ -f "$plist" ] || return 0
+        launchctl bootout "$domain/$BONJOUR_AGENT_LABEL" >/dev/null 2>&1 || true
+        rm -f "$plist"
+        ok "Stopped announcing D-cubby on the network (Bonjour)."
+        return 0
+    fi
+    new="$(bonjour_agent_plist)"
+    if [ -f "$plist" ] && [ "$(cat "$plist")" = "$new" ] &&
+        launchctl print "$domain/$BONJOUR_AGENT_LABEL" >/dev/null 2>&1; then
+        return 0
+    fi
+    mkdir -p "$(dirname "$plist")"
+    launchctl bootout "$domain/$BONJOUR_AGENT_LABEL" >/dev/null 2>&1 || true
+    printf '%s\n' "$new" > "$plist"
+    if launchctl bootstrap "$domain" "$plist" >/dev/null 2>&1; then
+        ok "Announcing D-cubby on this network as $(mac_local_name) (Bonjour)."
+    else
+        warn "Couldn't start the Bonjour announcement (launchctl refused; are you logged in to this"
+        warn "Mac's desktop?). It starts at your next login: $plist"
+    fi
+}
+
+# Is the announcement running? For --check.
+bonjour_running() {
+    if is_macos; then launchctl print "gui/$(id -u)/$BONJOUR_AGENT_LABEL" >/dev/null 2>&1; return; fi
+    [ -n "$(docker ps -q --filter "label=com.docker.compose.project=$PROJECT" \
+        --filter "label=com.docker.compose.service=bonjour" 2>/dev/null || true)" ]
+}
+
+# The address of the public page that hands out the LAN HTTPS root certificate.
+trust_url() { printf 'http://%s/trust' "${CADDY_SITE_ADDRESS:-localhost}"; }
+
 configure_lan_https() {
-    local host lan
+    local host lan prev_site="" prev_extra="" suggested=""
     lan="$(lan_ip)"
+    # The address this install used before: kept working when it moves to a .local name.
+    if [ "${CADDY_TLS:-}" = internal ]; then prev_site="${CADDY_SITE_ADDRESS:-}"; prev_extra="${CADDY_EXTRA_NAMES:-}"; fi
+    ask_bonjour
     host="${APP_HOST:-}"
     if [ -z "$host" ]; then
         host="$(printf '%s' "${APP_URL:-}" | sed -e 's#^https\{0,1\}://##' -e 's#[:/].*##')"
     fi
     case "$host" in ''|localhost|127.*) host="${lan:-}" ;; esac
-    echo "Use this server's IP address, or a name every computer here can look up (like"
-    echo "dcubby.local). The certificate is made for exactly that address: people must use it."
+    if [ "$BONJOUR" = on ] && [ -z "${APP_HOST:-}" ]; then
+        case "$host" in
+            *.local) ;;
+            *) if is_macos; then suggested="$(mac_local_name)"; else suggested="$(free_local_name)"; fi
+               [ -n "$suggested" ] && host="$suggested" ;;
+        esac
+    fi
+    echo "Use a .local name (it keeps working when the IP address changes), this server's IP"
+    echo "address, or a name every computer here can look up. The certificate is made for"
+    echo "exactly that address: people must use it."
     while true; do
         ask host "Address people will use (IP or name)" "$host"
-        host="$(printf '%s' "$host" | tr '[:upper:]' '[:lower:]' | sed -e 's#^https\{0,1\}://##' -e 's#/.*##')"
+        host="$(printf '%s' "$host" | tr '[:upper:]' '[:lower:]' | sed -e 's#^https\{0,1\}://##' -e 's#/.*##' -e 's#\.$##')"
         case "$host" in
             '') ;;
             localhost|127.*) warn "Other computers can't reach $host. Use this server's address${lan:+ ($lan)}." ;;
             *:*) warn "Use an IPv4 address (like ${lan:-10.0.0.5}) or a name." ;;
+            *.*.local) warn "Use one word before .local (like dcubby.local)." ;;
+            *.local)
+                if [ "$BONJOUR" != on ]; then
+                    warn "Only Bonjour makes $host reach this server. Announce D-cubby on this network,"
+                    warn "or use the IP address${lan:+ ($lan)}."
+                    [ "$INTERACTIVE" = true ] || die "APP_HOST: a .local name needs BONJOUR=on"
+                    yes_no "Announce D-cubby on this network?" y && BONJOUR=on
+                    continue
+                fi
+                if is_macos && [ "$host" != "$(mac_local_name)" ]; then
+                    warn "On a Mac, D-cubby is announced under the Mac's own name: $(mac_local_name). Use that,"
+                    warn "or change the Mac's name in System Settings > General > Sharing first."
+                    [ "$INTERACTIVE" = true ] || die "APP_HOST must be $(mac_local_name) on this Mac"
+                    host="$(mac_local_name)"
+                    continue
+                fi
+                if ! is_macos && local_name_taken "$host"; then
+                    warn "Another device on this network already answers for $host."
+                    [ "$INTERACTIVE" = true ] || die "APP_HOST: $host is taken on this network"
+                    host="$(free_local_name)"
+                    continue
+                fi
+                break ;;
             *) break ;;
         esac
         [ "$INTERACTIVE" = true ] || die "APP_HOST must be this server's address on the network"
@@ -742,8 +953,33 @@ configure_lan_https() {
     CADDY_SITE_ADDRESS="$host"
     APP_URL="https://$host"
     RAILS_DISABLE_SSL=false
+
+    # The .local name the bonjour service answers for. With an IP address, any free name: the
+    # Mac app reads the address from the announcement, not from the name.
+    BONJOUR_NAME=""
+    if [ "$BONJOUR" = on ] && ! is_macos; then
+        case "$host" in *.local) BONJOUR_NAME="$host" ;; *) BONJOUR_NAME="$(free_local_name)" ;; esac
+    fi
+
+    # Moving from an address that computers already use: keep it on the certificate too.
+    CADDY_EXTRA_NAMES=""
+    if [ "$prev_site" = "$host" ]; then
+        CADDY_EXTRA_NAMES="$prev_extra"
+    elif [ -n "$prev_site" ] && is_ip_address "$prev_site"; then
+        echo "Computers and the Mac app set up with https://$prev_site can keep using it (until the"
+        echo "router gives this server another address)."
+        if yes_no "Keep https://$prev_site working too?" y; then CADDY_EXTRA_NAMES="$prev_site"; fi
+    fi
+    # Clients that connect to an IP address send no name: give them that address's certificate.
+    CADDY_DEFAULT_SNI="$host"
+    local name
+    for name in $CADDY_EXTRA_NAMES; do
+        if ! is_ip_address "$host" && is_ip_address "$name"; then CADDY_DEFAULT_SNI="$name"; break; fi
+    done
+
     info "Each computer that opens D-cubby must trust its certificate authority once. After"
-    info "the install, get it with: $(cli_hint ca-cert) (the steps are in the install guide)."
+    info "the install, open $(trust_url) on each one (or use $(cli_hint ca-cert));"
+    info "the steps are in the install guide."
     if [ -n "${CADDY_LOCAL_CA:-}" ]; then
         ok "Keeping this server's certificate authority, so computers that trust it keep working."
     fi
@@ -795,9 +1031,12 @@ configure_address() {
         fi
         HTTP_PORT=80; HTTPS_PORT=443
         CADDY_SITE_ADDRESS="$domain"
+        CADDY_EXTRA_NAMES=""; CADDY_DEFAULT_SNI=""
         CADDY_TLS=auto
         APP_URL="https://$domain"
         RAILS_DISABLE_SSL=false
+        # A server with a public domain is found by its name; nothing to announce.
+        BONJOUR=off; BONJOUR_NAME=""
     else
         host="${APP_HOST:-}"
         if [ -z "$host" ]; then
@@ -831,9 +1070,13 @@ configure_address() {
         case "$port" in *[!0-9]*|'') die "port must be a number" ;; esac
         HTTP_PORT="$port"; HTTPS_PORT="${HTTPS_PORT:-443}"
         CADDY_SITE_ADDRESS=":80"
+        CADDY_EXTRA_NAMES=""; CADDY_DEFAULT_SNI=""
         CADDY_TLS=auto
         if [ "$port" = 80 ]; then APP_URL="http://$host"; else APP_URL="http://$host:$port"; fi
         RAILS_DISABLE_SSL=true
+        ask_bonjour
+        BONJOUR_NAME=""
+        if [ "$BONJOUR" = on ] && ! is_macos; then BONJOUR_NAME="$(free_local_name)"; fi
         warn "Plain HTTP: passwords and files travel unencrypted. Use this only on a trusted network."
         if is_private_ipv4 "$host"; then
             info "Keep $host for this server: in your router's settings, reserve that address for it"
@@ -1076,7 +1319,8 @@ MIN_PASSPHRASE=12
 # Settings that describe this server rather than the library: a restore keeps this
 # server's own (its address, ports, folders, database password and tuning, and its backups:
 # the folder, passphrase and off-site bucket it was set up with).
-SERVER_KEYS="APP_VERSION APP_URL CADDY_SITE_ADDRESS CADDY_TLS RAILS_DISABLE_SSL HTTP_PORT HTTPS_PORT POSTGRES_PASSWORD
+SERVER_KEYS="APP_VERSION APP_URL CADDY_SITE_ADDRESS CADDY_EXTRA_NAMES CADDY_DEFAULT_SNI CADDY_TLS RAILS_DISABLE_SSL HTTP_PORT HTTPS_PORT
+BONJOUR BONJOUR_NAME BONJOUR_INSTANCE COMPOSE_PROFILES POSTGRES_PASSWORD
 STORAGE_HOST_PATH WATCHED_MOUNTS WATCHED_FOLDER_KEEP_ORIGINALS BACKUP_HOST_PATH BACKUP_PASSPHRASE
 BACKUP_OFFSITE_ENDPOINT BACKUP_OFFSITE_REGION BACKUP_OFFSITE_BUCKET BACKUP_OFFSITE_PREFIX
 BACKUP_OFFSITE_ACCESS_KEY_ID BACKUP_OFFSITE_SECRET_ACCESS_KEY BACKUP_OFFSITE_FORCE_PATH_STYLE
@@ -1769,8 +2013,9 @@ ca_cert_hint() {
     echo ""
     echo "  HTTPS on this network uses D-cubby's own certificate authority. On each computer"
     echo "  that opens D-cubby, trust it once (Keychain Access on a Mac, Trusted Root"
-    echo "  Certification Authorities on Windows). Save its certificate with:"
-    echo -e "    ${BOLD}$(cli_hint ca-cert)${NC}"
+    echo "  Certification Authorities on Windows). Download it on each computer from:"
+    echo -e "    ${BOLD}$(trust_url)${NC}"
+    echo -e "  or save it here with: ${BOLD}$(cli_hint ca-cert)${NC}"
     [ -n "$fp" ] && echo "  Its SHA-256 fingerprint: $fp"
 }
 
@@ -1790,6 +2035,7 @@ start_stack() {
         fi
     done
     save_local_ca
+    apply_bonjour
     if [ "$RAILS_DISABLE_SSL" = true ]; then
         if curl -fsS -o /dev/null "http://127.0.0.1:${HTTP_PORT}/health" 2>/dev/null; then ok "Reachable through the proxy on port $HTTP_PORT"
         else warn "The proxy on port $HTTP_PORT didn't answer from this machine; check a firewall."; fi
@@ -2077,7 +2323,8 @@ if [ "$MODE" = ca-cert ]; then
     ok "Saved D-cubby's root certificate to $CA_FILE_OPT"
     echo "  SHA-256 fingerprint: $(printf '%s\n' "$pem" | ca_fingerprint)"
     echo ""
-    echo "  Copy it to each computer that opens D-cubby, then trust it once:"
+    echo "  Copy it to each computer that opens D-cubby (or download it there from"
+    echo "  $(trust_url)), then trust it once:"
     echo "  - Mac: double-click it, choose the System keychain, then in Keychain Access open it,"
     echo "    expand Trust and set \"When using this certificate\" to Always Trust."
     echo "  - Windows: double-click it, Install Certificate, Local Machine, then place it in"
@@ -2113,9 +2360,21 @@ if [ "$MODE" = check ]; then
             if [ -z "${CADDY_LOCAL_CA:-}" ]; then
                 echo "     (no copy in .env yet: start D-cubby with $(cli_hint start) to save one)"
             fi
-            echo "     Computers must trust it: $(cli_hint ca-cert)"
+            echo "     Computers must trust it: $(trust_url) or $(cli_hint ca-cert)"
         else
             echo "FAIL https: Caddy has no certificate authority yet (is D-cubby running?)"; status=1
+        fi
+    fi
+    if [ "${BONJOUR:-}" = on ]; then
+        name="${BONJOUR_NAME:-dcubby.local}"
+        is_macos && name="$(mac_local_name)"
+        if bonjour_running; then
+            echo "OK   bonjour: announcing D-cubby on this network as $name"
+            if local_name_taken "$name"; then
+                echo "FAIL bonjour: another device also answers for $name"; status=1
+            fi
+        else
+            echo "FAIL bonjour: the announcement isn't running (start D-cubby with $(cli_hint start))"; status=1
         fi
     fi
     if [ $status -eq 0 ]; then ok "All configured integrations work."; else die "Some checks failed (see above)."; fi

@@ -12,6 +12,8 @@ export interface AppConfig {
   organization: { name: string; default_locale: string; logo_url: string | null } | null
   password_reset_by_email: boolean
   features: { desktop_sync: boolean }
+  /** LAN HTTPS: the public page that hands out the root certificate to trust. */
+  ca_trust_url?: string | null
   max_file_size_gb?: number | null
   ai_tagging_enabled?: boolean
   ai_provider?: string | null

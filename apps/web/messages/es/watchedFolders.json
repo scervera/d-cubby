@@ -83,6 +83,7 @@
     "title": "Cómo conectarse",
     "address": "Dirección de red",
     "signIn": "Inicia sesión con tu correo electrónico y una <link>contraseña de app</link>, no con la contraseña de tu cuenta.",
+    "trust": "Cada computadora debe confiar primero en el certificado de este servidor: <trust>consíguelo aquí</trust>, una vez por computadora.",
     "macTitle": "Mac (Finder)",
     "mac": "Elige <b>Ir → Conectarse al servidor…</b>, pega la dirección y haz clic en <b>Conectar</b>.",
     "windowsTitle": "Windows",

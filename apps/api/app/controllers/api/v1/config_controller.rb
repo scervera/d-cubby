@@ -14,7 +14,9 @@ module Api
           organization: org && OrganizationPresenter.public(org),
           password_reset_by_email: Integrations.smtp_enabled?,
           # Read by the Mac app before it signs in.
-          features: { desktop_sync: Dam.feature_flags[:desktop_sync] == true }
+          features: { desktop_sync: Dam.feature_flags[:desktop_sync] == true },
+          # LAN HTTPS: the public page that hands out the root certificate to trust.
+          ca_trust_url: ca_trust_url
         }
         if current_user
           ai = Integrations.ai_status
@@ -31,6 +33,17 @@ module Api
           )
         end
         render_success(config)
+      end
+
+      private
+
+      def ca_trust_url
+        return unless ENV["CADDY_TLS"] == "internal"
+
+        host = URI.parse(ENV.fetch("APP_URL", "")).host
+        "http://#{host}/trust" if host.present?
+      rescue URI::InvalidURIError
+        nil
       end
     end
   end

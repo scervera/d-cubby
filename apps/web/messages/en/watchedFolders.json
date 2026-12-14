@@ -83,6 +83,7 @@
     "title": "How to connect",
     "address": "Network address",
     "signIn": "Sign in with your email and an <link>app password</link>, not your account password.",
+    "trust": "Each computer must first trust this server's certificate: <trust>get it here</trust>, once per computer.",
     "macTitle": "Mac (Finder)",
     "mac": "Choose <b>Go → Connect to Server…</b>, paste the address and click <b>Connect</b>.",
     "windowsTitle": "Windows",

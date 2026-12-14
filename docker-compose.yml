@@ -39,6 +39,8 @@ services:
       - "${HTTPS_PORT:-443}:443/udp"
     environment:
       CADDY_SITE_ADDRESS: ${CADDY_SITE_ADDRESS:-:80}
+      CADDY_EXTRA_NAMES: ${CADDY_EXTRA_NAMES:-}
+      CADDY_DEFAULT_SNI: ${CADDY_DEFAULT_SNI:-${CADDY_SITE_ADDRESS:-:80}}
       CADDY_TLS: ${CADDY_TLS:-auto}
       MAX_UPLOAD_SIZE_GB: ${MAX_UPLOAD_SIZE_GB:-5}
     volumes:
@@ -56,6 +58,9 @@ services:
     environment:
       # Server-side requests (organization default language) go straight to Rails.
       API_INTERNAL_URL: http://api:3000
+      # LAN HTTPS: shown on the public /trust page, to check the downloaded certificate.
+      CADDY_TLS: ${CADDY_TLS:-auto}
+      CADDY_LOCAL_CA_FINGERPRINT: ${CADDY_LOCAL_CA_FINGERPRINT:-}
 
   # WebDAV for network drops into watched folders (docker/dav), behind caddy at /dav/.
   dav:
@@ -65,6 +70,23 @@ services:
       - drops:/drops
     depends_on:
       api: { condition: service_healthy }
+
+  # Announces the server on the local network (Bonjour): the Mac app lists it at sign-in,
+  # and BONJOUR_NAME (dcubby.local) finds it whatever its IP address. On only with the
+  # bonjour profile (COMPOSE_PROFILES=bonjour, set by install.sh), and only on Linux: it needs
+  # the host's own network, which Docker Desktop doesn't give.
+  bonjour:
+    image: ghcr.io/scervera/d-cubby-dav:${APP_VERSION:-latest}
+    profiles: [bonjour]
+    restart: unless-stopped
+    network_mode: host
+    entrypoint: ["/usr/bin/dcubby-bonjour"]
+    environment:
+      APP_URL: ${APP_URL:-}
+      APP_VERSION: ${APP_VERSION:-}
+      BONJOUR_NAME: ${BONJOUR_NAME:-}
+      BONJOUR_INSTANCE: ${BONJOUR_INSTANCE:-}
+      CADDY_LOCAL_CA_FINGERPRINT: ${CADDY_LOCAL_CA_FINGERPRINT:-}
 
   api:
     <<: *api

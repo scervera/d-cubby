@@ -11,9 +11,16 @@
 #                     A name that every computer can look up (dcubby.local) works too.
 #   :80               plain HTTP on any address (LAN / IP-only installs; not encrypted)
 #
+# CADDY_EXTRA_NAMES (optional): more addresses for the same site, separated by spaces. With
+#   LAN HTTPS, the IP address an install used before it moved to a .local name.
+# CADDY_DEFAULT_SNI: the certificate offered when a client sends no name (it connected to an
+#   IP address). docker-compose.yml defaults it to CADDY_SITE_ADDRESS.
+#
 # CADDY_TLS picks one of the tls_* snippets below: auto (default) or internal. install.sh
 # keeps the internal authority's root in .env (CADDY_LOCAL_CA), so it survives a reset or a
-# restore and the computers that trust it keep working.
+# restore and the computers that trust it keep working. With internal, the authority's root
+# certificate (never its key) is public at http://<address>/dcubby-ca.crt, with a help page at
+# /trust, so a computer can fetch it before it trusts the site.
 
 (tls_auto) {
 }
@@ -22,13 +29,57 @@
 	tls internal
 }
 
+# The root certificate of Caddy's own authority. Every request is rewritten to root.crt, so
+# nothing else in that folder (root.key) can be reached.
+(ca_cert) {
+	@ca_cert path /dcubby-ca.crt
+	handle @ca_cert {
+		root * /data/caddy/pki/authorities/local
+		rewrite * /root.crt
+		header Content-Type application/x-x509-ca-cert
+		header Content-Disposition "attachment; filename=\"dcubby-ca.crt\""
+		header Cache-Control no-store
+		file_server
+	}
+}
+
+(ca_site_auto) {
+}
+
+(redirects_auto) {
+}
+
+# Caddy's own HTTP-to-HTTPS redirects would win over the http:// site below.
+(redirects_internal) {
+	auto_https disable_redirects
+}
+
+# LAN HTTPS: plain HTTP serves the root certificate and the /trust page (a computer can't
+# open the HTTPS site until it trusts that certificate) and sends everything else to HTTPS.
+# An http:// site turns off Caddy's own redirect, so this one does it.
+(ca_site_internal) {
+	http:// {
+		import ca_cert
+
+		@trust path /trust /trust/ /_next/* /favicon.ico /icon.png /apple-icon.png /brand/*
+		handle @trust {
+			reverse_proxy web:3000
+		}
+
+		handle {
+			redir https://{host}{uri} 308
+		}
+	}
+}
+
 {
 	admin off
+	import redirects_{$CADDY_TLS:auto}
 	# The certificate authority lives in the caddy_data volume; computers trust it by hand.
 	skip_install_trust
 	# Clients send no SNI when they connect to an IP address, and in the container Caddy
 	# sees its own address, not the server's: without this it has no certificate to offer.
-	default_sni {$CADDY_SITE_ADDRESS::80}
+	default_sni {$CADDY_DEFAULT_SNI::80}
 	servers {
 		# Large uploads and long video streams.
 		timeouts {
@@ -39,7 +90,9 @@
 	}
 }
 
-{$CADDY_SITE_ADDRESS::80} {
+import ca_site_{$CADDY_TLS:auto}
+
+{$CADDY_SITE_ADDRESS::80} {$CADDY_EXTRA_NAMES:} {
 	import tls_{$CADDY_TLS:auto}
 
 	encode zstd gzip
@@ -60,6 +113,8 @@
 	handle @dav_internal {
 		respond 404
 	}
+
+	import ca_cert
 
 	@rails path /api/* /rails/active_storage/* /health
 	handle @rails {

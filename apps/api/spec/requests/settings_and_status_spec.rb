@@ -44,6 +44,14 @@ RSpec.describe "Organization, config and system status", type: :request do
     expect(json["features"]).to eq("desktop_sync" => Gem.loaded_specs.key?("dam-sync"))
   end
 
+  it "points LAN HTTPS clients at the page that hands out the root certificate" do
+    with_env("CADDY_TLS" => "internal", "APP_URL" => "https://dcubby.local") { get "/api/v1/config" }
+    expect(json["ca_trust_url"]).to eq("http://dcubby.local/trust")
+
+    with_env("CADDY_TLS" => "auto", "APP_URL" => "https://dam.example.org") { get "/api/v1/config" }
+    expect(json["ca_trust_url"]).to be_nil
+  end
+
   it "adds feature flags for signed-in users" do
     with_env(SECRETS.merge("DAM_MAX_FILE_SIZE_GB" => "5")) { get "/api/v1/config", headers: auth_headers(viewer) }
 

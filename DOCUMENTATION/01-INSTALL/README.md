@@ -73,19 +73,32 @@ Open the setup page, enter the token, and create your organization and owner acc
 ## LAN HTTPS
 
 On a home or office network without a domain name, choose *An address on this network, with
-HTTPS* and enter the server's IP address (for example `10.0.0.98`), or a name every computer
-can look up. D-cubby's own certificate authority then signs the certificate for that exact
-address, so always use it. Reserve that address for the server in your router (a DHCP
-reservation), or people's links stop working when it changes.
+HTTPS*. The installer then asks whether to announce D-cubby on the network (see
+[Bonjour](#bonjour-and-local-names)) and suggests a `.local` name: `dcubby.local` on Linux,
+or the Mac's own name (like `studio-mac.local`) when D-cubby runs on a Mac. You can also
+enter the server's IP address (for example `10.0.0.98`), or a name every computer can look up.
+
+D-cubby's own certificate authority signs the certificate for that exact address, so always
+use it. A `.local` name keeps working when the router gives the server a new IP address. With
+an IP address, reserve it for the server in your router (a DHCP reservation), or people's
+links stop working when it changes.
 
 Browsers, the Mac app and Finder only accept the certificate once the computer trusts
-D-cubby's certificate authority. Save its root certificate on the server:
+D-cubby's certificate authority. On each computer, open the trust page:
+
+```
+http://<your address>/trust       (for example http://dcubby.local/trust)
+```
+
+It downloads the root certificate (`dcubby-ca.crt`), shows its SHA-256 fingerprint and the
+steps for each kind of computer. It works without signing in and over plain HTTP, because the
+computer can't open the HTTPS site yet. You can also save the certificate on the server:
 
 ```bash
 dcubby ca-cert            # writes d-cubby-root-ca.crt and prints its SHA-256 fingerprint
 ```
 
-Copy that file to each computer, then:
+Then, on each computer:
 
 - **Mac:** double-click it and add it to the **System** keychain. In Keychain Access, open
   *Caddy Local Authority*, expand **Trust** and set *When using this certificate* to
@@ -95,8 +108,11 @@ Copy that file to each computer, then:
 - **iPhone and iPad:** AirDrop or email it, install the profile in Settings, then turn it
   on under Settings → General → About → Certificate Trust Settings.
 
-Check that the fingerprint shown there matches the one `dcubby ca-cert` printed.
-`dcubby check` prints it too.
+Check that the fingerprint shown there matches the one `dcubby ca-cert` printed on the
+server (`dcubby check` prints it too). This matters when you download it from the trust page:
+it comes over plain HTTP, so someone else on the same network could hand out their own
+certificate instead. The certificate is public (its private key never leaves the server), so
+the page gives nothing away.
 
 You trust the authority once. Every computer depends on it, so D-cubby keeps it:
 
@@ -108,13 +124,42 @@ You trust the authority once. Every computer depends on it, so D-cubby keeps it:
 
 If you choose a new one, trust it again on every computer.
 
+### Bonjour and .local names
+
+With *An address on this network* (LAN HTTPS or plain HTTP), D-cubby can announce itself on
+the local network with Bonjour (mDNS):
+
+- The Mac app lists it under **On this network** when you sign in.
+- Its `.local` name finds it whatever IP address it has.
+
+**On Linux,** the `bonjour` service does this (it uses the server's own network, which only
+Linux gives a container). The name is `dcubby.local`, or `dcubby-2.local` if another device
+already has it. If another device starts answering for the same name later, D-cubby stops
+announcing and logs why (`dcubby logs bonjour`), because the certificate is for that name.
+
+**On a Mac,** a LaunchAgent (`~/Library/LaunchAgents/org.dcubby.bonjour.plist`) announces
+D-cubby under the Mac's own name, while you're logged in. Change the name in System
+Settings → General → Sharing *before* you choose it: the certificate is made for it.
+
+**Moving from an IP address:** run `dcubby reconfigure`, choose the `.local` name, and keep
+the old address when asked. The certificate then covers both, so computers and the Mac app
+set up with `https://10.0.0.98` keep working while people move over. The certificate
+authority stays the same, so nothing needs trusting again.
+
+**Windows** looks up `.local` names itself on Windows 10 and 11, but some networks and VPNs
+block it. If `dcubby.local` doesn't open there, use the IP address, which the certificate also
+covers if you kept it.
+
+Settings in `.env`: `BONJOUR` (`on`/`off`), `BONJOUR_NAME`, `BONJOUR_INSTANCE` (the name shown
+in lists, `D-cubby` by default) and `CADDY_EXTRA_NAMES` (more addresses on the certificate).
+
 ## Everyday commands
 
 | Task | Command |
 |------|---------|
 | Change settings | `dcubby reconfigure` |
 | Test storage, email, AI and faces | `dcubby check --test-email you@example.org` |
-| LAN HTTPS: save the certificate computers must trust | `dcubby ca-cert` |
+| LAN HTTPS: save the certificate computers must trust | `dcubby ca-cert` (or `http://<address>/trust` on each computer) |
 | Upgrade | `dcubby upgrade` |
 | Status / logs | `dcubby status` · `dcubby logs` |
 | Stop / start | `dcubby stop` · `dcubby start` |
@@ -329,6 +374,9 @@ DAM_AI_PROVIDER=anthropic DAM_AI_API_KEY=sk-ant-… \
   computer doesn't trust D-cubby's certificate authority yet, or you opened another address
   than the one chosen at install (the certificate is only valid for that one). See
   [LAN HTTPS](#lan-https).
+- **`dcubby.local` doesn't open:** check `dcubby check` (it says whether the announcement
+  runs, and whether another device answers for the name) and `dcubby logs bonjour`. The
+  computer must be on the same network: Bonjour doesn't cross routers or most VPNs.
 - **Uploads fail with a folder you chose for files:** the app runs as user id 1000 —
   `sudo chown -R 1000:1000 /your/folder`.
 - **A local AI model can't be reached:** use the server's network address, not
