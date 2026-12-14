@@ -1,0 +1,61 @@
+# The dav service. Only the main Caddy reaches it (as /dav/*), on the Compose network.
+#
+#   /dav, /dav/       the drop folders this user may use: answered by Rails
+#   /dav/<slug>/...   one drop folder: Rails signs the user in and checks they may drop
+#                     (forward_auth), then WebDAV serves that user's own directory of the
+#                     folder's drop area, given by Rails in X-Dcubby-Dav-Root.
+
+{
+	admin off
+	order webdav before file_server
+	servers {
+		# Keep the client's address (X-Forwarded-For) from the main Caddy, for Rails'
+		# rate limits and audit log.
+		trusted_proxies static private_ranges
+		# Large uploads.
+		timeouts {
+			read_body 0
+			write 0
+			idle 5m
+		}
+	}
+}
+
+:8080 {
+	@root path /dav /dav/
+	handle @root {
+		# Puma only takes standard HTTP methods, so Rails gets a GET with the client's
+		# method in X-Forwarded-Method, as forward_auth sends it. route keeps this order.
+		route {
+			request_header X-Forwarded-Method {method}
+			method GET
+			rewrite * /api/v1/dav/root
+		}
+		reverse_proxy api:3000
+	}
+
+	handle /dav/* {
+		# forward_auth deletes any X-Dcubby-Dav-* header the client sent before copying
+		# Rails' values, so they can't be forged.
+		forward_auth api:3000 {
+			uri /api/v1/dav/authorize
+			# The auth request has no body; pass the upload's size on for Rails' limits.
+			header_up X-Dcubby-Content-Length {http.request.header.Content-Length}
+			copy_headers X-Dcubby-Dav-Root X-Dcubby-Dav-Prefix
+		}
+		webdav {
+			root {http.request.header.X-Dcubby-Dav-Root}
+			prefix {http.request.header.X-Dcubby-Dav-Prefix}
+		}
+	}
+
+	handle {
+		respond 404
+	}
+
+	log {
+		output stdout
+		format console
+		level WARN
+	}
+}

@@ -48,6 +48,14 @@ Dam.configure do |config|
   # read-write) for drop folders whose files move into D-cubby.
   config.watched_folder_keep_originals = ENV.fetch("WATCHED_FOLDER_KEEP_ORIGINALS", "true") != "false"
 
+  # Network drops: uploads over WebDAV (the dav service) land in <drop_root>/<folder>/<user>/
+  # and are imported as the person who dropped them. See app/services/network_drops.rb.
+  # DROP_ROOT is set by docker-compose.yml; development uses tmp/drops. Unset in production
+  # (installs from before network drops): drops are off.
+  config.drop_root = ENV["DROP_ROOT"].presence || (Rails.root.join("tmp/drops").to_s unless Rails.env.production?)
+  config.network_drops_unavailable_reason = ->(_org) { NetworkDrops.unavailable_reason }
+  config.dav_url_for = ->(folder) { NetworkDrops.dav_url(folder) }
+
   # AI auto-tagging is configured in .env: DAM_AI_PROVIDER (openai, anthropic or
   # openai_compatible), DAM_AI_MODEL, DAM_AI_API_KEY, DAM_AI_BASE_URL.
 end

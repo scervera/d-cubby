@@ -27,6 +27,9 @@ services:
         APP_VERSION: ${APP_VERSION:-0.0.0-dev}
         OPTIONAL_GEMS: ${OPTIONAL_GEMS:-}
       secrets: [github_token]
+  dav:
+    build:
+      context: ./docker/dav
   web:
     build:
       context: ./apps/web

@@ -24,7 +24,10 @@ module Api
             ai_provider: ai[:provider],
             face_detection_enabled: Dam.face_detection_enabled?,
             smtp_enabled: Integrations.smtp_enabled?,
-            watermark_enabled: org&.watermark_available? == true
+            watermark_enabled: org&.watermark_available? == true,
+            # Whether watched folders can take drops over WebDAV, and if not, why.
+            network_drops: { available: NetworkDrops.root.present? && NetworkDrops.unavailable_reason.nil?,
+                             reason: NetworkDrops.root.present? ? NetworkDrops.unavailable_reason : "Network drops aren't set up on this server." }
           )
         end
         render_success(config)

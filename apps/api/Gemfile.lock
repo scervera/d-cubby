@@ -8,8 +8,8 @@ GIT
 
 GIT
   remote: https://github.com/scervera/dam.git
-  revision: 89b6cddadbb69cad73636f3b9d29406255188e7d
-  tag: v0.8.0
+  revision: 8cd607d3f2a95bc0c4547830854743c5e1976d4c
+  branch: feature/network-drops
   specs:
     dam (0.8.0)
       aws-sdk-rekognition (~> 1.0)

@@ -510,9 +510,9 @@ prepare_images() {
     write_env_file "$PENDING_FILE"
     if [ "$BUILD" = true ]; then
         info "Building images from this checkout (first build takes a few minutes)…"
-        dc "$PENDING_FILE" build api web
+        dc "$PENDING_FILE" build api web dav
     else
-        local pull="api web"
+        local pull="api web dav"
         if is_private; then
             WORK_DIR="${WORK_DIR:-$(mktemp -d)}"  # made here, so the EXIT trap removes it
             # In a subshell, so a refused key or failed download can be answered (see
@@ -521,12 +521,13 @@ prepare_images() {
                 licensed_image_failed || break
             done
             write_env_file "$PENDING_FILE"  # the edition or key may have changed
-            if is_private; then pull="web"; fi
+            if is_private; then pull="web dav"; fi
         fi
         info "Downloading D-cubby ${APP_VERSION} images…"
         # shellcheck disable=SC2086
         if ! dc "$PENDING_FILE" pull --quiet $pull; then
-            if docker image inspect "$(api_image)" "ghcr.io/scervera/d-cubby-web:${APP_VERSION}" >/dev/null 2>&1; then
+            if docker image inspect "$(api_image)" "ghcr.io/scervera/d-cubby-web:${APP_VERSION}" \
+                    "ghcr.io/scervera/d-cubby-dav:${APP_VERSION}" >/dev/null 2>&1; then
                 warn "Couldn't download ${APP_VERSION}; using the copies already on this server."
             else
                 die "couldn't pull the images (check the version tag and your internet connection)"

@@ -1,5 +1,6 @@
 # D-cubby edge proxy. One origin for the browser:
 #   /api/*, /rails/active_storage/*, /health  -> Rails (api:3000)
+#   /dav, /dav/*                             -> WebDAV drop folders (dav:8080, docker/dav)
 #   everything else                          -> Next.js (web:3000)
 # Keep the Rails paths in sync with RAILS_PATHS in apps/web/next.config.ts.
 #
@@ -33,9 +34,24 @@
 		X-Frame-Options SAMEORIGIN
 	}
 
+	# /api/v1/dav/* is only for the dav service (it trusts X-Forwarded-Method/-Uri).
+	@dav_internal path /api/v1/dav/*
+	handle @dav_internal {
+		respond 404
+	}
+
 	@rails path /api/* /rails/active_storage/* /health
 	handle @rails {
 		reverse_proxy api:3000 {
+			flush_interval -1
+		}
+	}
+
+	# Network drops into watched folders (Finder, Windows Explorer, Cyberduck). Rails
+	# refuses to turn them on unless the site is served over HTTPS.
+	@dav path /dav /dav/*
+	handle @dav {
+		reverse_proxy dav:8080 {
 			flush_interval -1
 		}
 	}
