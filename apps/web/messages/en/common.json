@@ -49,5 +49,8 @@
     "roleLabel": "Role:",
     "defaultRole": "User",
     "folderPickerUnsupported": "Your browser doesn't support folder selection. Downloads will go to the default Downloads folder."
-  }
+  },
+  "copy": "Copy",
+  "copied": "Copied",
+  "copyFailed": "Couldn't copy. Select the text and copy it."
 }

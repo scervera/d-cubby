@@ -6,7 +6,8 @@
     "attach": "<b>Ordner auf dem Server anbinden.</b> D-cubby sieht nur Ordner, die angebunden sind. Führen Sie auf dem Server <code>dcubby watchers</code> aus und wählen oder erstellen Sie einen Ordner. Er erscheint hier unter /watched, zum Beispiel /watched/inbox.",
     "add": "<b>Hier hinzufügen.</b> Wählen Sie den Ordner oder einen seiner Unterordner und wie oft er durchsucht werden soll.",
     "import": "<b>Dateien hineinlegen.</b> Bei jedem Durchlauf werden die neuen Dateien importiert. Die Originale bleiben, wo sie sind.",
-    "tip": "Tipp: Binden Sie einmal einen übergeordneten Ordner an. Unterordner, die Sie später darin anlegen, erscheinen hier sofort, ohne dcubby watchers erneut auszuführen."
+    "tip": "Tipp: Binden Sie einmal einen übergeordneten Ordner an. Unterordner, die Sie später darin anlegen, erscheinen hier sofort, ohne dcubby watchers erneut auszuführen.",
+    "drops": "Damit Personen Dateien von ihren eigenen Computern ablegen können, bearbeite den Ordner und aktiviere die Netzwerkablage."
   },
   "refresh": "Aktualisieren",
   "addFolder": "Ordner hinzufügen",
@@ -64,6 +65,31 @@
     "activeLabel": "Aktiv (diesen Ordner prüfen)",
     "create": "Ordner hinzufügen",
     "update": "Speichern"
+  },
+  "drops": {
+    "badge": "Netzwerkablage",
+    "legend": "Netzwerkablage",
+    "enable": "Ablage über das Netzwerk erlauben",
+    "enableHint": "Personen legen Dateien aus dem Finder, dem Windows Explorer oder Cyberduck in diesen Ordner ab und melden sich mit einem App-Passwort an. Jede Datei wird im Namen der Person importiert, die sie abgelegt hat.",
+    "accessLabel": "Wer Dateien ablegen darf",
+    "accessWriters": "Alle, die hochladen dürfen",
+    "accessGroups": "Nur Mitglieder dieser Gruppen",
+    "groupsLabel": "Gruppen, die Dateien ablegen dürfen",
+    "groupsLoading": "Gruppen werden geladen …",
+    "noGroups": "Es gibt noch keine Gruppen. Erstelle eine unter Gruppen.",
+    "viewersNever": "Betrachter können nie Dateien ablegen."
+  },
+  "connect": {
+    "title": "So verbindest du dich",
+    "address": "Netzwerkadresse",
+    "signIn": "Melde dich mit deiner E-Mail-Adresse und einem <link>App-Passwort</link> an, nicht mit deinem Kontopasswort.",
+    "macTitle": "Mac (Finder)",
+    "mac": "Wähle <b>Gehe zu → Mit Server verbinden …</b>, füge die Adresse ein und klicke auf <b>Verbinden</b>.",
+    "windowsTitle": "Windows",
+    "windows": "Klicke im Explorer mit der rechten Maustaste auf <b>Dieser PC</b>, wähle <b>Netzlaufwerk verbinden …</b>, füge die Adresse ein und aktiviere <b>Verbindung mit anderen Anmeldeinformationen herstellen</b>.",
+    "cyberduckTitle": "Cyberduck",
+    "cyberduck": "Klicke auf <b>Neue Verbindung</b>, wähle <b>WebDAV (HTTPS)</b> und füge die Adresse als Server ein.",
+    "privacy": "Jede Person sieht nur die Dateien, die sie selbst abgelegt hat und die noch nicht importiert wurden."
   },
   "history": {
     "title": "Prüfverlauf",

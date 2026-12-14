@@ -14,6 +14,7 @@ x-app-env: &app-env
   RAILS_ENV: production
   DATABASE_URL: postgresql://d_cubby:${POSTGRES_PASSWORD:?run ./install.sh first}@postgres:5432/d_cubby
   WATCHED_FOLDER_ROOTS: /watched
+  DROP_ROOT: /drops
 
 x-api: &api
   # OPTIONAL_GEMS=sync: the licensed image with desktop sync (loaded by the installer with
@@ -25,6 +26,8 @@ x-api: &api
   volumes:
     # STORAGE_HOST_PATH: a host directory, or the named volume "storage" (default).
     - ${STORAGE_HOST_PATH:-storage}:/rails/storage
+    # Network drops (WebDAV uploads) waiting to be imported; shared with the dav service.
+    - drops:/drops
 
 services:
   caddy:
@@ -36,6 +39,7 @@ services:
       - "${HTTPS_PORT:-443}:443/udp"
     environment:
       CADDY_SITE_ADDRESS: ${CADDY_SITE_ADDRESS:-:80}
+      CADDY_TLS: ${CADDY_TLS:-auto}
       MAX_UPLOAD_SIZE_GB: ${MAX_UPLOAD_SIZE_GB:-5}
     volumes:
       - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
@@ -44,6 +48,7 @@ services:
     depends_on:
       api: { condition: service_healthy }
       web: { condition: service_healthy }
+      dav: { condition: service_started }
 
   web:
     image: ghcr.io/scervera/d-cubby-web:${APP_VERSION:-latest}
@@ -51,6 +56,15 @@ services:
     environment:
       # Server-side requests (organization default language) go straight to Rails.
       API_INTERNAL_URL: http://api:3000
+
+  # WebDAV for network drops into watched folders (docker/dav), behind caddy at /dav/.
+  dav:
+    image: ghcr.io/scervera/d-cubby-dav:${APP_VERSION:-latest}
+    restart: unless-stopped
+    volumes:
+      - drops:/drops
+    depends_on:
+      api: { condition: service_healthy }
 
   api:
     <<: *api
@@ -83,6 +97,7 @@ services:
 
 volumes:
   storage:
+  drops:
   pgdata:
   caddy_data:
   caddy_config:

@@ -6,8 +6,11 @@ import { ExclamationTriangleIcon } from '@heroicons/react/24/outline'
 
 import { Button, CheckField, SelectField, TextField } from '@/components/forms/fields'
 import Modal from '@/components/ui/Modal'
+import { useAppConfig } from '@/hooks/useAppConfig'
+import { groupsApi, type Group } from '@/lib/groupsApi'
 import {
   watchedFoldersApi,
+  type DropAccess,
   type ScanFrequencyUnit,
   type WatchedFolder,
   type WatchedFolderChoices,
@@ -40,7 +43,16 @@ export default function WatchedFolderForm({
   const [maxSizeGb, setMaxSizeGb] = useState(folder ? Math.max(1, Math.round(folder.max_file_size_bytes / GB)) : 10)
   const [autoTags, setAutoTags] = useState(folder?.auto_tags ?? '')
   const [active, setActive] = useState(folder?.active ?? true)
+  const [networkDrops, setNetworkDrops] = useState(folder?.network_drops ?? false)
+  const [dropAccess, setDropAccess] = useState<DropAccess>(folder?.drop_access ?? 'writers')
+  const [dropGroupIds, setDropGroupIds] = useState<number[]>(folder?.drop_group_ids ?? [])
+  const [groups, setGroups] = useState<Group[] | null>(null)
   const [saving, setSaving] = useState(false)
+  const { config } = useAppConfig()
+  // Drops can't be turned on (no HTTPS, or no drop volume); a folder that has them on can
+  // still turn them off.
+  const dropsUnavailable = config?.network_drops?.available === false
+  const dropsReason = config?.network_drops?.reason
   const formId = useId()
 
   // The folders D-cubby can see, for the picker. Without them (still loading, failed, or none
@@ -48,6 +60,17 @@ export default function WatchedFolderForm({
   const [choices, setChoices] = useState<WatchedFolderChoices | null>(null)
   const [choicesFailed, setChoicesFailed] = useState(false)
   const [typing, setTyping] = useState(false)
+
+  useEffect(() => {
+    if (!networkDrops || dropAccess !== 'groups' || groups) return
+    groupsApi
+      .list()
+      .then(setGroups)
+      .catch(() => setGroups([]))
+  }, [networkDrops, dropAccess, groups])
+
+  const toggleGroup = (id: number, on: boolean) =>
+    setDropGroupIds((ids) => (on ? [...new Set([...ids, id])] : ids.filter((g) => g !== id)))
 
   useEffect(() => {
     let cancelled = false
@@ -93,6 +116,9 @@ export default function WatchedFolderForm({
         max_file_size_bytes: maxSizeGb * GB,
         auto_tags: autoTags.trim(),
         active,
+        network_drops: networkDrops,
+        drop_access: dropAccess,
+        drop_group_ids: dropAccess === 'groups' ? dropGroupIds : [],
       })
     } finally {
       setSaving(false)
@@ -226,6 +252,49 @@ export default function WatchedFolderForm({
           placeholder={t('form.autoTagsPlaceholder')}
         />
         <CheckField label={t('form.activeLabel')} checked={active} onChange={(e) => setActive(e.target.checked)} />
+
+        <fieldset className="space-y-3 border-t pt-4">
+          <legend className="sr-only">{t('drops.legend')}</legend>
+          <CheckField
+            label={t('drops.enable')}
+            hint={dropsUnavailable && !networkDrops ? dropsReason : t('drops.enableHint')}
+            checked={networkDrops}
+            disabled={dropsUnavailable && !networkDrops}
+            onChange={(e) => setNetworkDrops(e.target.checked)}
+          />
+          {networkDrops && (
+            <div className="space-y-3 pl-6">
+              <SelectField
+                id="wf-drop-access"
+                label={t('drops.accessLabel')}
+                value={dropAccess}
+                onChange={(e) => setDropAccess(e.target.value as DropAccess)}
+              >
+                <option value="writers">{t('drops.accessWriters')}</option>
+                <option value="groups">{t('drops.accessGroups')}</option>
+              </SelectField>
+              {dropAccess === 'groups' && (
+                <div className="space-y-2" role="group" aria-label={t('drops.groupsLabel')}>
+                  {groups === null ? (
+                    <p className="text-sm text-subtle">{t('drops.groupsLoading')}</p>
+                  ) : groups.length === 0 ? (
+                    <p className="text-sm text-subtle">{t('drops.noGroups')}</p>
+                  ) : (
+                    groups.map((group) => (
+                      <CheckField
+                        key={group.id}
+                        label={group.name}
+                        checked={dropGroupIds.includes(group.id)}
+                        onChange={(e) => toggleGroup(group.id, e.target.checked)}
+                      />
+                    ))
+                  )}
+                </div>
+              )}
+              <p className="text-xs text-subtle">{t('drops.viewersNever')}</p>
+            </div>
+          )}
+        </fieldset>
       </form>
     </Modal>
   )

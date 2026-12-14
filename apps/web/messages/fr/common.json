@@ -49,5 +49,8 @@
     "roleLabel": "Rôle :",
     "defaultRole": "Utilisateur",
     "folderPickerUnsupported": "Votre navigateur ne prend pas en charge la sélection de dossiers. Les téléchargements iront dans le dossier Téléchargements par défaut."
-  }
+  },
+  "copy": "Copier",
+  "copied": "Copié",
+  "copyFailed": "Copie impossible. Sélectionnez le texte et copiez-le."
 }

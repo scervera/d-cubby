@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_14_100200) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_14_110100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -41,6 +41,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_100200) do
     t.bigint "blob_id", null: false
     t.string "variation_digest", null: false
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
+  end
+
+  create_table "app_passwords", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "name", null: false
+    t.string "token_digest", null: false
+    t.datetime "last_used_at"
+    t.datetime "revoked_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["token_digest"], name: "index_app_passwords_on_token_digest", unique: true
+    t.index ["user_id"], name: "index_app_passwords_on_user_id"
   end
 
   create_table "backup_runs", force: :cascade do |t|
@@ -366,8 +378,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_100200) do
     t.integer "total_files_found", default: 0
     t.integer "total_files_processed", default: 0
     t.datetime "updated_at", null: false
+    t.boolean "network_drops", default: false, null: false
+    t.string "drop_access", default: "writers", null: false
+    t.json "drop_group_ids", default: [], null: false
+    t.string "dav_slug"
     t.index ["active"], name: "index_dam_watched_folders_on_active"
     t.index ["next_scan_at"], name: "index_dam_watched_folders_on_next_scan_at"
+    t.index ["tenant_id", "dav_slug"], name: "index_dam_watched_folders_on_tenant_id_and_dav_slug", unique: true
     t.index ["tenant_id", "path"], name: "index_dam_watched_folders_on_tenant_id_and_path", unique: true
     t.index ["tenant_id"], name: "index_dam_watched_folders_on_tenant_id"
   end
@@ -575,6 +592,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_100200) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "app_passwords", "users", on_delete: :cascade
   add_foreign_key "backup_runs", "users", column: "requested_by_id", on_delete: :nullify
   add_foreign_key "dam_asset_tags", "dam_assets", column: "asset_id"
   add_foreign_key "dam_asset_tags", "dam_tags", column: "tag_id"

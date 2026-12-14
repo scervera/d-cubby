@@ -6,7 +6,8 @@
     "attach": "<b>Conecta una carpeta en el servidor.</b> D-cubby solo ve las carpetas conectadas. En el servidor, ejecuta <code>dcubby watchers</code> y elige o crea una carpeta. Aparece aquí bajo /watched; por ejemplo, /watched/inbox.",
     "add": "<b>Añádela aquí.</b> Selecciona la carpeta o una de sus subcarpetas e indica cada cuánto revisarla.",
     "import": "<b>Pon archivos en ella.</b> En cada revisión se importan los archivos nuevos. Los originales se quedan donde están.",
-    "tip": "Consejo: conecta una carpeta principal una sola vez. Las subcarpetas que crees dentro después aparecen aquí al momento, sin volver a ejecutar dcubby watchers."
+    "tip": "Consejo: conecta una carpeta principal una sola vez. Las subcarpetas que crees dentro después aparecen aquí al momento, sin volver a ejecutar dcubby watchers.",
+    "drops": "Para que las personas dejen archivos desde sus propios ordenadores, edita la carpeta y activa la entrega por red."
   },
   "refresh": "Actualizar",
   "addFolder": "Añadir carpeta",
@@ -64,6 +65,31 @@
     "activeLabel": "Activa (escanear esta carpeta)",
     "create": "Añadir carpeta",
     "update": "Guardar"
+  },
+  "drops": {
+    "badge": "Entrega por red",
+    "legend": "Entrega por red",
+    "enable": "Permitir dejar archivos por la red",
+    "enableHint": "Las personas dejan archivos en esta carpeta desde Finder, el Explorador de Windows o Cyberduck, iniciando sesión con una contraseña de app. Cada archivo se importa a nombre de quien lo dejó.",
+    "accessLabel": "Quién puede dejar archivos",
+    "accessWriters": "Todos los que pueden subir archivos",
+    "accessGroups": "Solo los miembros de estos grupos",
+    "groupsLabel": "Grupos que pueden dejar archivos",
+    "groupsLoading": "Cargando grupos…",
+    "noGroups": "Todavía no hay grupos. Crea uno en Grupos.",
+    "viewersNever": "Los lectores nunca pueden dejar archivos."
+  },
+  "connect": {
+    "title": "Cómo conectarse",
+    "address": "Dirección de red",
+    "signIn": "Inicia sesión con tu correo electrónico y una <link>contraseña de app</link>, no con la contraseña de tu cuenta.",
+    "macTitle": "Mac (Finder)",
+    "mac": "Elige <b>Ir → Conectarse al servidor…</b>, pega la dirección y haz clic en <b>Conectar</b>.",
+    "windowsTitle": "Windows",
+    "windows": "En el Explorador de archivos, haz clic derecho en <b>Este equipo</b>, elige <b>Conectar a unidad de red…</b>, pega la dirección y marca <b>Conectar con otras credenciales</b>.",
+    "cyberduckTitle": "Cyberduck",
+    "cyberduck": "Haz clic en <b>Abrir conexión</b>, elige <b>WebDAV (HTTPS)</b> y pega la dirección como servidor.",
+    "privacy": "Cada persona solo ve los archivos que dejó y que aún no se han importado."
   },
   "history": {
     "title": "Historial de escaneos",

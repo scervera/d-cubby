@@ -7,6 +7,8 @@
 #   dcubby reconfigure             change settings
 #   dcubby watchers                attach folders for watched folders (only those questions)
 #   dcubby check [--test-email A]  live-test storage, email, AI and face detection
+#   dcubby ca-cert [FILE]          LAN HTTPS: save the root certificate each computer must
+#                                  trust (default ./d-cubby-root-ca.crt) and show its fingerprint
 #   dcubby license add KEY         switch to the Licensed Edition (business use, and
 #                                  desktop sync for the D-cubby Mac app)
 #   dcubby license remove          go back to the Community Edition
@@ -368,6 +370,12 @@ case "$COMMAND" in
     reconfigure) need_install; need_current_files; installer --reconfigure "$@" ;;
     watchers)    need_install; need_current_files; installer --watchers "$@" ;;
     check)       need_install; need_current_files; installer --check "$@" ;;
+    ca-cert)
+        need_install; need_current_files
+        file="${1:-d-cubby-root-ca.crt}"
+        case "$file" in /*) ;; *) file="$PWD/$file" ;; esac
+        installer --ca-cert "$file"
+        ;;
 
     license)
         need_install

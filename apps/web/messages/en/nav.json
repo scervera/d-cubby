@@ -24,5 +24,6 @@
   "theme": "Theme",
   "account": "My account",
   "devices": "Devices",
+  "appPasswords": "App passwords",
   "logout": "Sign out"
 }

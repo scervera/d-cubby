@@ -99,8 +99,10 @@ Servers that already upgraded move forward with `dcubby upgrade`.
 
 ### Selling one
 
-1. **Issue the key** from your dam-sync checkout, with your private signing key:
+1. **Issue the key** with your private signing key. `bin/license` is in the private dam-sync
+   repository, not in d-cubby, so run it from your dam-sync checkout:
    ```bash
+   cd ~/path/to/dam-sync
    bin/license issue --customer "Acme Media" --expires 2027-12-31 --max-devices 25 --private-key ~/path/to/signing-key.pem
    ```
    Leave out `--max-devices` for no device limit. The output is the key (`DCUBBY1.…`).

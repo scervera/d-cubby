@@ -49,5 +49,8 @@
     "roleLabel": "Função:",
     "defaultRole": "Usuário",
     "folderPickerUnsupported": "Seu navegador não suporta seleção de pastas. Os downloads irão para a pasta padrão de Downloads."
-  }
+  },
+  "copy": "Copiar",
+  "copied": "Copiado",
+  "copyFailed": "Não foi possível copiar. Selecione o texto e copie-o."
 }

@@ -29,6 +29,7 @@ import {
   type WatchedFolder,
   type WatchedFolderInput,
 } from '@/lib/watchedFoldersApi'
+import DropConnectPanel from './DropConnectPanel'
 import NotificationsModal from './NotificationsModal'
 import ScanHistoryModal from './ScanHistoryModal'
 import WatchedFolderForm from './WatchedFolderForm'
@@ -173,6 +174,7 @@ export default function WatchedFolders() {
             <li>{t.rich('how.import', richText)}</li>
           </ol>
           <p className="text-muted">{t('how.tip')}</p>
+          <p className="text-muted">{t('how.drops')}</p>
         </div>
       </section>
 
@@ -196,6 +198,7 @@ export default function WatchedFolders() {
                       {s.icon}
                       <h3 className="text-sm font-semibold text-fg">{folder.name}</h3>
                       <Badge tone={s.tone}>{s.text}</Badge>
+                      {folder.network_drops && <Badge tone="accent">{t('drops.badge')}</Badge>}
                     </div>
                     <p className="mt-1 break-all font-mono text-xs text-muted">{folder.path}</p>
                     {folder.active && !folder.can_scan && <p className="mt-2 text-sm text-danger-text">{t('inaccessibleHint')}</p>}
@@ -234,6 +237,8 @@ export default function WatchedFolders() {
                       {folder.last_scanned_at && <p>{t('lastScanned', { time: new Date(folder.last_scanned_at).toLocaleString() })}</p>}
                       {folder.active && folder.next_scan_at && <p>{t('nextScan', { time: new Date(folder.next_scan_at).toLocaleString() })}</p>}
                     </div>
+
+                    {folder.network_drops && folder.dav_url && <DropConnectPanel url={folder.dav_url} />}
                   </div>
 
                   <div className="flex flex-wrap items-center gap-1">

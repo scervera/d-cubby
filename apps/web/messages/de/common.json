@@ -49,5 +49,8 @@
     "roleLabel": "Rolle:",
     "defaultRole": "Benutzer",
     "folderPickerUnsupported": "Ihr Browser unterstützt keine Ordnerauswahl. Downloads werden im standardmäßigen Downloads-Ordner gespeichert."
-  }
+  },
+  "copy": "Kopieren",
+  "copied": "Kopiert",
+  "copyFailed": "Kopieren fehlgeschlagen. Markiere den Text und kopiere ihn."
 }

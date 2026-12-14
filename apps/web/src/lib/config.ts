@@ -26,6 +26,12 @@ export const API_ENDPOINTS = {
     STATUS: '/system/status',
     CHECK: (name: string) => `/system/checks/${name}`,
   },
+  // Passwords for Finder, Windows Explorer and Cyberduck (WebDAV drop folders)
+  APP_PASSWORDS: {
+    LIST: '/app_passwords',
+    CREATE: '/app_passwords',
+    REVOKE: (id: number | string) => `/app_passwords/${id}`,
+  },
   BACKUPS: {
     SHOW: '/backups',
     CREATE: '/backups',

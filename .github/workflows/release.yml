@@ -3,6 +3,7 @@ name: Release
 # Push a tag like v0.1.0 to publish:
 #   ghcr.io/scervera/d-cubby-api:<version>, :<major>.<minor>, :latest  (linux/amd64 + arm64)
 #   ghcr.io/scervera/d-cubby-web:<same tags>
+#   ghcr.io/scervera/d-cubby-dav:<same tags>  (Caddy + WebDAV for network drops, docker/dav)
 #   a GitHub release with d-cubby-<version>.tar.gz and d-cubby.tar.gz (dcubby, install.sh,
 #   docker-compose.yml, ...) and get-dcubby.sh
 #   Formula/dcubby.rb in scervera/homebrew-tap (brew install scervera/tap/dcubby), for
@@ -26,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: [api, web]
+        image: [api, web, dav]
         arch: [amd64, arm64]
         include:
           - image: api
@@ -35,6 +36,9 @@ jobs:
           - image: web
             context: apps/web
             file: apps/web/Dockerfile
+          - image: dav
+            context: docker/dav
+            file: docker/dav/Dockerfile
           - arch: amd64
             runner: ubuntu-24.04
           - arch: arm64
@@ -82,7 +86,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        image: [api, web]
+        image: [api, web, dav]
     steps:
       - uses: actions/download-artifact@v4
         with:

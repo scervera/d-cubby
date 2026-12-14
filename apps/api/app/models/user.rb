@@ -17,6 +17,7 @@ class User < ApplicationRecord
   has_many :owned_drop_zones, class_name: "Dam::DropZone", foreign_key: :owner_id, dependent: :destroy
   has_many :drop_zone_subscriptions, class_name: "Dam::DropZoneSubscription", dependent: :destroy
   has_many :subscribed_drop_zones, through: :drop_zone_subscriptions, source: :drop_zone
+  has_many :app_passwords, dependent: :delete_all
 
   normalizes :email, with: ->(email) { email.strip.downcase }
 
@@ -27,6 +28,9 @@ class User < ApplicationRecord
   validates :locale, inclusion: { in: Organization::LOCALES }, allow_nil: true
 
   before_save :revoke_tokens, if: -> { will_save_change_to_password_digest? || will_save_change_to_disabled_at? }
+  # Whatever signs a user's sessions out (new password, disabled, token_version bumped)
+  # also revokes their app passwords.
+  after_update :revoke_app_passwords, if: :saved_change_to_token_version?
 
   # Reset links stop working once the password changes.
   generates_token_for :password_reset, expires_in: 1.hour do
@@ -71,5 +75,9 @@ class User < ApplicationRecord
 
   def revoke_tokens
     self.token_version += 1 unless new_record?
+  end
+
+  def revoke_app_passwords
+    app_passwords.active.update_all(revoked_at: Time.current)
   end
 end

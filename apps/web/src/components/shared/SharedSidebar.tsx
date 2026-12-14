@@ -15,6 +15,7 @@ import {
   EyeIcon,
   FolderIcon,
   InboxArrowDownIcon,
+  KeyIcon,
   MusicalNoteIcon,
   PhotoIcon,
   ServerStackIcon,
@@ -27,7 +28,7 @@ import {
 
 import { useAppConfig } from '@/hooks/useAppConfig'
 import { useAuth } from '@/hooks/useAuth'
-import { isAdmin } from '@/lib/auth/permissions'
+import { canWrite, isAdmin } from '@/lib/auth/permissions'
 import { smartFoldersApi, type SmartFolder } from '@/lib/smartFoldersApi'
 
 export type SidebarPage =
@@ -216,6 +217,13 @@ export default function SharedSidebar({
               <button type="button" onClick={() => router.push('/settings/devices')} className={itemClass(pathname === '/settings/devices')}>
                 <ComputerDesktopIcon className={iconClass(pathname === '/settings/devices')} />
                 <span>{t('devices')}</span>
+              </button>
+            )}
+            {/* App passwords are for dropping files over WebDAV, which viewers can't do. */}
+            {canWrite(user) && (
+              <button type="button" onClick={() => router.push('/settings/app-passwords')} className={itemClass(pathname === '/settings/app-passwords')}>
+                <KeyIcon className={iconClass(pathname === '/settings/app-passwords')} />
+                <span>{t('appPasswords')}</span>
               </button>
             )}
             <button type="button" onClick={handleLogout} className={itemClass(false)}>
