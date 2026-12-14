@@ -152,7 +152,7 @@ while [ $# -gt 0 ]; do
         --reconfigure) MODE=reconfigure ;;
         --watchers) MODE=watchers ;;
         --check) MODE=check ;;
-        --ca-cert) [ -n "${2:-}" ] || die "--ca-cert needs a file name"; MODE=ca-cert; CA_FILE_OPT="$2"; shift ;;
+        --ca-cert) [ -n "${2:-}" ] || die "--ca-cert needs a file name"; MODE="ca-cert"; CA_FILE_OPT="$2"; shift ;;
         --non-interactive) INTERACTIVE=false ;;
         --version) [ -n "${2:-}" ] || die "--version needs a tag"; VERSION_OPT="$2"; shift ;;
         --build) BUILD=true ;;
