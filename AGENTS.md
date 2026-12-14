@@ -4,7 +4,7 @@ Single source of truth for Claude Code, Cursor and other agents. Prefer linking 
 
 ## Overview
 
-**D-cubby** is a free, self-hosted digital asset management (DAM) app for a single organization. It is a monorepo: `apps/api` (Rails API) + `apps/web` (Next.js). The DAM itself comes from the [`dam` gem](https://github.com/scervera/dam); this repo is the host app (organization, users, auth, setup, settings) plus the web UI. Distributed as two Docker images (`ghcr.io/scervera/d-cubby-{api,web}`) run with Docker Compose behind Caddy.
+**D-cubby** is a free, self-hosted digital asset management (DAM) app for a single organization. It is a monorepo: `apps/api` (Rails API) + `apps/web` (Next.js). The DAM itself comes from the [`dam` gem](https://github.com/scervera/dam); this repo is the host app (organization, users, auth, setup, settings) plus the web UI. Distributed as Docker images (`ghcr.io/scervera/d-cubby-{api,web,dav}`) run with Docker Compose behind Caddy.
 
 ## Stack
 
@@ -13,7 +13,7 @@ Single source of truth for Claude Code, Cursor and other agents. Prefer linking 
 | API | Ruby on Rails (API mode), Puma, `dam` gem mounted at `/api/v1` |
 | DB / jobs / cache | PostgreSQL 17; Solid Queue and Solid Cache in the same database (no Redis) |
 | Web | Next.js App Router, TypeScript, Tailwind CSS |
-| Distribution | Docker Compose: `caddy`, `web`, `api`, `worker` (`bin/jobs`), `postgres` |
+| Distribution | Docker Compose: `caddy`, `web`, `api`, `worker` (`bin/jobs`), `postgres`, `dav` (WebDAV network drops: Caddy with a vendored, patched `caddy-webdav` in `docker/dav/`) |
 
 ## Commands
 
@@ -24,6 +24,7 @@ Single source of truth for Claude Code, Cursor and other agents. Prefer linking 
 | Host dev (web `:4080`, API `:4081`, jobs) | `bin/dev` (`-v` streams output) |
 | Stop / restart | `bin/dev-stop` (`--all` also stops Postgres) / `bin/restart` |
 | Follow logs | `bin/dev-logs [rails\|jobs\|nextjs]` |
+| Network drops (WebDAV) | not under `bin/dev` (no `dav` service): test on the stack built with `./install.sh --build`, with HTTPS |
 | Env template | `env.development.example` → root `.env.local` (synced into apps by `bin/dev`) |
 
 Open http://localhost:4080 only. Next.js proxies `/api` and `/rails/active_storage` to Rails in development (`apps/web/next.config.ts`); Caddy does the same in production.
@@ -37,7 +38,8 @@ Open http://localhost:4080 only. Next.js proxies `/api` and `/rails/active_stora
 | Licensed image: publish after a release / the download Worker | `bin/publish-private-image VERSION` · `packaging/download-worker/` (README there; `npm test`) |
 | Release (tag, wait for the workflow, publish the licensed image) | `bin/release VERSION`; rerun to finish a stopped release |
 | Release checklist, secrets, license lifecycle | `DOCUMENTATION/03-DEVELOPMENT/releasing-and-licensing.md` |
-| Files | `docker-compose.yml` (pulls `ghcr.io/scervera/d-cubby-{api,web}`), `docker-compose.build.yml`, `docker/Caddyfile`, `.env.example` |
+| LAN HTTPS (`CADDY_TLS=internal`) | Caddy's own CA; its root is kept in `.env` as `CADDY_LOCAL_CA` and synced into `caddy_data` by `start_stack` in `install.sh`; `./install.sh --ca-cert FILE` / `dcubby ca-cert` |
+| Files | `docker-compose.yml` (pulls `ghcr.io/scervera/d-cubby-{api,web,dav}`), `docker-compose.build.yml`, `docker/Caddyfile`, `.env.example` |
 | Release | push a `v*` tag → `.github/workflows/release.yml` (multi-arch images + install bundle) |
 
 ### API (`cd apps/api`)
@@ -68,6 +70,8 @@ Open http://localhost:4080 only. Next.js proxies `/api` and `/rails/active_stora
 | Users | `GET/PATCH /users/me`; `GET/POST /users`, `PATCH /users/:id`, `POST /users/:id/reset_password` |
 | Organization | `GET/PATCH /organization` (name, locale, retention days, logo) |
 | Dashboard / system | `GET /dashboard/stats`; `GET /system/status`, `POST /system/checks/:name` |
+| App passwords (for WebDAV; current user only) | `GET/POST /app_passwords`, `DELETE /app_passwords/:id` |
+| Network drops (WebDAV; only the `dav` service calls these, the edge Caddy returns 404 for them) | `GET /dav/authorize` (forward_auth: Basic auth with email + app password, folder access, limits; returns the user's drop dir), `GET /dav/root` (PROPFIND of `/dav/`). Code: `Api::V1::DavController`, `NetworkDrops`, `DavAuthThrottle`, `AppPassword`. Drops land in the `drops` volume at `/drops/<folder_id>/<user_id>/`; the dam gem's watched-folder scan imports them. User guide: `DOCUMENTATION/04-USING/network-drops.md` |
 | Integration checks (CLI) | `bin/rails d_cubby:check:{storage,smtp,ai,faces,all}` |
 | Backups (CLI; `dcubby backup` / `dcubby restore` wrap them) | `bin/rails d_cubby:backup:{run,restore}`, `d_cubby:check:backups`; code in `app/services/backups/` and `lib/backups/` (plain Ruby, also used by `bin/backup-tool`). Schedule: `BackupSchedulerJob` (hourly, `config/recurring.yml`) enqueues `BackupJob` at `organizations.backup_hour` (UTC); runs are recorded in `backup_runs` and shown in Settings → Backups. Off-site copy (one S3-compatible bucket, `BACKUP_OFFSITE_*`): `Backups::Offsite::Push` after each backup, `Offsite::Pull` + `d_cubby:backup:offsite:{list,pull}` for `dcubby restore --offsite`, `d_cubby:check:offsite` |
 

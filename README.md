@@ -7,6 +7,8 @@ D-cubby is built on the [`dam`](https://github.com/scervera/dam) Rails engine an
 ## Contents
 
 - [Install](#install)
+- [LAN HTTPS](#lan-https)
+- [Network drops](#network-drops)
 - [Everyday commands](#everyday-commands)
 - [Upgrading](#upgrading)
 - [Backups](#backups)
@@ -29,7 +31,10 @@ D-cubby runs as a few Docker containers on one server.
 - **Docker** with the Compose plugin: https://docs.docker.com/engine/install/
 - For access from the internet: a **domain name** (e.g. `dam.example.org`) with a DNS record
   pointing at the server, and ports **80 and 443** open. D-cubby gets an HTTPS certificate
-  automatically. On a private network you can use the server's IP address over plain HTTP.
+  automatically. On a private network without a domain, choose **LAN HTTPS**: D-cubby makes
+  its own certificates, and each computer trusts it once (see [LAN HTTPS](#lan-https)).
+  Plain HTTP over the server's IP address also works, but only in a browser: the Mac app
+  and network drops need HTTPS.
 
 ### Run the installer
 
@@ -68,7 +73,7 @@ The installer asks a few questions and tests each answer live before saving:
 
 | Step | What it asks |
 |------|--------------|
-| Address | Domain name (HTTPS) or IP address (HTTP) |
+| Address | Domain name (HTTPS), an address on your network with LAN HTTPS, or IP address (plain HTTP) |
 | Upload size | Largest file people may upload |
 | File storage | This server's disk (a Docker volume or a folder you choose), or S3-compatible storage (AWS S3, Cloudflare R2, Backblaze B2, Wasabi, your own MinIO/Garage) |
 | Watched folders | Optional folders on this server (local disks, USB drives, mounted NAS shares) to import files from |
@@ -86,12 +91,40 @@ D-cubby is running at https://dam.example.org
 
 Open the setup page, enter the token, and create your organization and owner account.
 
+## LAN HTTPS
+
+On a home or office network without a domain name, choose *An address on this network, with
+HTTPS* and enter the server's IP address (for example `10.0.0.98`). D-cubby's own
+certificate authority signs the certificate for that address. Each computer trusts the
+authority once:
+
+```bash
+dcubby ca-cert            # writes d-cubby-root-ca.crt and prints its SHA-256 fingerprint
+```
+
+Then trust that file in **Keychain Access** on a Mac (System keychain, **Always Trust**), or
+in **Trusted Root Certification Authorities** on Windows. Until then, browsers warn about
+the certificate and the Mac app reports an App Transport Security error.
+
+The authority stays the same through a reset or a restore: `.env` and backups keep a copy.
+Step-by-step instructions for each kind of computer are in the
+[install guide](DOCUMENTATION/01-INSTALL/README.md#lan-https).
+
+## Network drops
+
+People can copy files into a watched folder from Finder, Windows File Explorer or
+Cyberduck, signing in with their email and an app password. D-cubby imports each file
+as the person who dropped it. Owners and admins turn drops on per folder in **Settings →
+Watched folders**, and choose who may drop. It needs HTTPS (a domain or LAN HTTPS). See
+[DOCUMENTATION/04-USING/network-drops.md](DOCUMENTATION/04-USING/network-drops.md).
+
 ## Everyday commands
 
 | Task | Command |
 |------|---------|
 | Change settings | `dcubby reconfigure` |
 | Test storage, email, AI and faces | `dcubby check --test-email you@example.org` |
+| LAN HTTPS: save the certificate computers must trust | `dcubby ca-cert` |
 | Back up now / list / restore | `dcubby backup` · `dcubby backup list` · `dcubby restore` (see [Backups](#backups)) |
 | Upgrade | `dcubby upgrade` |
 | Status / logs | `dcubby status` · `dcubby logs` |
@@ -252,10 +285,14 @@ type `delete`. Folders you chose for files, attached folders and S3 buckets are 
 touched. For scripts: `./install.sh --reset --non-interactive --yes` (it still backs up
 the database to the install folder first).
 
+With LAN HTTPS, it first asks whether to keep the certificate authority your computers
+trust (the default, and what `--non-interactive` does).
+
 ## Automating the install
 
 `./install.sh --non-interactive` reads the same names as `.env` from the environment
-(see `.env.example`), plus `APP_DOMAIN` (HTTPS) or `APP_HOST` (plain HTTP):
+(see `.env.example`), plus `APP_DOMAIN` (HTTPS) or `APP_HOST` (plain HTTP, or LAN HTTPS
+with `CADDY_TLS=internal`):
 
 ```bash
 APP_DOMAIN=dam.example.org STORAGE_PROVIDER=local \
@@ -329,6 +366,9 @@ export OPTIONAL_GEMS=sync DAM_SYNC_GITHUB_TOKEN="$(gh auth token)"   # your gh l
 
 - **The site doesn't load over HTTPS:** check that the domain's DNS points at the server
   and that ports 80 and 443 are open; `docker compose logs caddy` shows certificate errors.
+- **LAN HTTPS: "not secure", or an App Transport Security error in the Mac app:** the
+  computer doesn't trust D-cubby's certificate authority yet, or you opened another address
+  than the one chosen at install. See [LAN HTTPS](#lan-https).
 - **Uploads fail with a folder you chose for files:** the app runs as user id 1000 —
   `sudo chown -R 1000:1000 /your/folder`.
 - **A local AI model can't be reached:** use the server's network address, not
