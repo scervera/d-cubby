@@ -36,6 +36,8 @@
 #   --no-start        write .env but don't start the stack
 #   --skip-tests      don't run live integration tests
 #   --test-email ADDR address for the SMTP test email (--check / --non-interactive)
+#   --ca-cert FILE    LAN HTTPS: save the root certificate that computers must trust to FILE,
+#                     and print its fingerprint
 #   --reset           delete this server's D-cubby data (database, uploaded files in the
 #                     Docker volume, certificates) and install fresh; asks before deleting
 #   --yes             with --reset --non-interactive: delete without asking; with
@@ -49,7 +51,8 @@
 # anything without asking, and never touches folders you gave it or S3 buckets.
 #
 # --non-interactive reads the .env variable names from the environment (see .env.example),
-# plus APP_DOMAIN (domain for HTTPS) or APP_HOST (address for plain HTTP). Example:
+# plus APP_DOMAIN (domain for HTTPS) or APP_HOST (address for plain HTTP; add
+# CADDY_TLS=internal for LAN HTTPS). Example:
 #   APP_DOMAIN=dam.example.org STORAGE_PROVIDER=local ./install.sh --non-interactive
 #
 # Requires: bash, Docker with Compose v2, openssl. Compatible with macOS bash 3.2.
@@ -87,6 +90,7 @@ cli_hint() {
             *) echo "dcubby $1" ;;
         esac
     elif [ "$1" = install ]; then echo "./install.sh"
+    elif [ "$1" = ca-cert ]; then echo "./install.sh --ca-cert d-cubby-root-ca.crt"
     elif [ "$1" = start ]; then echo "docker compose up -d"
     else echo "./install.sh --$1"; fi
 }
@@ -140,7 +144,7 @@ trap 'rm -f "$PENDING_FILE" "$PROBE_FILE"; [ -z "$WORK_DIR" ] || rm -rf "$WORK_D
 # Options
 # ---------------------------------------------------------------------------------------
 MODE=install; INTERACTIVE=true; BUILD=false; START=true; RUN_TESTS=true; TEST_EMAIL=""; VERSION_OPT=""
-RESET=false; ASSUME_YES=false; LICENSE_OPT=""; FROM_OPT=""; BACKUP_ID_OPT=""; WITH_SETTINGS=false; OFFSITE=false
+CA_FILE_OPT=""; KEEP_LOCAL_CA=""; RESET=false; ASSUME_YES=false; LICENSE_OPT=""; FROM_OPT=""; BACKUP_ID_OPT=""; WITH_SETTINGS=false; OFFSITE=false
 # Kept when .env is loaded, so OPTIONAL_GEMS=sync ./install.sh --build still means the private build.
 SHELL_OPTIONAL_GEMS="${OPTIONAL_GEMS:-}"
 while [ $# -gt 0 ]; do
@@ -148,6 +152,7 @@ while [ $# -gt 0 ]; do
         --reconfigure) MODE=reconfigure ;;
         --watchers) MODE=watchers ;;
         --check) MODE=check ;;
+        --ca-cert) [ -n "${2:-}" ] || die "--ca-cert needs a file name"; MODE=ca-cert; CA_FILE_OPT="$2"; shift ;;
         --non-interactive) INTERACTIVE=false ;;
         --version) [ -n "${2:-}" ] || die "--version needs a tag"; VERSION_OPT="$2"; shift ;;
         --build) BUILD=true ;;
@@ -178,13 +183,13 @@ done
 # --license with an existing install (and no other mode) only adds the license.
 [ -n "$LICENSE_OPT" ] && [ "$MODE" = install ] && [ -f "$ENV_FILE" ] && MODE=license
 # Upgrading and adding a license keep every setting, so they ask nothing.
-case "$MODE" in upgrade|license|backup|list-backups) INTERACTIVE=false ;; esac
+case "$MODE" in upgrade|license|backup|list-backups|ca-cert) INTERACTIVE=false ;; esac
 [ "$OFFSITE" = true ] && [ "$MODE" != list-backups ] && [ "$MODE" != restore ] && die "--offsite goes with --list-backups or --restore"
 
 # ---------------------------------------------------------------------------------------
 # Settings storage: every setting is a shell variable named like its .env key.
 # ---------------------------------------------------------------------------------------
-KEYS="APP_VERSION APP_URL CADDY_SITE_ADDRESS RAILS_DISABLE_SSL HTTP_PORT HTTPS_PORT
+KEYS="APP_VERSION APP_URL CADDY_SITE_ADDRESS CADDY_TLS CADDY_LOCAL_CA RAILS_DISABLE_SSL HTTP_PORT HTTPS_PORT
 SECRET_KEY_BASE JWT_SECRET_KEY POSTGRES_PASSWORD SETUP_TOKEN
 STORAGE_PROVIDER STORAGE_HOST_PATH S3_ENDPOINT S3_REGION S3_BUCKET S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY S3_FORCE_PATH_STYLE
 MAX_UPLOAD_SIZE_GB DAM_MAX_FILE_SIZE_GB WATCHED_MOUNTS WATCHED_FOLDER_KEEP_ORIGINALS
@@ -196,7 +201,7 @@ DAM_AI_PROVIDER DAM_AI_API_KEY DAM_AI_MODEL DAM_AI_BASE_URL
 DAM_FACE_DETECTION_ENABLED AWS_REGION AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY
 DAM_SYNC_LICENSE OPTIONAL_GEMS
 WEB_CONCURRENCY RAILS_MAX_THREADS JOB_CONCURRENCY"
-SECRET_KEYS=" SECRET_KEY_BASE JWT_SECRET_KEY POSTGRES_PASSWORD SETUP_TOKEN S3_SECRET_ACCESS_KEY SMTP_PASSWORD DAM_AI_API_KEY AWS_SECRET_ACCESS_KEY DAM_SYNC_LICENSE BACKUP_PASSPHRASE BACKUP_OFFSITE_SECRET_ACCESS_KEY "
+SECRET_KEYS=" CADDY_LOCAL_CA SECRET_KEY_BASE JWT_SECRET_KEY POSTGRES_PASSWORD SETUP_TOKEN S3_SECRET_ACCESS_KEY SMTP_PASSWORD DAM_AI_API_KEY AWS_SECRET_ACCESS_KEY DAM_SYNC_LICENSE BACKUP_PASSPHRASE BACKUP_OFFSITE_SECRET_ACCESS_KEY "
 
 is_secret() { case "$SECRET_KEYS" in *" $1 "*) return 0 ;; esac; return 1; }
 
@@ -708,19 +713,69 @@ https_only_tld() {
     return 1
 }
 
+# LAN HTTPS: Caddy's own certificate authority (tls internal) signs a certificate for the
+# address people use. Each computer trusts the authority's root once; see ca_cert_hint.
+configure_lan_https() {
+    local host lan
+    lan="$(lan_ip)"
+    host="${APP_HOST:-}"
+    if [ -z "$host" ]; then
+        host="$(printf '%s' "${APP_URL:-}" | sed -e 's#^https\{0,1\}://##' -e 's#[:/].*##')"
+    fi
+    case "$host" in ''|localhost|127.*) host="${lan:-}" ;; esac
+    echo "Use this server's IP address, or a name every computer here can look up (like"
+    echo "dcubby.local). The certificate is made for exactly that address: people must use it."
+    while true; do
+        ask host "Address people will use (IP or name)" "$host"
+        host="$(printf '%s' "$host" | tr '[:upper:]' '[:lower:]' | sed -e 's#^https\{0,1\}://##' -e 's#/.*##')"
+        case "$host" in
+            '') ;;
+            localhost|127.*) warn "Other computers can't reach $host. Use this server's address${lan:+ ($lan)}." ;;
+            *:*) warn "Use an IPv4 address (like ${lan:-10.0.0.5}) or a name." ;;
+            *) break ;;
+        esac
+        [ "$INTERACTIVE" = true ] || die "APP_HOST must be this server's address on the network"
+        host="${lan:-}"
+    done
+    HTTP_PORT=80; HTTPS_PORT=443
+    CADDY_TLS=internal
+    CADDY_SITE_ADDRESS="$host"
+    APP_URL="https://$host"
+    RAILS_DISABLE_SSL=false
+    info "Each computer that opens D-cubby must trust its certificate authority once. After"
+    info "the install, get it with: $(cli_hint ca-cert) (the steps are in the install guide)."
+    if [ -n "${CADDY_LOCAL_CA:-}" ]; then
+        ok "Keeping this server's certificate authority, so computers that trust it keep working."
+    fi
+    if is_private_ipv4 "$host"; then
+        info "Keep $host for this server: in your router's settings, reserve that address for it"
+        info "(often called a DHCP reservation or a fixed IP). The certificate is only valid for it."
+    fi
+}
+
 configure_address() {
     step "Address"
     echo "With a domain name pointing at this server, D-cubby gets a free HTTPS certificate"
     echo "automatically (ports 80 and 443 must be reachable from the internet)."
-    echo "Without one, it runs over plain HTTP — fine on a private network, not on the internet."
+    echo "On a private network without a domain, D-cubby can make its own HTTPS certificates:"
+    echo "each computer then trusts D-cubby's certificate authority once. The Mac app and"
+    echo "network drops (Finder, Windows Explorer) need HTTPS. Plain HTTP works in a browser only."
     local mode domain host port
-    # Default to HTTPS (recommended) unless the current settings use plain HTTP.
+    # Default to HTTPS (recommended) unless the current settings use plain HTTP or LAN HTTPS.
     case "${CADDY_SITE_ADDRESS:-}" in :*) mode=http ;; *) mode=https ;; esac
+    [ "${CADDY_TLS:-}" = internal ] && mode=lan
     [ -n "${APP_DOMAIN:-}" ] && mode=https
-    [ -n "${APP_HOST:-}" ] && mode=http
-    choose mode "How will people reach D-cubby?" "https|A domain name, with HTTPS (recommended)" "http|An IP address or local name, plain HTTP"
+    if [ -n "${APP_HOST:-}" ]; then
+        if [ "${CADDY_TLS:-}" = internal ]; then mode=lan; else mode=http; fi
+    fi
+    choose mode "How will people reach D-cubby?" \
+        "https|A domain name, with HTTPS (recommended)" \
+        "lan|An address on this network, with HTTPS from D-cubby's own certificate authority" \
+        "http|An IP address or local name, plain HTTP (browsers only)"
 
-    if [ "$mode" = https ]; then
+    if [ "$mode" = lan ]; then
+        configure_lan_https
+    elif [ "$mode" = https ]; then
         domain="${APP_DOMAIN:-${CADDY_SITE_ADDRESS:-}}"
         while true; do
             ask domain "Domain name (e.g. dam.example.org)" "$domain"
@@ -740,6 +795,7 @@ configure_address() {
         fi
         HTTP_PORT=80; HTTPS_PORT=443
         CADDY_SITE_ADDRESS="$domain"
+        CADDY_TLS=auto
         APP_URL="https://$domain"
         RAILS_DISABLE_SSL=false
     else
@@ -775,6 +831,7 @@ configure_address() {
         case "$port" in *[!0-9]*|'') die "port must be a number" ;; esac
         HTTP_PORT="$port"; HTTPS_PORT="${HTTPS_PORT:-443}"
         CADDY_SITE_ADDRESS=":80"
+        CADDY_TLS=auto
         if [ "$port" = 80 ]; then APP_URL="http://$host"; else APP_URL="http://$host:$port"; fi
         RAILS_DISABLE_SSL=true
         warn "Plain HTTP: passwords and files travel unencrypted. Use this only on a trusted network."
@@ -786,7 +843,7 @@ configure_address() {
     fi
     if [ "$FRESH_INSTALL" = true ]; then
         port_in_use "$HTTP_PORT" && warn "Port $HTTP_PORT is already in use on this server; D-cubby can't start until it's free."
-        [ "$mode" = https ] && port_in_use "$HTTPS_PORT" && warn "Port $HTTPS_PORT is already in use on this server."
+        [ "$mode" != http ] && port_in_use "$HTTPS_PORT" && warn "Port $HTTPS_PORT is already in use on this server."
     fi
     ok "D-cubby will be at $APP_URL"
 }
@@ -1019,7 +1076,7 @@ MIN_PASSPHRASE=12
 # Settings that describe this server rather than the library: a restore keeps this
 # server's own (its address, ports, folders, database password and tuning, and its backups:
 # the folder, passphrase and off-site bucket it was set up with).
-SERVER_KEYS="APP_VERSION APP_URL CADDY_SITE_ADDRESS RAILS_DISABLE_SSL HTTP_PORT HTTPS_PORT POSTGRES_PASSWORD
+SERVER_KEYS="APP_VERSION APP_URL CADDY_SITE_ADDRESS CADDY_TLS RAILS_DISABLE_SSL HTTP_PORT HTTPS_PORT POSTGRES_PASSWORD
 STORAGE_HOST_PATH WATCHED_MOUNTS WATCHED_FOLDER_KEEP_ORIGINALS BACKUP_HOST_PATH BACKUP_PASSPHRASE
 BACKUP_OFFSITE_ENDPOINT BACKUP_OFFSITE_REGION BACKUP_OFFSITE_BUCKET BACKUP_OFFSITE_PREFIX
 BACKUP_OFFSITE_ACCESS_KEY_ID BACKUP_OFFSITE_SECRET_ACCESS_KEY BACKUP_OFFSITE_FORCE_PATH_STYLE
@@ -1625,10 +1682,105 @@ wait_healthy() {
     return 1
 }
 
+# ---------------------------------------------------------------------------------------
+# LAN HTTPS certificate authority. Caddy keeps it in the caddy_data volume
+# (pki/authorities/local). Every computer trusts its root by hand, so the root must never
+# change by accident: .env keeps a copy (CADDY_LOCAL_CA, a base64 tar of root.crt and
+# root.key) and is the source of truth. Backups save it with the other settings (encrypted),
+# --reset carries it over, and start_stack puts it back into the volume when they differ.
+# The intermediate isn't kept: Caddy renews it weekly and makes a new one from the root.
+# ---------------------------------------------------------------------------------------
+CA_DIR=/data/caddy/pki/authorities/local
+
+# caddy_sh SCRIPT — runs SCRIPT with sh in a throwaway caddy container that has the
+# caddy_data volume (Compose creates the volume if needed). stdin is passed through.
+caddy_sh() {
+    dc "$ENV_FILE" run --rm --no-deps -T --entrypoint sh caddy -c "$1" 2> >(drop_compose_noise)
+}
+
+# Prints the authority's root and key from the volume as CADDY_LOCAL_CA, or nothing.
+read_local_ca() {
+    caddy_sh "cd $CA_DIR 2>/dev/null && [ -s root.crt ] && [ -s root.key ] && tar -czf - root.crt root.key | base64 | tr -d '\\n'" || true
+}
+
+# Writes CADDY_LOCAL_CA into the volume unless it's already there. Prints "replaced" when
+# it changed the volume (Caddy must then restart to use it).
+write_local_ca() {
+    printf '%s' "$CADDY_LOCAL_CA" | caddy_sh "
+        set -e
+        t=\$(mktemp -d)
+        base64 -d | tar -C \"\$t\" -xzf -
+        [ -s \"\$t/root.crt\" ] && [ -s \"\$t/root.key\" ] || exit 3
+        if [ -f $CA_DIR/root.crt ] && cmp -s \"\$t/root.crt\" $CA_DIR/root.crt; then exit 0; fi
+        mkdir -p $CA_DIR
+        rm -f $CA_DIR/intermediate.crt $CA_DIR/intermediate.key
+        cp \"\$t/root.crt\" \"\$t/root.key\" $CA_DIR/
+        chmod 600 $CA_DIR/root.key
+        rm -rf /data/caddy/certificates/local
+        echo replaced"
+}
+
+# The root certificate (PEM), from .env, else from the volume.
+local_ca_root() {
+    local ca="${CADDY_LOCAL_CA:-}"
+    [ -n "$ca" ] || ca="$(read_local_ca)"
+    [ -n "$ca" ] || return 1
+    printf '%s' "$ca" | openssl base64 -d -A | tar -xzOf - root.crt
+}
+
+ca_fingerprint() { openssl x509 -noout -fingerprint -sha256 | sed 's/^.*=//'; }
+
+# Before the stack starts: put the authority from .env back into the volume (after a reset,
+# a restore or a reinstall). Returns 0 when Caddy must restart to pick it up.
+sync_local_ca() {
+    [ "${CADDY_TLS:-}" = internal ] && [ -n "${CADDY_LOCAL_CA:-}" ] || return 1
+    local out
+    out="$(write_local_ca)" || { warn "Couldn't put the certificate authority from .env into Caddy's data; Caddy keeps the one it has."; return 1; }
+    [ "$out" = replaced ] || return 1
+    ok "Put this server's HTTPS certificate authority back (from .env): computers that trust it keep working."
+    return 0
+}
+
+# After the stack starts: the first time Caddy makes its authority, keep a copy in .env.
+save_local_ca() {
+    [ "${CADDY_TLS:-}" = internal ] && [ -z "${CADDY_LOCAL_CA:-}" ] || return 0
+    local ca="" i=0
+    while [ $i -lt 30 ]; do
+        ca="$(read_local_ca)"
+        [ -n "$ca" ] && break
+        sleep 3; i=$((i + 3))
+    done
+    if [ -z "$ca" ]; then
+        warn "Caddy hasn't made its certificate authority yet, so .env has no copy of it. Run $(cli_hint start) again later."
+        return 0
+    fi
+    CADDY_LOCAL_CA="$ca"
+    write_env_file "$ENV_FILE"
+    ok "Saved a copy of the HTTPS certificate authority in .env (backups include it, encrypted)."
+    # The containers read .env when they're created: recreate them so backups see it.
+    dc "$ENV_FILE" up -d --remove-orphans 2> >(drop_compose_noise)
+}
+
+# How to trust the authority: printed after installs that use LAN HTTPS.
+ca_cert_hint() {
+    [ "${CADDY_TLS:-}" = internal ] || return 0
+    local fp
+    fp="$(local_ca_root 2>/dev/null | ca_fingerprint 2>/dev/null || true)"
+    echo ""
+    echo "  HTTPS on this network uses D-cubby's own certificate authority. On each computer"
+    echo "  that opens D-cubby, trust it once (Keychain Access on a Mac, Trusted Root"
+    echo "  Certification Authorities on Windows). Save its certificate with:"
+    echo -e "    ${BOLD}$(cli_hint ca-cert)${NC}"
+    [ -n "$fp" ] && echo "  Its SHA-256 fingerprint: $fp"
+}
+
 start_stack() {
     step "Starting D-cubby"
     prepare_images
+    local restart_caddy=false
+    sync_local_ca && restart_caddy=true
     dc "$ENV_FILE" up -d --remove-orphans
+    [ "$restart_caddy" = true ] && dc "$ENV_FILE" restart caddy 2> >(drop_compose_noise)
     info "Waiting for the app to be ready (first start creates the database)…"
     local svc
     for svc in api web worker caddy; do
@@ -1637,6 +1789,7 @@ start_stack() {
             die "$svc didn't become healthy. Logs above; see also: docker compose logs $svc"
         fi
     done
+    save_local_ca
     if [ "$RAILS_DISABLE_SSL" = true ]; then
         if curl -fsS -o /dev/null "http://127.0.0.1:${HTTP_PORT}/health" 2>/dev/null; then ok "Reachable through the proxy on port $HTTP_PORT"
         else warn "The proxy on port $HTTP_PORT didn't answer from this machine; check a firewall."; fi
@@ -1790,6 +1943,27 @@ wipe_existing() {
     ok "Deleted the existing D-cubby data."
 }
 
+# LAN HTTPS: every computer trusts this server's certificate authority by hand, and the
+# reset deletes Caddy's data. Offers to keep the authority (default yes); sets KEEP_LOCAL_CA.
+keep_ca_through_reset() {
+    local tls ca
+    tls="$(load_env_file "$ENV_FILE"; printf '%s' "${CADDY_TLS:-}")"
+    [ "$tls" = internal ] || return 0
+    ca="$(load_env_file "$ENV_FILE"; printf '%s' "${CADDY_LOCAL_CA:-}")"
+    if [ -z "$ca" ] && volume_exists caddy_data; then ca="$(read_local_ca)"; fi
+    [ -n "$ca" ] || return 0
+    echo ""
+    echo "This server uses HTTPS from its own certificate authority, which the computers here"
+    echo "trust. A new one would have to be trusted again on every computer (the Mac app stops"
+    echo "connecting until it is)."
+    if yes_no "Keep this server's certificate authority through the reset? (recommended)" y; then
+        KEEP_LOCAL_CA="$ca"
+        ok "The certificate authority will be kept."
+    else
+        warn "A new certificate authority will be made. Trust it again on every computer: $(cli_hint ca-cert)"
+    fi
+}
+
 # Called with --reset: wipe, then set this folder's .env aside so a fresh install follows.
 reset_install() {
     local host_storage="" mounts=""
@@ -1797,6 +1971,7 @@ reset_install() {
         # Read only what the summary needs, without loading the old settings into this shell.
         host_storage="$(load_env_file "$ENV_FILE"; printf '%s' "${STORAGE_HOST_PATH:-}")"
         mounts="$(load_env_file "$ENV_FILE"; printf '%s' "${WATCHED_MOUNTS:-}")"
+        keep_ca_through_reset
     fi
     wipe_existing "$host_storage" "$mounts"
     if [ -f "$ENV_FILE" ]; then
@@ -1891,6 +2066,28 @@ else
     banner plain
 fi
 
+# --ca-cert FILE: the LAN HTTPS root certificate, for computers to trust.
+if [ "$MODE" = ca-cert ]; then
+    [ -f "$ENV_FILE" ] || die "D-cubby isn't installed here (no .env). Install it first: $(cli_hint install)"
+    load_env_file "$ENV_FILE"
+    APP_VERSION="${APP_VERSION:-latest}"
+    [ "${CADDY_TLS:-}" = internal ] || die "This server doesn't use LAN HTTPS, so there's no certificate to trust. (Choose it with $(cli_hint reconfigure).)"
+    pem="$(local_ca_root)" || die "Caddy hasn't made its certificate authority yet. Start D-cubby ($(cli_hint start)), then try again."
+    printf '%s\n' "$pem" > "$CA_FILE_OPT" || die "Couldn't write $CA_FILE_OPT"
+    ok "Saved D-cubby's root certificate to $CA_FILE_OPT"
+    echo "  SHA-256 fingerprint: $(printf '%s\n' "$pem" | ca_fingerprint)"
+    echo ""
+    echo "  Copy it to each computer that opens D-cubby, then trust it once:"
+    echo "  - Mac: double-click it, choose the System keychain, then in Keychain Access open it,"
+    echo "    expand Trust and set \"When using this certificate\" to Always Trust."
+    echo "  - Windows: double-click it, Install Certificate, Local Machine, then place it in"
+    echo "    Trusted Root Certification Authorities."
+    echo "  - iPhone and iPad: AirDrop or email it, install the profile in Settings, then turn"
+    echo "    it on in Settings > General > About > Certificate Trust Settings."
+    echo "  Compare the fingerprint shown there with the one above."
+    exit 0
+fi
+
 if [ "$MODE" = check ]; then
     [ -f "$ENV_FILE" ] || die "No .env here. Run ./install.sh first."
     load_env_file "$ENV_FILE"
@@ -1910,6 +2107,17 @@ if [ "$MODE" = check ]; then
     [ "${DAM_FACE_DETECTION_ENABLED:-false}" = true ] && { run_check faces || status=1; }
     [ -n "${BACKUP_HOST_PATH:-}" ] && { run_check backups || status=1; }
     [ -n "${BACKUP_OFFSITE_BUCKET:-}" ] && { run_check offsite || status=1; }
+    if [ "${CADDY_TLS:-}" = internal ]; then
+        if fp="$(local_ca_root 2>/dev/null | ca_fingerprint 2>/dev/null)" && [ -n "$fp" ]; then
+            echo "OK   https: LAN HTTPS certificate authority, SHA-256 $fp"
+            if [ -z "${CADDY_LOCAL_CA:-}" ]; then
+                echo "     (no copy in .env yet: start D-cubby with $(cli_hint start) to save one)"
+            fi
+            echo "     Computers must trust it: $(cli_hint ca-cert)"
+        else
+            echo "FAIL https: Caddy has no certificate authority yet (is D-cubby running?)"; status=1
+        fi
+    fi
     if [ $status -eq 0 ]; then ok "All configured integrations work."; else die "Some checks failed (see above)."; fi
     exit 0
 fi
@@ -2050,6 +2258,7 @@ fi
 
 preflight
 [ "$RESET" = true ] && reset_install
+if [ -n "$KEEP_LOCAL_CA" ]; then CADDY_TLS="${CADDY_TLS:-internal}"; CADDY_LOCAL_CA="$KEEP_LOCAL_CA"; fi
 
 FRESH_INSTALL=true
 [ -f "$ENV_FILE" ] && FRESH_INSTALL=false
@@ -2134,6 +2343,7 @@ start_stack
 
 echo ""
 ok "D-cubby is running at ${BOLD}${APP_URL}${NC}"
+ca_cert_hint
 if [ "$RAILS_DISABLE_SSL" = true ]; then
     echo "  Open it by typing the whole address, http:// included, then bookmark it."
 fi

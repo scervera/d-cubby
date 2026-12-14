@@ -6,10 +6,29 @@
 #
 # CADDY_SITE_ADDRESS (from .env):
 #   dam.example.org   automatic HTTPS (Let's Encrypt); ports 80 and 443 must reach this host
+#   10.0.0.5          LAN HTTPS, with CADDY_TLS=internal: certificates from Caddy's own
+#                     certificate authority, which each computer trusts once (dcubby ca-cert).
+#                     A name that every computer can look up (dcubby.local) works too.
 #   :80               plain HTTP on any address (LAN / IP-only installs; not encrypted)
+#
+# CADDY_TLS picks one of the tls_* snippets below: auto (default) or internal. install.sh
+# keeps the internal authority's root in .env (CADDY_LOCAL_CA), so it survives a reset or a
+# restore and the computers that trust it keep working.
+
+(tls_auto) {
+}
+
+(tls_internal) {
+	tls internal
+}
 
 {
 	admin off
+	# The certificate authority lives in the caddy_data volume; computers trust it by hand.
+	skip_install_trust
+	# Clients send no SNI when they connect to an IP address, and in the container Caddy
+	# sees its own address, not the server's: without this it has no certificate to offer.
+	default_sni {$CADDY_SITE_ADDRESS::80}
 	servers {
 		# Large uploads and long video streams.
 		timeouts {
@@ -21,6 +40,8 @@
 }
 
 {$CADDY_SITE_ADDRESS::80} {
+	import tls_{$CADDY_TLS:auto}
+
 	encode zstd gzip
 
 	request_body {

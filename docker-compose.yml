@@ -39,6 +39,7 @@ services:
       - "${HTTPS_PORT:-443}:443/udp"
     environment:
       CADDY_SITE_ADDRESS: ${CADDY_SITE_ADDRESS:-:80}
+      CADDY_TLS: ${CADDY_TLS:-auto}
       MAX_UPLOAD_SIZE_GB: ${MAX_UPLOAD_SIZE_GB:-5}
     volumes:
       - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro

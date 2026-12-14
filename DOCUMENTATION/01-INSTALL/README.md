@@ -10,7 +10,10 @@ few Docker containers on one server.
 - **Docker** with the Compose plugin: https://docs.docker.com/engine/install/
 - For access from the internet: a **domain name** (e.g. `dam.example.org`) with a DNS record
   pointing at the server, and ports **80 and 443** open. D-cubby gets an HTTPS certificate
-  automatically. On a private network you can use the server's IP address over plain HTTP.
+  automatically. On a private network without a domain, choose **LAN HTTPS**: D-cubby makes
+  its own certificates, and each computer trusts it once (see [LAN HTTPS](#lan-https)).
+  Plain HTTP over the server's IP address also works, but only in a browser: the Mac app
+  and network drops need HTTPS.
 
 ## Install
 
@@ -49,7 +52,7 @@ The installer asks a few questions and tests each answer live before saving:
 
 | Step | What it asks |
 |------|--------------|
-| Address | Domain name (HTTPS) or IP address (HTTP) |
+| Address | Domain name (HTTPS), an address on your network with LAN HTTPS, or IP address (plain HTTP) |
 | Upload size | Largest file people may upload |
 | File storage | This server's disk (a Docker volume or a folder you choose), or S3-compatible storage (AWS S3, Cloudflare R2, Backblaze B2, Wasabi, your own MinIO/Garage). For a folder, the installer lists this server's disks, then the folders at the top of the one you pick; you can create a new folder there or type a full path |
 | Watched folders | Optional folders on this server (local disks, USB drives, mounted NAS shares) to import files from, picked the same way |
@@ -67,12 +70,51 @@ D-cubby is running at https://dam.example.org
 
 Open the setup page, enter the token, and create your organization and owner account.
 
+## LAN HTTPS
+
+On a home or office network without a domain name, choose *An address on this network, with
+HTTPS* and enter the server's IP address (for example `10.0.0.98`), or a name every computer
+can look up. D-cubby's own certificate authority then signs the certificate for that exact
+address, so always use it. Reserve that address for the server in your router (a DHCP
+reservation), or people's links stop working when it changes.
+
+Browsers, the Mac app and Finder only accept the certificate once the computer trusts
+D-cubby's certificate authority. Save its root certificate on the server:
+
+```bash
+dcubby ca-cert            # writes d-cubby-root-ca.crt and prints its SHA-256 fingerprint
+```
+
+Copy that file to each computer, then:
+
+- **Mac:** double-click it and add it to the **System** keychain. In Keychain Access, open
+  *Caddy Local Authority*, expand **Trust** and set *When using this certificate* to
+  **Always Trust**. Without this, the Mac app reports an App Transport Security error.
+- **Windows:** double-click it, choose **Install Certificate** → **Local Machine**, and place
+  it in **Trusted Root Certification Authorities**.
+- **iPhone and iPad:** AirDrop or email it, install the profile in Settings, then turn it
+  on under Settings → General → About → Certificate Trust Settings.
+
+Check that the fingerprint shown there matches the one `dcubby ca-cert` printed.
+`dcubby check` prints it too.
+
+You trust the authority once. Every computer depends on it, so D-cubby keeps it:
+
+- `.env` holds a copy (`CADDY_LOCAL_CA`, a secret like the others), and each backup saves
+  it with the settings, encrypted with the backup passphrase.
+- `--reset` offers to keep it (the default).
+- Restoring a backup with its settings on a new server puts it back, so the computers
+  that trusted the old server trust the new one.
+
+If you choose a new one, trust it again on every computer.
+
 ## Everyday commands
 
 | Task | Command |
 |------|---------|
 | Change settings | `dcubby reconfigure` |
 | Test storage, email, AI and faces | `dcubby check --test-email you@example.org` |
+| LAN HTTPS: save the certificate computers must trust | `dcubby ca-cert` |
 | Upgrade | `dcubby upgrade` |
 | Status / logs | `dcubby status` · `dcubby logs` |
 | Stop / start | `dcubby stop` · `dcubby start` |
@@ -156,6 +198,10 @@ will be deleted, offers to back up the database (and the files), and only delete
 type `delete`. Folders you chose for files, attached folders and S3 buckets are never
 touched. For scripts: `./install.sh --reset --non-interactive --yes` (it still backs up
 the database to the install folder first).
+
+With LAN HTTPS, it first asks whether to keep the certificate authority your computers
+trust (the default, and what `--non-interactive` does). Say no only if you want every
+computer to trust a new one.
 
 ## Backups
 
@@ -266,7 +312,8 @@ install folder. For scripts:
 ## Automating the install
 
 `./install.sh --non-interactive` reads the same names as `.env` from the environment
-(see `.env.example`), plus `APP_DOMAIN` (HTTPS) or `APP_HOST` (plain HTTP):
+(see `.env.example`), plus `APP_DOMAIN` (HTTPS) or `APP_HOST` (plain HTTP, or LAN HTTPS
+with `CADDY_TLS=internal`):
 
 ```bash
 APP_DOMAIN=dam.example.org STORAGE_PROVIDER=local \
@@ -278,6 +325,10 @@ DAM_AI_PROVIDER=anthropic DAM_AI_API_KEY=sk-ant-… \
 
 - **The site doesn't load over HTTPS:** check that the domain's DNS points at the server
   and that ports 80 and 443 are open; `docker compose logs caddy` shows certificate errors.
+- **LAN HTTPS: "not secure", or an App Transport Security error in the Mac app:** the
+  computer doesn't trust D-cubby's certificate authority yet, or you opened another address
+  than the one chosen at install (the certificate is only valid for that one). See
+  [LAN HTTPS](#lan-https).
 - **Uploads fail with a folder you chose for files:** the app runs as user id 1000 —
   `sudo chown -R 1000:1000 /your/folder`.
 - **A local AI model can't be reached:** use the server's network address, not
