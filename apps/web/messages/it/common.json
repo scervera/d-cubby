@@ -1,0 +1,56 @@
+{
+  "appName": "D-cubby",
+  "save": "Salva",
+  "cancel": "Annulla",
+  "close": "Chiudi",
+  "loading": "Caricamento...",
+  "beta": {
+    "regionLabel": "Avviso del programma beta",
+    "label": "Beta",
+    "message": "Grazie per aiutarci a testare e migliorare la piattaforma. Durante questo periodo beta, alcune funzioni, integrazioni e flussi di lavoro potrebbero cambiare o comportarsi in modo imprevisto. Conserva copie di backup indipendenti di tutti i video, i contenuti multimediali e le risorse digitali importanti mentre usi la piattaforma.",
+    "linkLabel": "Leggi l'avviso del programma beta",
+    "back": "Torna alla dashboard"
+  },
+  "announcement": {
+    "regionLabel": "Annuncio della piattaforma",
+    "moreDetails": "Maggiori dettagli",
+    "dismiss": "Ignora",
+    "severity": {
+      "info": "Avviso",
+      "maintenance": "Manutenzione",
+      "outage": "Interruzione",
+      "critical": "Critico"
+    }
+  },
+  "desktopRequired": {
+    "title": "Usa un computer per {featureName}",
+    "body": "{featureName} include controlli di creazione, viste dati ampie e flussi con trascinamento che richiedono uno schermo da computer. Apri questa area da un desktop o da un portatile.",
+    "features": {
+      "curriculum": "Corso",
+      "audience": "Studenti e analisi",
+      "authors": "Autori"
+    }
+  },
+  "pagination": {
+    "showingTotal": "{total, plural, one {# elemento} other {# elementi}}",
+    "showingRange": "Da {start} a {end} su {total, plural, one {# risultato} other {# risultati}}",
+    "perPage": "{count} per pagina",
+    "previous": "Pagina precedente",
+    "next": "Pagina successiva"
+  },
+  "settings": {
+    "title": "Impostazioni",
+    "downloadFolderLabel": "Cartella di download",
+    "downloadFolderDescription": "Scegli dove salvare i file scaricati. Se non è impostata, i file vengono scaricati nella cartella Download predefinita.",
+    "chooseFolder": "Scegli cartella",
+    "reset": "Ripristina",
+    "saved": "Impostazioni salvate!",
+    "userLabel": "Utente:",
+    "roleLabel": "Ruolo:",
+    "defaultRole": "Utente",
+    "folderPickerUnsupported": "Il tuo browser non supporta la selezione delle cartelle. I download andranno nella cartella Download predefinita."
+  },
+  "copy": "Copia",
+  "copied": "Copiato",
+  "copyFailed": "Impossibile copiare. Seleziona il testo e copialo."
+}

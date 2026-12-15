@@ -1,0 +1,26 @@
+{
+  "title": "Tag",
+  "subtitle": "Gestisci i tag per organizzare le tue risorse",
+  "createButton": "Crea tag",
+  "deleteTooltip": "Elimina tag",
+  "searchButton": "Cerca",
+  "selectTagsHint": "Seleziona uno o più tag, poi clicca Cerca per vedere le risorse corrispondenti.",
+  "selectedCount": "{count, plural, one {# tag selezionato} other {# tag selezionati}}",
+  "emptyTitle": "Ancora nessun tag",
+  "emptyBody": "Crea il tuo primo tag per iniziare a organizzare le risorse",
+  "confirmDelete": "Vuoi davvero eliminare il tag \"{name}\"? Verrà rimosso da tutte le risorse.",
+  "form": {
+    "createTitle": "Crea nuovo tag",
+    "nameLabel": "Nome del tag",
+    "namePlaceholder": "Inserisci il nome del tag...",
+    "createButton": "Crea tag"
+  },
+  "toasts": {
+    "loadFailed": "Impossibile caricare i tag",
+    "nameRequired": "Il nome del tag è obbligatorio",
+    "created": "Tag \"{name}\" creato correttamente",
+    "createFailed": "Impossibile creare il tag",
+    "deleted": "Tag \"{name}\" eliminato correttamente",
+    "deleteFailed": "Impossibile eliminare il tag"
+  }
+}

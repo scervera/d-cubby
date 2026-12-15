@@ -1,0 +1,54 @@
+{
+  "title": "Aiuto",
+  "description": "Come funzionano le funzioni di D-cubby e come configurarle.",
+  "link": "Aiuto",
+  "allTopics": "Tutti gli argomenti di aiuto",
+  "notTranslated": "Questo articolo non è ancora stato tradotto nella tua lingua, quindi è mostrato in inglese.",
+  "sections": {
+    "basics": "Usare D-cubby",
+    "connecting": "Connettersi dal tuo computer",
+    "admin": "Per proprietari e amministratori"
+  },
+  "topics": {
+    "getting-started": {
+      "title": "Per iniziare",
+      "summary": "Carica, cerca, scarica ed elimina i file nella libreria."
+    },
+    "roles-and-groups": {
+      "title": "Ruoli e gruppi",
+      "summary": "Cosa possono fare proprietari, amministratori, editor e visualizzatori, e a cosa servono i gruppi."
+    },
+    "tags-and-smart-folders": {
+      "title": "Tag e cartelle smart",
+      "summary": "Etichetta i file con i tag e salva le tue viste nelle cartelle smart."
+    },
+    "drop-zones": {
+      "title": "Zone di rilascio",
+      "summary": "Pagine di caricamento che applicano i tag ai file in automatico e avvisano chi le segue."
+    },
+    "app-passwords": {
+      "title": "Password per app",
+      "summary": "Perché Finder e Windows accedono con una password per app e come crearla."
+    },
+    "network-drops": {
+      "title": "Rilasci in rete",
+      "summary": "Copia i file in D-cubby da Finder, Esplora file di Windows o Cyberduck."
+    },
+    "trusting-the-server": {
+      "title": "Considerare attendibile il certificato del server",
+      "summary": "In una rete privata: fai considerare attendibile a ogni computer il certificato di D-cubby, una sola volta."
+    },
+    "mac-app": {
+      "title": "L'app D-cubby per Mac",
+      "summary": "La tua libreria nel Finder e nell'app per Mac, i file conservati sul Mac e i dispositivi."
+    },
+    "watched-folders": {
+      "title": "Cartelle monitorate",
+      "summary": "Importa file in automatico dalle cartelle sul server e attiva i rilasci in rete."
+    },
+    "backups": {
+      "title": "Backup",
+      "summary": "Cosa contiene un backup, la pianificazione, la passphrase e il ripristino."
+    }
+  }
+}

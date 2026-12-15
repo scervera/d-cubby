@@ -1,0 +1,344 @@
+{
+  "overview": {
+    "title": "Panoramica",
+    "description": "La tua libreria a colpo d'occhio.",
+    "assets": "Risorse",
+    "storage": "Spazio usato",
+    "users": "Utenti attivi",
+    "byType": "Per tipo di file",
+    "type": "Tipo",
+    "count": "File",
+    "size": "Dimensione",
+    "categories": {
+      "image": "Immagini",
+      "video": "Video",
+      "audio": "Audio",
+      "pdf": "PDF",
+      "document": "Altri documenti"
+    },
+    "manage": "Gestisci",
+    "links": {
+      "users": {
+        "title": "Utenti",
+        "description": "Invita persone e scegli cosa possono fare."
+      },
+      "organization": {
+        "title": "Organizzazione",
+        "description": "Nome, logo, lingua e cestino."
+      },
+      "watched-folders": {
+        "title": "Cartelle monitorate",
+        "description": "Importa file dalle cartelle sul server."
+      },
+      "system": {
+        "title": "Stato del sistema",
+        "description": "Archiviazione, email, tag con IA e rilevamento dei volti."
+      },
+      "backups": {
+        "title": "Backup",
+        "description": "Esegui il backup di libreria e impostazioni, in modo pianificato o subito."
+      }
+    }
+  },
+  "users": {
+    "title": "Utenti",
+    "description": "Proprietari e amministratori gestiscono gli utenti. Gli editor caricano e organizzano i file; i visualizzatori sfogliano e scaricano.",
+    "addUser": "Aggiungi un utente",
+    "people": "{count, plural, one {# persona} other {# persone}}",
+    "loading": "Caricamento…",
+    "loadFailed": "Impossibile caricare gli utenti.",
+    "name": "Nome",
+    "email": "Email",
+    "role": "Ruolo",
+    "roleFor": "Ruolo di {name}",
+    "status": "Stato",
+    "lastSignIn": "Ultimo accesso",
+    "never": "Mai",
+    "you": "tu",
+    "roles": {
+      "owner": "Proprietario",
+      "admin": "Amministratore",
+      "editor": "Editor",
+      "viewer": "Visualizzatore"
+    },
+    "active": "Attivo",
+    "disabled": "Disattivato",
+    "pendingPassword": "Deve impostare la password",
+    "invite": "Aggiungi",
+    "inviteFailed": "Impossibile aggiungere l'utente.",
+    "inviteByEmailHint": "Riceverà un'email con un link per impostare la password (valido per 7 giorni).",
+    "inviteNoEmailHint": "L'email non è configurata, quindi riceverai una password temporanea da comunicare alla persona. Al primo accesso ne sceglierà una propria.",
+    "invitationSent": "Invito inviato.",
+    "temporaryPassword": "Password temporanea",
+    "temporaryPasswordOnce": "Copiala ora: non verrà mostrata di nuovo.",
+    "copy": "Copia",
+    "copied": "Copiato",
+    "copyFailed": "Impossibile copiare. Seleziona il testo e copialo.",
+    "saved": "Salvato",
+    "saveFailed": "Impossibile salvare la modifica.",
+    "enable": "Attiva",
+    "disable": "Disattiva",
+    "resetPassword": "Reimposta password",
+    "resetPasswordTitle": "Reimpostare la password?",
+    "resetPasswordConfirm": "{name} verrà disconnesso da tutti i dispositivi e avrà bisogno di una nuova password temporanea, che vedrai subito dopo.",
+    "resetPasswordDone": "Dai a {name} questa password temporanea: {password} — non verrà mostrata di nuovo. Ne sceglierà una nuova quando accede.",
+    "done": "Fine",
+    "close": "Chiudi",
+    "cancel": "Annulla"
+  },
+  "organization": {
+    "title": "Organizzazione",
+    "description": "Queste impostazioni valgono per tutti nella tua libreria.",
+    "details": "Dettagli",
+    "name": "Nome dell'organizzazione",
+    "defaultLanguage": "Lingua predefinita",
+    "defaultLanguageHint": "Ognuno può scegliere la propria lingua in Il mio account.",
+    "retentionDays": "Giorni di conservazione dei file eliminati",
+    "retentionHint": "Vale per i file eliminati da ora in poi.",
+    "save": "Salva",
+    "saved": "Salvato",
+    "saveFailed": "Impossibile salvare.",
+    "logo": "Logo",
+    "currentLogo": "Logo attuale",
+    "noLogo": "Ancora nessun logo.",
+    "uploadLogo": "Carica logo",
+    "removeLogo": "Rimuovi",
+    "logoSaved": "Logo aggiornato",
+    "logoType": "Scegli un'immagine PNG, JPEG, WebP o SVG.",
+    "logoHint": "PNG, JPEG, WebP o SVG, fino a 2 MB. Usato per la filigrana (solo PNG, JPEG o WebP).",
+    "watermark": {
+      "title": "Filigrana",
+      "description": "Applica il logo su una copia dell'immagine quando qualcuno sceglie Scarica con filigrana. Gli originali non vengono mai modificati.",
+      "enable": "Offri Scarica con filigrana",
+      "enableHint": "Tutti quelli che possono scaricare immagini hanno questa opzione. I video non hanno la filigrana.",
+      "position": "Posizione",
+      "size": "Dimensione",
+      "opacity": "Opacità",
+      "preview": "Anteprima",
+      "previewHint": "La dimensione è la larghezza del logo in proporzione a quella dell'immagine. I download non includono i dettagli nascosti della foto, come la posizione.",
+      "noSamples": "Carica delle immagini per vedere l'anteprima della filigrana.",
+      "sampleImages": "Immagine di anteprima",
+      "save": "Salva filigrana",
+      "saved": "Filigrana salvata",
+      "saveFailed": "Impossibile salvare la filigrana.",
+      "noLogo": "Carica un logo qui sopra per usarlo come filigrana.",
+      "svgLogo": "Le filigrane richiedono un logo PNG, JPEG o WebP. I loghi SVG non possono essere applicati alle immagini: carica un PNG con sfondo trasparente.",
+      "positions": {
+        "top_left": "In alto a sinistra",
+        "top_center": "In alto al centro",
+        "top_right": "In alto a destra",
+        "middle_left": "A sinistra al centro",
+        "center": "Al centro",
+        "middle_right": "A destra al centro",
+        "bottom_left": "In basso a sinistra",
+        "bottom_center": "In basso al centro",
+        "bottom_right": "In basso a destra"
+      }
+    }
+  },
+  "system": {
+    "title": "Stato del sistema",
+    "description": "I servizi a cui questo server è collegato. Le impostazioni arrivano dal programma di installazione e non si possono cambiare qui.",
+    "loading": "Verifica in corso…",
+    "loadFailed": "Impossibile caricare lo stato del sistema.",
+    "checkFailed": "Impossibile eseguire il test.",
+    "configured": "Configurato",
+    "notConfigured": "Non configurato",
+    "notConfiguredOptional": "Disattivato",
+    "notConfiguredHint": "Attivalo con ./install.sh --reconfigure",
+    "test": "Prova",
+    "sendTestEmail": "Invia email di prova",
+    "reconfigureHint": "Per modificare queste impostazioni, esegui <code>./install.sh --reconfigure</code> sul server.",
+    "version": "D-cubby {version}",
+    "storage": {
+      "title": "Archiviazione file",
+      "description": "Dove vengono conservati i file caricati."
+    },
+    "smtp": {
+      "title": "Email",
+      "description": "Inviti e reimpostazioni della password. Facoltativo."
+    },
+    "ai": {
+      "title": "Tag automatici con IA",
+      "description": "Suggerisce i tag per le nuove immagini. Facoltativo."
+    },
+    "faces": {
+      "title": "Rilevamento dei volti",
+      "description": "Trova e nomina le persone nelle foto (AWS Rekognition). Facoltativo."
+    },
+    "fields": {
+      "provider": "Provider",
+      "bucket": "Bucket",
+      "endpoint": "Endpoint",
+      "region": "Regione",
+      "host": "Server",
+      "port": "Porta",
+      "from": "Mittente",
+      "model": "Modello",
+      "error": "Problema",
+      "folder": "Cartella",
+      "location": "Posizione"
+    },
+    "backups": {
+      "title": "Backup",
+      "description": "Copie della libreria e delle impostazioni, in una cartella sul server. Consigliato."
+    },
+    "offsite": {
+      "title": "Copia esterna",
+      "description": "Ogni backup viene copiato anche in un bucket in un altro posto. Consigliato."
+    }
+  },
+  "backups": {
+    "title": "Backup",
+    "description": "Copie della libreria e delle sue impostazioni, create sul server.",
+    "loading": "Caricamento backup…",
+    "loadFailed": "Impossibile caricare i backup.",
+    "startFailed": "Impossibile avviare il backup.",
+    "finished": "Il backup è terminato.",
+    "failedToast": "Backup non riuscito. Vedi la cronologia qui sotto.",
+    "backUpNow": "Esegui backup ora",
+    "passphrase": "Le impostazioni di ogni backup sono cifrate con la passphrase di backup scelta quando i backup sono stati configurati sul server. Conservala al sicuro, lontano dal server: se viene dimenticata, nessuno potrà aprire le impostazioni nei tuoi backup e non c'è modo di reimpostarla. La libreria, invece, potrebbe comunque essere ripristinata.",
+    "notSetUp": {
+      "title": "I backup non sono configurati",
+      "body": "D-cubby può eseguire il backup del database, dei file archiviati e delle impostazioni in una cartella sul server: un secondo disco, un'unità USB o una condivisione di rete (NAS).",
+      "command": "Per configurarli, esegui <code>dcubby backup setup</code> sul server."
+    },
+    "status": {
+      "title": "Stato",
+      "folder": "Cartella dei backup",
+      "last": "Ultimo backup",
+      "lastDetail": "{assets, plural, one {# risorsa} other {# risorse}} · {size}",
+      "none": "Ancora nessun backup",
+      "next": "Prossimo backup",
+      "notScheduled": "Non pianificato",
+      "running": "Backup in corso… Questa pagina si aggiorna al termine.",
+      "lastFailed": "L'ultimo backup non è riuscito ({when}): {error}",
+      "offsite": "Copia esterna",
+      "offsiteLast": "ultima copia {when}",
+      "offsiteNever": "Ancora nessun backup copiato",
+      "offsiteNotSetUp": "Non configurata. Per copiare ogni backup anche in un bucket in un altro posto (S3, R2, B2…), esegui <code>dcubby backup offsite</code> sul server.",
+      "offsiteFailed": "L'ultimo backup è stato creato, ma non è stato copiato all'esterno: {error}"
+    },
+    "schedule": {
+      "title": "Pianificazione",
+      "description": "Esegui il backup automaticamente una volta al giorno e scegli quanti backup conservare.",
+      "when": "Backup automatico",
+      "whenHint": "Gli orari sono nel tuo fuso orario.",
+      "off": "Disattivato (solo su richiesta)",
+      "daily": "Ogni giorno alle {time}",
+      "keep": "Backup da conservare",
+      "keepHint": "Dopo ogni backup, quelli più vecchi oltre questo numero vengono rimossi, sia nella cartella sia all'esterno.",
+      "save": "Salva",
+      "saved": "Pianificazione salvata.",
+      "saveFailed": "Impossibile salvare la pianificazione."
+    },
+    "trigger": {
+      "scheduled": "Pianificazione",
+      "manual": "Esegui backup ora",
+      "cli": "Sul server"
+    },
+    "result": {
+      "running": "In corso",
+      "succeeded": "Completato",
+      "failed": "Non riuscito"
+    },
+    "offsite": {
+      "succeeded": "Copiato all'esterno",
+      "failed": "Non copiato all'esterno"
+    },
+    "history": {
+      "title": "Cronologia",
+      "description": "Gli ultimi backup, compresi quelli non riusciti.",
+      "empty": "Ancora nessun backup.",
+      "started": "Avviato",
+      "how": "Avviato da",
+      "result": "Risultato",
+      "copied": "Copiato",
+      "copiedValue": "{files} nuovi · {size}",
+      "details": "Dettagli",
+      "inProgress": "In corso…",
+      "mismatched": "{count, plural, one {# file non corrisponde al suo checksum} other {# file non corrispondono ai loro checksum}}",
+      "missing": "{count, plural, one {# file è stato eliminato durante il backup} other {# file sono stati eliminati durante il backup}}",
+      "pruned": "{count, plural, one {# vecchio backup rimosso} other {# vecchi backup rimossi}}",
+      "offsiteError": "Copia esterna: {error}"
+    },
+    "snapshots": {
+      "title": "Backup nella cartella",
+      "description": "Per ripristinarne uno, esegui <code>dcubby restore BACKUP</code> sul server.",
+      "empty": "Ancora nessun backup nella cartella.",
+      "id": "Backup",
+      "made": "Creato",
+      "version": "Versione",
+      "assets": "Risorse",
+      "size": "Dimensione",
+      "offsiteHint": "I backup all'esterno: <code>dcubby backup list --offsite</code>; per ripristinarne uno, aggiungi <code>--offsite</code>."
+    }
+  },
+  "devices": {
+    "title": "Dispositivi",
+    "description": "I Mac con accesso al tuo account tramite l'app D-cubby.",
+    "loading": "Caricamento…",
+    "loadFailed": "Impossibile caricare i tuoi dispositivi.",
+    "empty": "Nessun dispositivo",
+    "emptyHint": "Per aggiungere un Mac, accedi all'app D-cubby su quel Mac.",
+    "lastUsed": "Ultimo utilizzo {time}",
+    "added": "Aggiunto il {date}",
+    "revoke": "Revoca",
+    "revokeTitle": "Revocare l'accesso?",
+    "revokeConfirm": "{name} verrà disconnesso da D-cubby.",
+    "revoked": "Accesso revocato.",
+    "revokeFailed": "Impossibile revocare l'accesso.",
+    "cancel": "Annulla"
+  },
+  "appPasswords": {
+    "title": "Password per app",
+    "description": "Password per le app che si connettono alle cartelle di rilascio in rete: Finder, Esplora file di Windows o Cyberduck. La password del tuo account non viene mai usata lì.",
+    "createTitle": "Nuova password per app",
+    "createDescription": "Creane una per ogni computer o app, così puoi revocarla singolarmente.",
+    "nameLabel": "Nome",
+    "namePlaceholder": "es. Finder iMac dello studio",
+    "create": "Crea",
+    "createFailed": "Impossibile creare la password per app.",
+    "loading": "Caricamento…",
+    "loadFailed": "Impossibile caricare le tue password per app.",
+    "empty": "Nessuna password per app",
+    "emptyHint": "Creane una per rilasciare file in una cartella monitorata da Finder, Esplora file di Windows o Cyberduck.",
+    "lastUsed": "Ultimo utilizzo {time}",
+    "neverUsed": "Mai usata",
+    "added": "Aggiunta il {date}",
+    "revoke": "Revoca",
+    "revokeTitle": "Revocare la password per app?",
+    "revokeConfirm": "Le app che usano {name} verranno disconnesse.",
+    "revoked": "Password per app revocata.",
+    "revokeFailed": "Impossibile revocare la password per app.",
+    "createdTitle": "Password per app per {name}",
+    "createdBody": "Inserisci questa password quando l'app te la chiede.",
+    "passwordLabel": "Password per app",
+    "createdUsername": "Il nome utente è la tua email: {email}",
+    "createdOnce": "Questa password viene mostrata una sola volta. Se la perdi, revocala e creane un'altra.",
+    "done": "Fine"
+  },
+  "account": {
+    "title": "Il mio account",
+    "profile": "Profilo",
+    "name": "Nome",
+    "language": "Lingua",
+    "organizationDefault": "Predefinita dell'organizzazione ({language})",
+    "emailNeedsPassword": "Inserisci la password per cambiare l'email.",
+    "role": "Il tuo ruolo: {role}",
+    "roles": {
+      "owner": "Proprietario",
+      "admin": "Amministratore",
+      "editor": "Editor",
+      "viewer": "Visualizzatore"
+    },
+    "save": "Salva",
+    "saved": "Salvato",
+    "saveFailed": "Impossibile salvare.",
+    "changePassword": "Cambia password",
+    "passwordChanged": "Password cambiata. Gli altri dispositivi sono stati disconnessi.",
+    "setNewPasswordTitle": "Scegli la tua password",
+    "setNewPasswordSubtitle": "Hai effettuato l'accesso con una password temporanea. Scegline una tua per continuare.",
+    "temporaryPassword": "Password temporanea"
+  }
+}
