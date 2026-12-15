@@ -1,0 +1,54 @@
+{
+  "title": "Ajuda",
+  "description": "Como funcionam os recursos do D-cubby e como configurá-los.",
+  "link": "Ajuda",
+  "allTopics": "Todos os tópicos de ajuda",
+  "notTranslated": "Este artigo ainda não foi traduzido para o seu idioma, por isso aparece em inglês.",
+  "sections": {
+    "basics": "Usando o D-cubby",
+    "connecting": "Conectando pelo seu computador",
+    "admin": "Para proprietários e administradores"
+  },
+  "topics": {
+    "getting-started": {
+      "title": "Primeiros passos",
+      "summary": "Envie, encontre, baixe e exclua arquivos da biblioteca."
+    },
+    "roles-and-groups": {
+      "title": "Funções e grupos",
+      "summary": "O que proprietários, administradores, editores e leitores podem fazer, e para que servem os grupos."
+    },
+    "tags-and-smart-folders": {
+      "title": "Etiquetas e pastas inteligentes",
+      "summary": "Identifique arquivos com etiquetas e guarde visões salvas deles em pastas inteligentes."
+    },
+    "drop-zones": {
+      "title": "Zonas de envio",
+      "summary": "Páginas de envio que etiquetam os arquivos automaticamente e avisam quem as acompanha."
+    },
+    "app-passwords": {
+      "title": "Senhas de app",
+      "summary": "Por que o Finder e o Windows entram com uma senha de app, e como criar uma."
+    },
+    "network-drops": {
+      "title": "Entregas pela rede",
+      "summary": "Copie arquivos para o D-cubby pelo Finder, pelo Explorador de Arquivos do Windows ou pelo Cyberduck."
+    },
+    "trusting-the-server": {
+      "title": "Confiando no certificado deste servidor",
+      "summary": "Em uma rede privada: faça cada computador confiar uma vez no certificado do próprio D-cubby."
+    },
+    "mac-app": {
+      "title": "O app D-cubby para Mac",
+      "summary": "Sua biblioteca no Finder e no app para Mac, arquivos mantidos no Mac e Dispositivos."
+    },
+    "watched-folders": {
+      "title": "Pastas monitoradas",
+      "summary": "Importe arquivos automaticamente de pastas do servidor e ative as entregas pela rede."
+    },
+    "backups": {
+      "title": "Backups",
+      "summary": "O que um backup contém, o agendamento, a frase secreta e a restauração."
+    }
+  }
+}
