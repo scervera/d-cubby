@@ -1410,6 +1410,7 @@ configure_backups() {
     if [ "$MODE" != backups ]; then
         echo "You can set this up or change it later with: $(cli_hint backups)"
     fi
+    keep_backup_settings && return 0
     local use=n backup_folder
     if [ -n "${BACKUP_HOST_PATH:-}" ] || [ "$MODE" = backups ]; then use=y; fi
     if [ "$INTERACTIVE" = true ]; then
@@ -1444,16 +1445,46 @@ configure_backups() {
             [ -z "${BACKUP_OFFSITE_BUCKET:-}" ] || die "BACKUP_OFFSITE_BUCKET needs BACKUP_HOST_PATH: each backup is made in a folder on this server, then copied off-site"
             return 0
         fi
-        case "$BACKUP_HOST_PATH" in /*) ;; *) die "BACKUP_HOST_PATH must be a full path starting with /, for example $(example_folder d-cubby-backups)" ;; esac
-        [ -n "${BACKUP_PASSPHRASE:-}" ] || die "BACKUP_HOST_PATH needs BACKUP_PASSPHRASE (at least $MIN_PASSPHRASE characters)"
-        local problem; problem="$(passphrase_problem "$BACKUP_PASSPHRASE")"
-        [ -z "$problem" ] || die "BACKUP_PASSPHRASE: $problem"
-        prepare_backup_folder
-        passphrase_warning
-        test_integration backups -v "$BACKUP_HOST_PATH:/backups" -e BACKUP_PATH=/backups
+        check_backup_settings
     fi
     ok "Backups: $BACKUP_HOST_PATH"
     configure_offsite
+}
+
+# Reconfiguring a server whose backups are already set up: shows them and offers to keep
+# them as they are. True when kept (after checking the folder and the off-site bucket still
+# work), false to go through the backup questions.
+keep_backup_settings() {
+    [ "$INTERACTIVE" = true ] && [ "$MODE" != backups ] && [ "$MODE" != backup-offsite ] || return 1
+    [ -n "${BACKUP_HOST_PATH:-}" ] && [ -n "${BACKUP_PASSPHRASE:-}" ] || return 1
+    echo "Currently set up:"
+    echo "  Folder:         $BACKUP_HOST_PATH"
+    if [ -n "${BACKUP_OFFSITE_BUCKET:-}" ]; then
+        echo "  Off-site copy:  $(offsite_location)"
+    else
+        echo "  Off-site copy:  none"
+    fi
+    echo "  Passphrase:     set (not shown)"
+    yes_no "Keep these backup settings?" y || return 1
+    check_backup_settings
+    ok "Backups: $BACKUP_HOST_PATH"
+    if [ -n "${BACKUP_OFFSITE_BUCKET:-}" ]; then
+        check_offsite_settings
+        ok "Off-site copy: $(offsite_location)"
+    fi
+    return 0
+}
+
+# Checks the backup settings in .env, without asking: the folder, the passphrase, and a test
+# backup into the folder.
+check_backup_settings() {
+    case "$BACKUP_HOST_PATH" in /*) ;; *) die "BACKUP_HOST_PATH must be a full path starting with /, for example $(example_folder d-cubby-backups)" ;; esac
+    [ -n "${BACKUP_PASSPHRASE:-}" ] || die "BACKUP_HOST_PATH needs BACKUP_PASSPHRASE (at least $MIN_PASSPHRASE characters)"
+    local problem; problem="$(passphrase_problem "$BACKUP_PASSPHRASE")"
+    [ -z "$problem" ] || die "BACKUP_PASSPHRASE: $problem"
+    prepare_backup_folder
+    [ "$INTERACTIVE" = true ] || passphrase_warning
+    test_integration backups -v "$BACKUP_HOST_PATH:/backups" -e BACKUP_PATH=/backups
 }
 
 # Every backup setting, to tell whether setting up changed anything.
@@ -1518,14 +1549,19 @@ configure_offsite() {
         done
     else
         [ -n "${BACKUP_OFFSITE_BUCKET:-}" ] || { clear_offsite; return 0; }
-        [ -n "${BACKUP_OFFSITE_ACCESS_KEY_ID:-}" ] && [ -n "${BACKUP_OFFSITE_SECRET_ACCESS_KEY:-}" ] || \
-            die "BACKUP_OFFSITE_BUCKET needs BACKUP_OFFSITE_ACCESS_KEY_ID and BACKUP_OFFSITE_SECRET_ACCESS_KEY"
-        BACKUP_OFFSITE_PREFIX="${BACKUP_OFFSITE_PREFIX:-d-cubby}"
-        BACKUP_OFFSITE_REGION="${BACKUP_OFFSITE_REGION:-us-east-1}"
-        offsite_path_style
-        test_integration offsite
+        check_offsite_settings
     fi
     ok "Off-site copy: $(offsite_location)"
+}
+
+# Checks the off-site settings in .env, without asking, by writing to the bucket.
+check_offsite_settings() {
+    [ -n "${BACKUP_OFFSITE_ACCESS_KEY_ID:-}" ] && [ -n "${BACKUP_OFFSITE_SECRET_ACCESS_KEY:-}" ] || \
+        die "BACKUP_OFFSITE_BUCKET needs BACKUP_OFFSITE_ACCESS_KEY_ID and BACKUP_OFFSITE_SECRET_ACCESS_KEY"
+    BACKUP_OFFSITE_PREFIX="${BACKUP_OFFSITE_PREFIX:-d-cubby}"
+    BACKUP_OFFSITE_REGION="${BACKUP_OFFSITE_REGION:-us-east-1}"
+    offsite_path_style
+    test_integration offsite
 }
 
 # Path-style addressing for most non-AWS services (an endpoint is set), unless chosen in .env.
