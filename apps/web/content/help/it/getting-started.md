@@ -1,0 +1,42 @@
+D-cubby conserva le foto, i video, l'audio e i documenti della tua organizzazione in un'unica libreria. Tutti accedono alla stessa libreria; ciò che ciascuno può fare dipende dal proprio [ruolo](/help/roles-and-groups).
+
+## Trovare i file
+
+- **Tutte le risorse** nella barra laterale mostra l'intera libreria. **Immagini**, **Video**, **Audio** e **Documenti** mostrano un solo tipo di file.
+- Usa la casella di ricerca e i filtri sopra la griglia per restringere i risultati. I pulsanti accanto passano dalla griglia all'elenco e cambiano la dimensione delle miniature.
+- Fai clic su un file per aprirne i dettagli: un'anteprima più grande, dimensione e tipo, i dati della fotocamera per le foto (EXIF) e i suoi tag.
+- Le [cartelle smart](/help/tags-and-smart-folders) fissate nella barra laterale aprono viste salvate, ad esempio tutti i file con i tag "eventi" e "2026".
+
+## Caricare i file
+
+Gli editor, gli amministratori e i proprietari possono caricare. I visualizzatori no.
+
+1. In **Tutte le risorse**, fai clic su **Carica file**.
+2. Trascina i file nella finestra, oppure fai clic per sceglierli. Puoi aggiungere dei tag che ricevono tutti i file di questo caricamento.
+3. Fai clic su **Carica**.
+
+Il file più grande che puoi caricare è stabilito sul server (5 GB, a meno che il tuo amministratore non lo abbia cambiato). Altri modi per aggiungere file:
+
+- Una [zona di rilascio](/help/drop-zones): una pagina di caricamento che applica i tag ai file in automatico.
+- I [rilasci in rete](/help/network-drops): copia i file da Finder, Esplora file di Windows o Cyberduck.
+- L'[app per Mac](/help/mac-app): trascina i file sulla sua finestra.
+- Le [cartelle monitorate](/help/watched-folders): i file messi in una cartella sul server vengono importati a intervalli pianificati.
+
+## Scaricare i file
+
+Apri i dettagli di un file e fai clic su **Scarica**. Se la tua organizzazione ha attivato la filigrana, per le immagini è disponibile anche **Scarica con filigrana**, che applica il logo dell'organizzazione su una copia. L'originale non viene mai modificato.
+
+## Aggiungere i tag ai file
+
+I tag sono etichette come "logo", "eventi" o "2026". Aggiungili nei dettagli di un file, sotto **Tag**, oppure a un intero caricamento. Se sul server è configurato il tagging con IA, per le immagini c'è anche **Tag automatici con IA**. Vedi [Tag e cartelle smart](/help/tags-and-smart-folders).
+
+## Eliminare e ripristinare i file
+
+Eliminando un file lo sposti nel **Cestino** (nella barra laterale). Ci resta per un certo numero di giorni (30, a meno che il tuo amministratore non lo abbia cambiato in **Impostazioni → Organizzazione**), poi viene rimosso definitivamente.
+
+- Per recuperare un file, apri il **Cestino** e fai clic su **Ripristina**. Gli editor possono ripristinare i file che hanno caricato; proprietari e amministratori possono ripristinare qualsiasi file.
+- **Elimina definitivamente** rimuove subito un file. Non si può annullare.
+
+## Il tuo account
+
+**Il mio account** (in fondo alla barra laterale) modifica nome, email, password e lingua. Cambiando la password esci dall'app per Mac e vengono revocate le tue [password per app](/help/app-passwords), quindi dovrai crearle di nuovo.

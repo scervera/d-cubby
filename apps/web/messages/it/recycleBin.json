@@ -1,0 +1,31 @@
+{
+  "pageTitle": "Cestino",
+  "subtitle": "I file eliminati restano qui finché non vengono rimossi definitivamente. Puoi ripristinarli prima della data di rimozione.",
+  "loading": "Caricamento del cestino…",
+  "emptyTitle": "Il cestino è vuoto",
+  "emptyBody": "Quando elimini delle risorse, appaiono qui fino alla pulizia automatica.",
+  "backToLibrary": "Torna alla libreria",
+  "viewersCannotOpen": "Solo proprietari, amministratori ed editor possono aprire il cestino.",
+  "columns": {
+    "item": "Elemento",
+    "deletedAt": "Eliminato",
+    "purgeAfter": "Rimozione definitiva",
+    "actions": "Azioni"
+  },
+  "restore": "Ripristina",
+  "restoring": "Ripristino…",
+  "purge": "Elimina definitivamente",
+  "purging": "Eliminazione…",
+  "confirmRestore": "Ripristinare \"{name}\" nella libreria?",
+  "confirmPurge": "Eliminare definitivamente \"{name}\"? L'azione non può essere annullata.",
+  "noPermissionRestore": "Puoi ripristinare solo i file che hai caricato tu",
+  "errors": {
+    "loadFailed": "Impossibile caricare il cestino"
+  },
+  "toasts": {
+    "restored": "Ripristinato correttamente",
+    "purged": "Eliminazione definitiva in coda",
+    "restoreFailed": "Impossibile ripristinare",
+    "purgeFailed": "Impossibile eliminare definitivamente"
+  }
+}
