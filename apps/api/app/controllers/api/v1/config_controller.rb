@@ -10,6 +10,9 @@ module Api
         org = Organization.current
         config = {
           app_version: DCubby::VERSION,
+          # Identifies this library whatever address reaches it (a new name, a moved
+          # server, a restore from backup). Nil until setup creates the organization.
+          server_id: org&.server_id,
           setup_needed: !User.exists?,
           organization: org && OrganizationPresenter.public(org),
           password_reset_by_email: Integrations.smtp_enabled?,

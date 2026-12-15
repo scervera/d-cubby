@@ -44,6 +44,15 @@ RSpec.describe "Organization, config and system status", type: :request do
     expect(json["features"]).to eq("desktop_sync" => Gem.loaded_specs.key?("dam-sync"))
   end
 
+  it "identifies the library with a server id that doesn't depend on the address" do
+    get "/api/v1/config"
+    server_id = json["server_id"]
+    expect(server_id).to match(/\A\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\z/)
+
+    with_env("APP_URL" => "https://renamed.local") { get "/api/v1/config" }
+    expect(json["server_id"]).to eq(server_id)
+  end
+
   it "points LAN HTTPS clients at the page that hands out the root certificate" do
     with_env("CADDY_TLS" => "internal", "APP_URL" => "https://dcubby.local") { get "/api/v1/config" }
     expect(json["ca_trust_url"]).to eq("http://dcubby.local/trust")
