@@ -4,6 +4,9 @@
 #
 #   ./install.sh                     interactive first install
 #   ./install.sh --reconfigure       change settings (current values are the defaults)
+#   ./install.sh --reconfigure --specify
+#                                    pick one group of settings from a list (the address,
+#                                    email, backups…) and change only that
 #   ./install.sh --watchers          only attach (or detach) folders for watched folders,
 #                                    then restart D-cubby so it can see them
 #   ./install.sh --check             live-test storage, email, AI and face detection
@@ -144,12 +147,13 @@ trap 'rm -f "$PENDING_FILE" "$PROBE_FILE"; [ -z "$WORK_DIR" ] || rm -rf "$WORK_D
 # Options
 # ---------------------------------------------------------------------------------------
 MODE=install; INTERACTIVE=true; BUILD=false; START=true; RUN_TESTS=true; TEST_EMAIL=""; VERSION_OPT=""
-CA_FILE_OPT=""; KEEP_LOCAL_CA=""; RESET=false; ASSUME_YES=false; LICENSE_OPT=""; FROM_OPT=""; BACKUP_ID_OPT=""; WITH_SETTINGS=false; OFFSITE=false
+SPECIFY=false; CA_FILE_OPT=""; KEEP_LOCAL_CA=""; RESET=false; ASSUME_YES=false; LICENSE_OPT=""; FROM_OPT=""; BACKUP_ID_OPT=""; WITH_SETTINGS=false; OFFSITE=false
 # Kept when .env is loaded, so OPTIONAL_GEMS=sync ./install.sh --build still means the private build.
 SHELL_OPTIONAL_GEMS="${OPTIONAL_GEMS:-}"
 while [ $# -gt 0 ]; do
     case "$1" in
         --reconfigure) MODE=reconfigure ;;
+        --specify) SPECIFY=true ;;
         --watchers) MODE=watchers ;;
         --check) MODE=check ;;
         --ca-cert) [ -n "${2:-}" ] || die "--ca-cert needs a file name"; MODE="ca-cert"; CA_FILE_OPT="$2"; shift ;;
@@ -180,6 +184,8 @@ while [ $# -gt 0 ]; do
 done
 [ -t 0 ] || [ "$MODE" = check ] || INTERACTIVE=false
 [ "$RESET" = true ] && [ "$MODE" != install ] && die "--reset can't be combined with --reconfigure, --watchers or --check"
+[ "$SPECIFY" = true ] && [ "$MODE" != reconfigure ] && die "--specify goes with --reconfigure"
+[ "$SPECIFY" = true ] && [ "$INTERACTIVE" != true ] && die "--specify asks which settings to change: run it in a terminal."
 # --license with an existing install (and no other mode) only adds the license.
 [ -n "$LICENSE_OPT" ] && [ "$MODE" = install ] && [ -f "$ENV_FILE" ] && MODE=license
 # Upgrading and adding a license keep every setting, so they ask nothing.
@@ -904,11 +910,11 @@ configure_lan_https() {
     fi
     case "$host" in ''|localhost|127.*) host="${lan:-}" ;; esac
     if [ "$BONJOUR" = on ] && [ -z "${APP_HOST:-}" ]; then
-        case "$host" in
-            *.local) ;;
-            *) if is_macos; then suggested="$(mac_local_name)"; else suggested="$(free_local_name)"; fi
-               [ -n "$suggested" ] && host="$suggested" ;;
-        esac
+        # On a Mac, D-cubby is announced under the Mac's own name, so suggest that one even
+        # when the current address is another .local name (set up by hand, or before Bonjour).
+        if is_macos; then suggested="$(mac_local_name)"
+        else case "$host" in *.local) ;; *) suggested="$(free_local_name)" ;; esac; fi
+        [ -n "$suggested" ] && host="$suggested"
     fi
     echo "Use a .local name (it keeps working when the IP address changes), this server's IP"
     echo "address, or a name every computer here can look up. The certificate is made for"
@@ -1410,6 +1416,7 @@ configure_backups() {
     if [ "$MODE" != backups ]; then
         echo "You can set this up or change it later with: $(cli_hint backups)"
     fi
+    keep_backup_settings && return 0
     local use=n backup_folder
     if [ -n "${BACKUP_HOST_PATH:-}" ] || [ "$MODE" = backups ]; then use=y; fi
     if [ "$INTERACTIVE" = true ]; then
@@ -1444,16 +1451,46 @@ configure_backups() {
             [ -z "${BACKUP_OFFSITE_BUCKET:-}" ] || die "BACKUP_OFFSITE_BUCKET needs BACKUP_HOST_PATH: each backup is made in a folder on this server, then copied off-site"
             return 0
         fi
-        case "$BACKUP_HOST_PATH" in /*) ;; *) die "BACKUP_HOST_PATH must be a full path starting with /, for example $(example_folder d-cubby-backups)" ;; esac
-        [ -n "${BACKUP_PASSPHRASE:-}" ] || die "BACKUP_HOST_PATH needs BACKUP_PASSPHRASE (at least $MIN_PASSPHRASE characters)"
-        local problem; problem="$(passphrase_problem "$BACKUP_PASSPHRASE")"
-        [ -z "$problem" ] || die "BACKUP_PASSPHRASE: $problem"
-        prepare_backup_folder
-        passphrase_warning
-        test_integration backups -v "$BACKUP_HOST_PATH:/backups" -e BACKUP_PATH=/backups
+        check_backup_settings
     fi
     ok "Backups: $BACKUP_HOST_PATH"
     configure_offsite
+}
+
+# Reconfiguring a server whose backups are already set up: shows them and offers to keep
+# them as they are. True when kept (after checking the folder and the off-site bucket still
+# work), false to go through the backup questions.
+keep_backup_settings() {
+    [ "$INTERACTIVE" = true ] && [ "$MODE" != backups ] && [ "$MODE" != backup-offsite ] && [ "$SPECIFY" != true ] || return 1
+    [ -n "${BACKUP_HOST_PATH:-}" ] && [ -n "${BACKUP_PASSPHRASE:-}" ] || return 1
+    echo "Currently set up:"
+    echo "  Folder:         $BACKUP_HOST_PATH"
+    if [ -n "${BACKUP_OFFSITE_BUCKET:-}" ]; then
+        echo "  Off-site copy:  $(offsite_location)"
+    else
+        echo "  Off-site copy:  none"
+    fi
+    echo "  Passphrase:     set (not shown)"
+    yes_no "Keep these backup settings?" y || return 1
+    check_backup_settings
+    ok "Backups: $BACKUP_HOST_PATH"
+    if [ -n "${BACKUP_OFFSITE_BUCKET:-}" ]; then
+        check_offsite_settings
+        ok "Off-site copy: $(offsite_location)"
+    fi
+    return 0
+}
+
+# Checks the backup settings in .env, without asking: the folder, the passphrase, and a test
+# backup into the folder.
+check_backup_settings() {
+    case "$BACKUP_HOST_PATH" in /*) ;; *) die "BACKUP_HOST_PATH must be a full path starting with /, for example $(example_folder d-cubby-backups)" ;; esac
+    [ -n "${BACKUP_PASSPHRASE:-}" ] || die "BACKUP_HOST_PATH needs BACKUP_PASSPHRASE (at least $MIN_PASSPHRASE characters)"
+    local problem; problem="$(passphrase_problem "$BACKUP_PASSPHRASE")"
+    [ -z "$problem" ] || die "BACKUP_PASSPHRASE: $problem"
+    prepare_backup_folder
+    [ "$INTERACTIVE" = true ] || passphrase_warning
+    test_integration backups -v "$BACKUP_HOST_PATH:/backups" -e BACKUP_PATH=/backups
 }
 
 # Every backup setting, to tell whether setting up changed anything.
@@ -1518,14 +1555,19 @@ configure_offsite() {
         done
     else
         [ -n "${BACKUP_OFFSITE_BUCKET:-}" ] || { clear_offsite; return 0; }
-        [ -n "${BACKUP_OFFSITE_ACCESS_KEY_ID:-}" ] && [ -n "${BACKUP_OFFSITE_SECRET_ACCESS_KEY:-}" ] || \
-            die "BACKUP_OFFSITE_BUCKET needs BACKUP_OFFSITE_ACCESS_KEY_ID and BACKUP_OFFSITE_SECRET_ACCESS_KEY"
-        BACKUP_OFFSITE_PREFIX="${BACKUP_OFFSITE_PREFIX:-d-cubby}"
-        BACKUP_OFFSITE_REGION="${BACKUP_OFFSITE_REGION:-us-east-1}"
-        offsite_path_style
-        test_integration offsite
+        check_offsite_settings
     fi
     ok "Off-site copy: $(offsite_location)"
+}
+
+# Checks the off-site settings in .env, without asking, by writing to the bucket.
+check_offsite_settings() {
+    [ -n "${BACKUP_OFFSITE_ACCESS_KEY_ID:-}" ] && [ -n "${BACKUP_OFFSITE_SECRET_ACCESS_KEY:-}" ] || \
+        die "BACKUP_OFFSITE_BUCKET needs BACKUP_OFFSITE_ACCESS_KEY_ID and BACKUP_OFFSITE_SECRET_ACCESS_KEY"
+    BACKUP_OFFSITE_PREFIX="${BACKUP_OFFSITE_PREFIX:-d-cubby}"
+    BACKUP_OFFSITE_REGION="${BACKUP_OFFSITE_REGION:-us-east-1}"
+    offsite_path_style
+    test_integration offsite
 }
 
 # Path-style addressing for most non-AWS services (an endpoint is set), unless chosen in .env.
@@ -1893,6 +1935,54 @@ generate_secrets() {
     [ -n "${POSTGRES_PASSWORD:-}" ] || POSTGRES_PASSWORD="$(random_hex 24)"
     # Only needed until the owner account exists; kept so a half-finished setup can resume.
     [ -n "${SETUP_TOKEN:-}" ] || SETUP_TOKEN="$(random_hex 4)-$(random_hex 4)-$(random_hex 4)"
+}
+
+# Every setting, to tell whether --specify changed anything.
+all_settings() {
+    local key
+    for key in $KEYS; do printf '%s|' "${!key:-}"; done
+}
+
+# --reconfigure --specify: a list of the groups of settings, with what each is set to now.
+# Only the chosen group's questions are asked; then another group, or done.
+specify_settings() {
+    local group storage backups email ai faces watched
+    while true; do
+        storage="this server's disk${STORAGE_HOST_PATH:+ ($STORAGE_HOST_PATH)}"
+        [ "${STORAGE_PROVIDER:-local}" = s3 ] && storage="S3 bucket ${S3_BUCKET:-}"
+        backups="off"
+        [ -n "${BACKUP_HOST_PATH:-}" ] && backups="$BACKUP_HOST_PATH${BACKUP_OFFSITE_BUCKET:+, off-site copy}"
+        email="${SMTP_HOST:-not set up}"
+        ai="off"; [ -n "${DAM_AI_PROVIDER:-}" ] && ai="$DAM_AI_PROVIDER"
+        faces="off"; [ "${DAM_FACE_DETECTION_ENABLED:-false}" = true ] && faces="on"
+        watched="none"
+        [ -n "${WATCHED_MOUNTS:-}" ] && watched="$(printf '%s\n' "$WATCHED_MOUNTS" | tr ',' '\n' | grep -c .) attached"
+        step "Settings"
+        group=""
+        choose group "What do you want to change?" \
+            "edition|Edition and license key — $(edition_label)" \
+            "address|Address and HTTPS (and Bonjour) — ${APP_URL:-not set}" \
+            "uploads|Upload size — ${MAX_UPLOAD_SIZE_GB:-5} GB" \
+            "storage|File storage — $storage" \
+            "watched|Watched folders — $watched" \
+            "backups|Backups and the off-site copy — $backups" \
+            "email|Email (SMTP) — $email" \
+            "ai|AI tagging — $ai" \
+            "faces|Face detection — $faces"
+        case "$group" in
+            edition) choose_edition ;;
+            address) configure_address ;;
+            uploads) configure_uploads ;;
+            storage) configure_storage ;;
+            watched) configure_watched ;;
+            backups) configure_backups ;;
+            email) configure_smtp ;;
+            ai) configure_ai ;;
+            faces) configure_faces ;;
+        esac
+        echo ""
+        yes_no "Change something else?" n || return 0
+    done
 }
 
 review() {
@@ -2571,15 +2661,24 @@ fi
 
 check_existing_data
 generate_secrets
-choose_edition
-configure_address
-configure_uploads
-configure_storage
-configure_watched
-configure_backups
-configure_smtp
-configure_ai
-configure_faces
+if [ "$SPECIFY" = true ]; then
+    settings_before="$(all_settings)"
+    specify_settings
+    if [ "$(all_settings)" = "$settings_before" ]; then
+        ok "Nothing changed: D-cubby keeps running as it is."
+        exit 0
+    fi
+else
+    choose_edition
+    configure_address
+    configure_uploads
+    configure_storage
+    configure_watched
+    configure_backups
+    configure_smtp
+    configure_ai
+    configure_faces
+fi
 [ "$INTERACTIVE" = true ] && review
 
 write_env_file "$ENV_FILE"
