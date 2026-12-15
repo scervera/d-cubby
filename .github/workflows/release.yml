@@ -146,10 +146,11 @@ jobs:
           prerelease=""
           case "$version" in *-*) prerelease="--prerelease" ;; esac
           # --notes is put before the generated notes (gh release create --help).
+          # "(Public Beta)" in the title: D-cubby is a public beta (drop it at 1.0).
           gh release create "$GITHUB_REF_NAME" \
             "d-cubby-${version}.tar.gz" "d-cubby-${version}.tar.gz.sha256" \
             d-cubby.tar.gz d-cubby.tar.gz.sha256 get-dcubby.sh \
-            --title "D-cubby ${version}" --notes "$(cat release-notes.md)" --generate-notes $prerelease
+            --title "D-cubby ${version} (Public Beta)" --notes "$(cat release-notes.md)" --generate-notes $prerelease
       - name: Reminder to publish the licensed image
         run: |
           version="${GITHUB_REF_NAME#v}"

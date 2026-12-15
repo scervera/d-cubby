@@ -86,7 +86,8 @@ and run `dcubby upgrade` on a test server.
 If dam-sync changed, bump its tag in `apps/api/Gemfile` and run
 `BUNDLE_WITH=sync bundle lock` before releasing.
 
-**Release notes** start with the public beta notice and the install and upgrade commands
+**Release titles** read "D-cubby VERSION (Public Beta)" (set in the release workflow;
+drop the suffix and the notices at 1.0). **Release notes** start with the public beta notice and the install and upgrade commands
 for that exact version, from [`packaging/release-notes.md`](../../packaging/release-notes.md);
 GitHub's generated list of changes follows. `packaging/make-release-assets.sh` builds the
 notes and every file the release publishes (the workflow runs it; so do the tests).
