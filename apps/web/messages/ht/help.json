@@ -1,0 +1,54 @@
+{
+  "title": "Èd",
+  "description": "Kijan fonksyon D-cubby yo mache, ak kijan pou konfigire yo.",
+  "link": "Èd",
+  "allTopics": "Tout sijè èd yo",
+  "notTranslated": "Atik sa a poko tradui nan lang ou, kidonk li parèt an Anglè.",
+  "sections": {
+    "basics": "Itilize D-cubby",
+    "connecting": "Konekte depi òdinatè ou",
+    "admin": "Pou pwopriyetè ak administratè"
+  },
+  "topics": {
+    "getting-started": {
+      "title": "Pou kòmanse",
+      "summary": "Telechaje, chèche, telechaje sou òdinatè ou epi efase fichye nan bibliyotèk la."
+    },
+    "roles-and-groups": {
+      "title": "Wòl ak gwoup",
+      "summary": "Sa pwopriyetè, administratè, editè ak lektè ka fè, ak pou kisa gwoup yo sèvi."
+    },
+    "tags-and-smart-folders": {
+      "title": "Etikèt ak dosye entelijan",
+      "summary": "Make fichye ak etikèt, epi kenbe vi sove yo nan dosye entelijan."
+    },
+    "drop-zones": {
+      "title": "Zòn depo",
+      "summary": "Paj pou voye fichye ki mete etikèt otomatikman epi ki avèti moun ki swiv yo."
+    },
+    "app-passwords": {
+      "title": "Modpas aplikasyon",
+      "summary": "Poukisa Finder ak Windows konekte ak yon modpas aplikasyon, ak kijan pou kreye youn."
+    },
+    "network-drops": {
+      "title": "Depo sou rezo",
+      "summary": "Kopye fichye nan D-cubby depi Finder, Windows File Explorer oswa Cyberduck."
+    },
+    "trusting-the-server": {
+      "title": "Fè sètifika sèvè sa a konfyans",
+      "summary": "Sou yon rezo prive: kite chak òdinatè fè pwòp sètifika D-cubby a konfyans, yon sèl fwa."
+    },
+    "mac-app": {
+      "title": "Aplikasyon D-cubby pou Mac",
+      "summary": "Bibliyotèk ou nan Finder ak nan aplikasyon Mac la, fichye ki rete sou Mac la, ak Aparèy."
+    },
+    "watched-folders": {
+      "title": "Dosye siveye",
+      "summary": "Enpòte fichye otomatikman depi dosye ki sou sèvè a, epi aktive depo sou rezo."
+    },
+    "backups": {
+      "title": "Sovgad",
+      "summary": "Sa yon sovgad genyen, orè a, fraz sekrè a ak kijan pou retabli."
+    }
+  }
+}

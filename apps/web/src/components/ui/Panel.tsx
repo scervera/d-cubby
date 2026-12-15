@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react'
 
+import HelpLink from '@/components/help/HelpLink'
+import type { HelpTopic } from '@/lib/help/topics'
+
 /** A bordered surface for a group of related content. */
 export function Panel({
   title,
@@ -38,11 +41,14 @@ export function PageHeader({
   title,
   description,
   actions,
+  help,
   children,
 }: {
   title: string
   description?: ReactNode
   actions?: ReactNode
+  /** The Help article about this page, linked before the actions. */
+  help?: HelpTopic
   /** Extra content under the title, such as counts. */
   children?: ReactNode
 }) {
@@ -53,7 +59,12 @@ export function PageHeader({
         {description && <p className="mt-1 text-sm text-muted">{description}</p>}
         {children}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {(actions || help) && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          {help && <HelpLink topic={help} />}
+          {actions}
+        </div>
+      )}
     </header>
   )
 }

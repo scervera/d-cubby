@@ -164,7 +164,7 @@ function AppPasswordsContent() {
 export default function AppPasswordsPage() {
   const t = useTranslations('settings.appPasswords')
   return (
-    <SettingsPage title={t('title')} description={t('description')} admin={false} currentPage="account">
+    <SettingsPage title={t('title')} description={t('description')} admin={false} currentPage="account" help="app-passwords">
       <AppPasswordsContent />
     </SettingsPage>
   )

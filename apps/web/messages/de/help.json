@@ -1,0 +1,54 @@
+{
+  "title": "Hilfe",
+  "description": "Wie die Funktionen von D-cubby arbeiten und wie du sie einrichtest.",
+  "link": "Hilfe",
+  "allTopics": "Alle Hilfethemen",
+  "notTranslated": "Dieser Artikel ist noch nicht in deine Sprache übersetzt und wird deshalb auf Englisch angezeigt.",
+  "sections": {
+    "basics": "D-cubby nutzen",
+    "connecting": "Von deinem Computer aus verbinden",
+    "admin": "Für Eigentümer und Administratoren"
+  },
+  "topics": {
+    "getting-started": {
+      "title": "Erste Schritte",
+      "summary": "Dateien in der Bibliothek hochladen, finden, herunterladen und löschen."
+    },
+    "roles-and-groups": {
+      "title": "Rollen und Gruppen",
+      "summary": "Was Eigentümer, Administratoren, Bearbeiter und Betrachter tun können und wofür Gruppen da sind."
+    },
+    "tags-and-smart-folders": {
+      "title": "Tags und Smart-Ordner",
+      "summary": "Dateien mit Tags versehen und gespeicherte Ansichten davon in Smart-Ordnern behalten."
+    },
+    "drop-zones": {
+      "title": "Ablagebereiche",
+      "summary": "Upload-Seiten, die Dateien automatisch taggen und alle benachrichtigen, die ihnen folgen."
+    },
+    "app-passwords": {
+      "title": "App-Passwörter",
+      "summary": "Warum sich Finder und Windows mit einem App-Passwort anmelden und wie du eines erstellst."
+    },
+    "network-drops": {
+      "title": "Netzwerkablage",
+      "summary": "Dateien aus dem Finder, dem Windows Explorer oder Cyberduck in D-cubby kopieren."
+    },
+    "trusting-the-server": {
+      "title": "Dem Zertifikat dieses Servers vertrauen",
+      "summary": "In einem privaten Netzwerk: Jeder Computer vertraut dem eigenen Zertifikat von D-cubby, einmalig."
+    },
+    "mac-app": {
+      "title": "Die D-cubby-Mac-App",
+      "summary": "Deine Bibliothek im Finder und in der Mac-App, Dateien auf dem Mac behalten und Geräte."
+    },
+    "watched-folders": {
+      "title": "Überwachte Ordner",
+      "summary": "Dateien automatisch aus Ordnern auf dem Server importieren und die Netzwerkablage aktivieren."
+    },
+    "backups": {
+      "title": "Backups",
+      "summary": "Was ein Backup enthält, der Zeitplan, die Passphrase und die Wiederherstellung."
+    }
+  }
+}

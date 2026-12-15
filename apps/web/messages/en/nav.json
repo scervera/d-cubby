@@ -25,5 +25,6 @@
   "account": "My account",
   "devices": "Devices",
   "appPasswords": "App passwords",
-  "logout": "Sign out"
+  "logout": "Sign out",
+  "help": "Help"
 }

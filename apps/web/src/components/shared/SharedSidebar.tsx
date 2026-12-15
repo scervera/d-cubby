@@ -16,6 +16,7 @@ import {
   FolderIcon,
   InboxArrowDownIcon,
   KeyIcon,
+  LifebuoyIcon,
   MusicalNoteIcon,
   PhotoIcon,
   ServerStackIcon,
@@ -41,6 +42,7 @@ export type SidebarPage =
   | 'groups'
   | 'settings'
   | 'account'
+  | 'help'
 
 interface SharedSidebarProps {
   currentPage?: SidebarPage
@@ -226,6 +228,10 @@ export default function SharedSidebar({
                 <span>{t('appPasswords')}</span>
               </button>
             )}
+            <button type="button" onClick={() => router.push('/help')} className={itemClass(pathname.startsWith('/help'))}>
+              <LifebuoyIcon className={iconClass(pathname.startsWith('/help'))} />
+              <span>{t('help')}</span>
+            </button>
             <button type="button" onClick={handleLogout} className={itemClass(false)}>
               <ArrowRightOnRectangleIcon className={iconClass(false)} />
               <span>{t('logout')}</span>

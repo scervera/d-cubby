@@ -123,6 +123,7 @@ export default function TagsPage() {
       <PageHeader
         title={t('title')}
         description={t('subtitle')}
+        help="tags-and-smart-folders"
         actions={
           <>
             {selectedTagIds.size > 0 && <span className="text-meta">{t('selectedCount', { count: selectedTagIds.size })}</span>}

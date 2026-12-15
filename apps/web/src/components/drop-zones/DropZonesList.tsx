@@ -125,6 +125,7 @@ export default function DropZonesList() {
       <PageHeader
         title={t('title')}
         description={t('subtitle')}
+        help="drop-zones"
         actions={
           writer && (
             <Button onClick={() => setShowCreateModal(true)}>

@@ -1,0 +1,54 @@
+{
+  "title": "Aide",
+  "description": "Comment fonctionnent les fonctionnalités de D-cubby et comment les configurer.",
+  "link": "Aide",
+  "allTopics": "Tous les sujets d’aide",
+  "notTranslated": "Cet article n’a pas encore été traduit dans votre langue ; il s’affiche donc en anglais.",
+  "sections": {
+    "basics": "Utiliser D-cubby",
+    "connecting": "Se connecter depuis votre ordinateur",
+    "admin": "Pour les propriétaires et les administrateurs"
+  },
+  "topics": {
+    "getting-started": {
+      "title": "Premiers pas",
+      "summary": "Téléverser, trouver, télécharger et supprimer des fichiers dans la bibliothèque."
+    },
+    "roles-and-groups": {
+      "title": "Rôles et groupes",
+      "summary": "Ce que peuvent faire les propriétaires, administrateurs, éditeurs et lecteurs, et à quoi servent les groupes."
+    },
+    "tags-and-smart-folders": {
+      "title": "Étiquettes et dossiers intelligents",
+      "summary": "Repérer les fichiers avec des étiquettes et garder des vues enregistrées dans des dossiers intelligents."
+    },
+    "drop-zones": {
+      "title": "Zones de dépôt",
+      "summary": "Des pages de téléversement qui étiquettent les fichiers automatiquement et préviennent les personnes qui les suivent."
+    },
+    "app-passwords": {
+      "title": "Mots de passe d’app",
+      "summary": "Pourquoi le Finder et Windows se connectent avec un mot de passe d’app, et comment en créer un."
+    },
+    "network-drops": {
+      "title": "Dépôt par le réseau",
+      "summary": "Copier des fichiers dans D-cubby depuis le Finder, l’Explorateur de fichiers Windows ou Cyberduck."
+    },
+    "trusting-the-server": {
+      "title": "Faire confiance au certificat de ce serveur",
+      "summary": "Sur un réseau privé : faire accepter une fois à chaque ordinateur le certificat propre à D-cubby."
+    },
+    "mac-app": {
+      "title": "L’app D-cubby pour Mac",
+      "summary": "Votre bibliothèque dans le Finder et l’app Mac, fichiers conservés sur le Mac, et Appareils."
+    },
+    "watched-folders": {
+      "title": "Dossiers surveillés",
+      "summary": "Importer automatiquement les fichiers de dossiers du serveur, et activer le dépôt par le réseau."
+    },
+    "backups": {
+      "title": "Sauvegardes",
+      "summary": "Ce que contient une sauvegarde, le planning, la phrase secrète et la restauration."
+    }
+  }
+}

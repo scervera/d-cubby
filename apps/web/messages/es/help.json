@@ -1,0 +1,54 @@
+{
+  "title": "Ayuda",
+  "description": "Cómo funcionan las funciones de D-cubby y cómo configurarlas.",
+  "link": "Ayuda",
+  "allTopics": "Todos los temas de ayuda",
+  "notTranslated": "Este artículo aún no está traducido a tu idioma, por eso se muestra en inglés.",
+  "sections": {
+    "basics": "Usar D-cubby",
+    "connecting": "Conectar desde tu computadora",
+    "admin": "Para propietarios y administradores"
+  },
+  "topics": {
+    "getting-started": {
+      "title": "Primeros pasos",
+      "summary": "Sube, busca, descarga y elimina archivos de la biblioteca."
+    },
+    "roles-and-groups": {
+      "title": "Roles y grupos",
+      "summary": "Qué pueden hacer propietarios, administradores, editores y lectores, y para qué sirven los grupos."
+    },
+    "tags-and-smart-folders": {
+      "title": "Etiquetas y carpetas inteligentes",
+      "summary": "Organiza los archivos con etiquetas y guarda vistas de ellos en carpetas inteligentes."
+    },
+    "drop-zones": {
+      "title": "Zonas de subida",
+      "summary": "Páginas de subida que etiquetan los archivos automáticamente y avisan a quienes las siguen."
+    },
+    "app-passwords": {
+      "title": "Contraseñas de apps",
+      "summary": "Por qué Finder y Windows inician sesión con una contraseña de app, y cómo crear una."
+    },
+    "network-drops": {
+      "title": "Entrega por red",
+      "summary": "Copia archivos a D-cubby desde Finder, el Explorador de archivos de Windows o Cyberduck."
+    },
+    "trusting-the-server": {
+      "title": "Confiar en el certificado de este servidor",
+      "summary": "En una red privada: haz que cada computadora confíe una vez en el certificado propio de D-cubby."
+    },
+    "mac-app": {
+      "title": "La app de D-cubby para Mac",
+      "summary": "Tu biblioteca en Finder y en la app para Mac, archivos guardados en el Mac y Dispositivos."
+    },
+    "watched-folders": {
+      "title": "Carpetas vigiladas",
+      "summary": "Importa archivos automáticamente desde carpetas del servidor y activa la entrega por red."
+    },
+    "backups": {
+      "title": "Copias de seguridad",
+      "summary": "Qué contiene una copia, la programación, la frase de contraseña y la restauración."
+    }
+  }
+}

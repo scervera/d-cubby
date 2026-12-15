@@ -110,6 +110,7 @@ export default function SmartFoldersPage() {
       <PageHeader
         title={t('title')}
         description={t('subtitle')}
+        help="tags-and-smart-folders"
         actions={
           writer && (
             <Button onClick={() => setShowCreateForm(true)}>
