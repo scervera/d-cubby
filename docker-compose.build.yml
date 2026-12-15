@@ -30,6 +30,9 @@ services:
   dav:
     build:
       context: ./docker/dav
+  bonjour:
+    build:
+      context: ./docker/dav
   web:
     build:
       context: ./apps/web

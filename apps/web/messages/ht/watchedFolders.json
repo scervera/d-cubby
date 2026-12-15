@@ -83,6 +83,7 @@
     "title": "Kijan pou konekte",
     "address": "Adrès rezo a",
     "signIn": "Konekte ak imèl ou ak yon <link>modpas aplikasyon</link>, pa modpas kont ou.",
+    "trust": "Chak òdinatè dwe fè sètifika sèvè sa a konfyans anvan: <trust>jwenn li isit la</trust>, yon sèl fwa pou chak òdinatè.",
     "macTitle": "Mac (Finder)",
     "mac": "Chwazi <b>Go → Connect to Server…</b>, kole adrès la epi klike sou <b>Connect</b>.",
     "windowsTitle": "Windows",

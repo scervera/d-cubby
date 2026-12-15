@@ -11,8 +11,11 @@ is opened.
   [LAN HTTPS](../01-INSTALL/README.md#lan-https)). Apps send the password with every
   request, so D-cubby refuses drops over plain HTTP. If it's on plain HTTP, run
   `dcubby reconfigure` and choose one of the two.
-- **With LAN HTTPS,** each computer must trust D-cubby's certificate authority first
-  (`dcubby ca-cert`). Finder and Windows refuse to connect until it does.
+- **With LAN HTTPS,** each computer must trust D-cubby's certificate authority first: open
+  `http://<your address>/trust` on it (the How to connect panel links to it), or use
+  `dcubby ca-cert`. Finder and Windows refuse to connect until it does. With a `.local`
+  address such as `https://dcubby.local/dav/photo-inbox/`, the drop address keeps working
+  when the server's IP address changes.
 - **The folder must already be a watched folder** (Settings → Watched folders).
 
 ## Turn drops on for a folder (owners and admins)
