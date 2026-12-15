@@ -5,11 +5,16 @@
   "close": "Fèmen",
   "loading": "Ap chaje...",
   "beta": {
-    "regionLabel": "Beta program notice",
-    "label": "Beta",
-    "message": "Thank you for helping us test and improve the platform. During this beta period, some features, integrations, and workflows may evolve or occasionally behave unexpectedly. Please retain independent backups of all important videos, media, and digital assets while using the platform.",
-    "linkLabel": "Read the beta program notice",
-    "back": "Back to dashboard"
+    "regionLabel": "Avi sou beta piblik la",
+    "label": "Beta piblik",
+    "title": "Beta piblik · Pa pou itilize an pwodiksyon",
+    "message": "D-cubby disponib pou fè tès ak bay kòmantè. Pa itilize l pou done ki esansyèl, ni kòm sèl kopi okenn fichye. Itilize fichye egzanp oswa kopi resous ou deja genyen, kenbe orijinal yo andeyò D-cubby, epi verifye ou ka retabli apati yon sovgad anvan ou mete l ajou.",
+    "acknowledge": "Mwen konprann sa a se yon beta, e m ap kenbe kopi endepandan fichye mwen yo.",
+    "acknowledgeRequired": "Konfime ou konprann D-cubby se yon beta anvan ou kontinye.",
+    "acknowledgeButton": "Mwen konprann",
+    "acknowledgeFailed": "Nou pa t ka anrejistre konfimasyon ou. Eseye ankò.",
+    "adminWillAcknowledge": "Yon pwopriyetè oswa yon administratè ka konfime avi sa a pou òganizasyon ou.",
+    "showNotice": "Montre avi sou beta piblik la"
   },
   "announcement": {
     "regionLabel": "Anons platfòm lan",

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -402,6 +402,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_090000) do
     t.integer "backup_hour"
     t.integer "backup_keep", default: 14, null: false
     t.uuid "server_id", default: -> { "gen_random_uuid()" }, null: false
+    t.datetime "beta_acknowledged_at"
+    t.bigint "beta_acknowledged_by_id"
   end
 
   create_table "revoked_tokens", force: :cascade do |t|
@@ -640,6 +642,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_090000) do
   add_foreign_key "dam_watch_folder_notifications", "dam_watched_folders", column: "watched_folder_id"
   add_foreign_key "dam_watch_folder_notifications", "organizations", column: "tenant_id"
   add_foreign_key "dam_watched_folders", "organizations", column: "tenant_id"
+  add_foreign_key "organizations", "users", column: "beta_acknowledged_by_id", on_delete: :nullify
   add_foreign_key "solid_queue_batch_executions", "solid_queue_batches", column: "batch_id", on_delete: :cascade
   add_foreign_key "solid_queue_batch_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_blocked_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade

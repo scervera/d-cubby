@@ -37,6 +37,8 @@ Open http://localhost:4080 only. Next.js proxies `/api` and `/rails/active_stora
 | Server CLI (wraps install.sh; shipped in release bundles, Homebrew tap, `packaging/get-dcubby.sh`) | `./dcubby help` · `upgrade` · `license add KEY` |
 | Licensed image: publish after a release / the download Worker | `bin/publish-private-image VERSION` · `packaging/download-worker/` (README there; `npm test`) |
 | Release (tag, wait for the workflow, publish the licensed image) | `bin/release VERSION`; rerun to finish a stopped release |
+| Release assets (bundles, versioned `get-dcubby.sh`, notes from `packaging/release-notes.md`) | `packaging/make-release-assets.sh VERSION [DIR]` (the release workflow runs it) |
+| Installer and release-channel tests (no Docker needed) | `test/installer/beta_notice_test.sh` · `test/installer/release_channels_test.sh` |
 | Release checklist, secrets, license lifecycle | `DOCUMENTATION/03-DEVELOPMENT/releasing-and-licensing.md` |
 | LAN HTTPS (`CADDY_TLS=internal`) | Caddy's own CA; its root is kept in `.env` as `CADDY_LOCAL_CA` and synced into `caddy_data` by `start_stack` in `install.sh`; `./install.sh --ca-cert FILE` / `dcubby ca-cert`. The root certificate (never the key) is public at `http://<address>/dcubby-ca.crt`, with the help page `/trust` (`apps/web/src/app/trust`); in that mode the Caddyfile turns off Caddy's own redirects and an `http://` site redirects everything else. `CADDY_EXTRA_NAMES` adds addresses (the old IP after a move to a `.local` name); `CADDY_DEFAULT_SNI` picks the certificate for clients that send no SNI |
 | Bonjour (`BONJOUR=on`) | announces `_dcubby._tcp` (TXT `url`, `version`, `ca`: the format the Mac app's `ServerDiscovery` reads) and the A record `BONJOUR_NAME`. Linux: the `bonjour` service, enabled through `COMPOSE_PROFILES`; macOS: a LaunchAgent running `dns-sd -R` under the Mac's own `.local` name (`bonjour_agent` in `install.sh`). Test the Go code with `cd docker/dav/bonjour && go test ./...` |
@@ -66,10 +68,10 @@ Open http://localhost:4080 only. Next.js proxies `/api` and `/rails/active_stora
 | Area | Endpoints |
 |------|-----------|
 | Config (public; more when signed in) | `GET /api/v1/config` |
-| First-run setup (needs `SETUP_TOKEN`, works once) | `GET/POST /api/v1/setup` |
+| First-run setup (needs `SETUP_TOKEN` and `beta_acknowledged: true`, works once) | `GET/POST /api/v1/setup` |
 | Auth (HS256 JWT, `app/services/auth_token.rb`) | `POST /auth/login`, `DELETE /auth/logout`, `POST /auth/password/{forgot,reset}`, `POST /auth/invitation/accept` |
 | Users | `GET/PATCH /users/me`; `GET/POST /users`, `PATCH /users/:id`, `POST /users/:id/reset_password` |
-| Organization | `GET/PATCH /organization` (name, locale, retention days, logo) |
+| Organization | `GET/PATCH /organization` (name, locale, retention days, logo; `acknowledge_beta` for workspaces set up before setup asked for it) |
 | Dashboard / system | `GET /dashboard/stats`; `GET /system/status`, `POST /system/checks/:name` |
 | App passwords (for WebDAV; current user only) | `GET/POST /app_passwords`, `DELETE /app_passwords/:id` |
 | Network drops (WebDAV; only the `dav` service calls these, the edge Caddy returns 404 for them) | `GET /dav/authorize` (forward_auth: Basic auth with email + app password, folder access, limits; returns the user's drop dir), `GET /dav/root` (PROPFIND of `/dav/`). Code: `Api::V1::DavController`, `NetworkDrops`, `DavAuthThrottle`, `AppPassword`. Drops land in the `drops` volume at `/drops/<folder_id>/<user_id>/`; the dam gem's watched-folder scan imports them. User guide: `DOCUMENTATION/04-USING/network-drops.md` |

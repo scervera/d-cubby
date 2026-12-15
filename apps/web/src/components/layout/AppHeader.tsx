@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { Bars3Icon } from '@heroicons/react/24/outline'
 import { useTranslations } from 'next-intl'
 
+import { PublicBetaLabel } from '@/components/shared/PublicBeta'
 import { BrandWordmark } from '@/components/ui/Brand'
 import { ButtonLink, IconButton } from '@/components/ui/Button'
 import ThemeToggle from '@/components/ui/ThemeToggle'
@@ -35,6 +36,7 @@ export default function AppHeader() {
             <span className="hidden min-w-0 truncate border-l pl-3 text-xs text-subtle sm:inline">{org.name}</span>
           )}
         </Link>
+        <PublicBetaLabel withNotice />
 
         <div className="ml-auto flex items-center gap-1">
           {user && (

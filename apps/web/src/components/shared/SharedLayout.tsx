@@ -4,6 +4,7 @@ import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
 
 import AppHeader from '@/components/layout/AppHeader'
+import { PublicBetaBanner } from './PublicBeta'
 import SharedSidebar, { type SidebarPage } from './SharedSidebar'
 
 interface SharedLayoutProps {
@@ -97,7 +98,10 @@ export default function SharedLayout({
       </aside>
 
       <main className="min-w-0 px-4 pt-20 pb-16 sm:px-6 lg:pr-8 lg:pl-[17rem]">
-        <div className="mx-auto max-w-[1600px] space-y-5">{children}</div>
+        <div className="mx-auto max-w-[1600px] space-y-5">
+          <PublicBetaBanner />
+          {children}
+        </div>
       </main>
     </>
   )

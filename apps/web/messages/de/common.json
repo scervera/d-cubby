@@ -5,11 +5,16 @@
   "close": "Schließen",
   "loading": "Wird geladen...",
   "beta": {
-    "regionLabel": "Beta-Programmhinweis",
-    "label": "Beta",
-    "message": "Vielen Dank, dass Sie uns beim Testen und Verbessern der Plattform helfen. In der Beta-Phase können sich Funktionen, Integrationen und Workflows weiterentwickeln oder gelegentlich unerwartet verhalten. Bitte bewahren Sie unabhängige Sicherungskopien aller wichtigen Videos, Medien und digitalen Assets auf, während Sie die Plattform nutzen.",
-    "linkLabel": "Beta-Programmhinweis lesen",
-    "back": "Zurück zum Dashboard"
+    "regionLabel": "Hinweis zur öffentlichen Beta",
+    "label": "Öffentliche Beta",
+    "title": "Öffentliche Beta · Nicht für den Produktiveinsatz",
+    "message": "D-cubby steht zum Testen und für Feedback zur Verfügung. Verwenden Sie es nicht für geschäftskritische Daten und nicht als einzige Kopie einer Datei. Verwenden Sie Beispieldateien oder Kopien vorhandener Assets, bewahren Sie die Originale außerhalb von D-cubby auf und prüfen Sie vor einem Upgrade, dass Sie aus einer Sicherung wiederherstellen können.",
+    "acknowledge": "Ich verstehe, dass dies eine Beta ist, und bewahre unabhängige Kopien meiner Dateien auf.",
+    "acknowledgeRequired": "Bestätigen Sie, dass D-cubby eine Beta ist, bevor Sie fortfahren.",
+    "acknowledgeButton": "Verstanden",
+    "acknowledgeFailed": "Ihre Bestätigung konnte nicht gespeichert werden. Versuchen Sie es erneut.",
+    "adminWillAcknowledge": "Ein Eigentümer oder Administrator kann diesen Hinweis für Ihre Organisation bestätigen.",
+    "showNotice": "Hinweis zur öffentlichen Beta anzeigen"
   },
   "announcement": {
     "regionLabel": "Plattformankündigung",

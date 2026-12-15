@@ -70,7 +70,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: shellcheck -x install.sh dcubby packaging/get-dcubby.sh bin/publish-private-image bin/release bin/dev bin/dev-stop bin/dev-logs bin/restart apps/api/bin/docker-entrypoint
+      - run: shellcheck -x install.sh dcubby packaging/get-dcubby.sh packaging/make-release-assets.sh bin/publish-private-image bin/release bin/dev bin/dev-stop bin/dev-logs bin/restart apps/api/bin/docker-entrypoint test/installer/*.sh
+      - name: Installer tests (public beta notice; unattended installs never ask)
+        run: test/installer/beta_notice_test.sh
+      - name: Release channel tests (get-dcubby.sh and dcubby upgrade with pre-releases)
+        run: test/installer/release_channels_test.sh
 
   download-worker:
     name: Download Worker (node --test)
@@ -100,7 +104,10 @@ jobs:
           HTTPS_PORT: "8443"
           APP_VERSION: ci
           WATCHED_MOUNTS: inbox=${{ github.workspace }}/apps/api/lib/integrations
-        run: ./install.sh --non-interactive --build
+        # stdin closed: an unattended install must never wait for an answer.
+        run: |
+          ./install.sh --non-interactive --build </dev/null 2>&1 | tee install.log
+          grep -q "Public Beta · Not for production use" install.log
       - name: Check the running stack through Caddy
         run: |
           set -x
@@ -108,8 +115,13 @@ jobs:
           curl -fsS http://localhost:8080/api/v1/setup | grep -q '"needed":true'
           curl -fsS -o /dev/null http://localhost:8080/login
           token="$(grep '^SETUP_TOKEN=' .env | cut -d"'" -f2)"
+          body='"organization":{"name":"CI"},"user":{"name":"CI Owner","email":"ci@example.com","password":"ci-password-123"}'
+          # A new workspace needs the public-beta acknowledgment.
+          status="$(curl -sS -o /dev/null -w '%{http_code}' -X POST http://localhost:8080/api/v1/setup -H 'Content-Type: application/json' \
+            -d "{\"setup_token\":\"$token\",$body}")"
+          [ "$status" = 422 ]
           curl -fsS -X POST http://localhost:8080/api/v1/setup -H 'Content-Type: application/json' \
-            -d "{\"setup_token\":\"$token\",\"organization\":{\"name\":\"CI\"},\"user\":{\"name\":\"CI Owner\",\"email\":\"ci@example.com\",\"password\":\"ci-password-123\"}}" \
+            -d "{\"setup_token\":\"$token\",\"beta_acknowledged\":true,$body}" \
             | grep -q '"token"'
           docker compose exec -T api ls /watched/inbox/sample.png
           ./install.sh --check

@@ -5,7 +5,8 @@ name: Release
 #   ghcr.io/scervera/d-cubby-web:<same tags>
 #   ghcr.io/scervera/d-cubby-dav:<same tags>  (Caddy + WebDAV for network drops, docker/dav)
 #   a GitHub release with d-cubby-<version>.tar.gz and d-cubby.tar.gz (dcubby, install.sh,
-#   docker-compose.yml, ...) and get-dcubby.sh
+#   docker-compose.yml, ...) and get-dcubby.sh (installs exactly <version>), with the public
+#   beta notice at the top of the notes (packaging/make-release-assets.sh)
 #   Formula/dcubby.rb in scervera/homebrew-tap (brew install scervera/tap/dcubby), for
 #   releases that aren't pre-releases, when the HOMEBREW_TAP_TOKEN secret is set
 on:
@@ -131,34 +132,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build the install bundles
-        run: |
-          version="${GITHUB_REF_NAME#v}"
-          # bundle NAME: a folder NAME/ with the install files, packed as NAME.tar.gz
-          bundle() {
-            mkdir -p "$1/docker"
-            cp dcubby install.sh docker-compose.yml .env.example LICENSE.md "$1/"
-            cp docker/Caddyfile "$1/docker/"
-            echo "$version" > "$1/VERSION"
-            cp DOCUMENTATION/01-INSTALL/README.md "$1/README.md"
-            tar czf "$1.tar.gz" "$1"
-            sha256sum "$1.tar.gz" > "$1.tar.gz.sha256"
-          }
-          bundle "d-cubby-${version}"
-          # Same files under a fixed name, so .../releases/latest/download/d-cubby.tar.gz
-          # always fetches the newest release (used in the README).
-          bundle "d-cubby"
+      - name: Build the install bundles, get-dcubby.sh and the release notes
+        # Bundles as before; get-dcubby.sh with this version set, so the copy attached to
+        # this release installs exactly it (pre-releases included); the notes start with
+        # the public beta notice (packaging/release-notes.md).
+        run: packaging/make-release-assets.sh "${GITHUB_REF_NAME#v}" dist
       - name: Publish
+        working-directory: dist
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           version="${GITHUB_REF_NAME#v}"
           prerelease=""
           case "$version" in *-*) prerelease="--prerelease" ;; esac
+          # --notes is put before the generated notes (gh release create --help).
+          # "(Public Beta)" in the title: D-cubby is a public beta (drop it at 1.0).
           gh release create "$GITHUB_REF_NAME" \
             "d-cubby-${version}.tar.gz" "d-cubby-${version}.tar.gz.sha256" \
-            d-cubby.tar.gz d-cubby.tar.gz.sha256 packaging/get-dcubby.sh \
-            --title "D-cubby ${version}" --generate-notes $prerelease
+            d-cubby.tar.gz d-cubby.tar.gz.sha256 get-dcubby.sh \
+            --title "D-cubby ${version} (Public Beta)" --notes "$(cat release-notes.md)" --generate-notes $prerelease
       - name: Reminder to publish the licensed image
         run: |
           version="${GITHUB_REF_NAME#v}"

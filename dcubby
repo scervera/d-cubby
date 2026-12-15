@@ -2,8 +2,11 @@
 # dcubby: install, upgrade and run a self-hosted D-cubby server.
 #
 #   dcubby install [options]       install D-cubby (asks a few questions)
-#   dcubby upgrade [--version V]   upgrade to the newest release (or V): updates this
-#                                  command first, then the server; settings are kept
+#   dcubby upgrade [--version V] [--channel stable|beta]
+#                                  upgrade to the newest release (or V): updates this
+#                                  command first, then the server; settings are kept.
+#                                  Channel stable: releases only. beta: pre-releases too
+#                                  (remembered; the default when dcubby is a pre-release)
 #   dcubby reconfigure             change settings
 #   dcubby reconfigure --specify   pick one group of settings from a list (address, email,
 #                                  backups…) and change only that
@@ -41,12 +44,16 @@
 #
 # Install dcubby with Homebrew (brew install scervera/tap/dcubby) or with
 #   curl -fsSL https://github.com/scervera/d-cubby/releases/latest/download/get-dcubby.sh | bash
+# For a pre-release (beta), use get-dcubby.sh from that release, which installs exactly it:
+#   curl -fsSL https://github.com/scervera/d-cubby/releases/download/vVERSION/get-dcubby.sh | bash
 #
 # Requires: bash 3.2 or later, curl, Docker with Compose v2.
 
 set -Eeo pipefail
 
 REPO_URL="${D_CUBBY_RELEASES_URL:-https://github.com/scervera/d-cubby/releases}"
+# The releases API, pre-releases included (for the beta channel; /releases/latest skips them).
+RELEASES_API="${D_CUBBY_RELEASES_API:-https://api.github.com/repos/scervera/d-cubby/releases?per_page=50}"
 CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/d-cubby"
 # The files a release bundle puts in the install folder. .env and the generated
 # docker-compose.override.yml are the install's own and never touched.
@@ -86,8 +93,9 @@ how_installed() {
     echo other
 }
 
-# version_gt A B: true when version A is newer than B (numeric x.y.z; a pre-release such as
-# 1.0.0-rc.1 sorts before 1.0.0).
+# version_gt A B: true when version A is newer than B, in semver order: x.y.z numerically,
+# a pre-release before its release (1.0.0-rc.1 < 1.0.0), and pre-release parts compared
+# numerically when both are numbers (beta.9 < beta.10).
 version_gt() {
     [ "$1" = "$2" ] && return 1
     local a="${1%%-*}" b="${2%%-*}" i x y
@@ -100,9 +108,65 @@ version_gt() {
         [ "$x" -lt "$y" ] 2>/dev/null && return 1
     done
     # Same x.y.z: a release beats a pre-release.
-    [ "$1" = "$a" ] && [ "$2" != "$b" ] && return 0
-    [ "$1" != "$a" ] && [ "$2" != "$b" ] && [ "$1" \> "$2" ] && return 0
+    [ "$1" = "$a" ] && [ "$2" = "$b" ] && return 1
+    [ "$1" = "$a" ] && return 0
+    [ "$2" = "$b" ] && return 1
+    # Both pre-releases: compare their dot-separated parts (no glob characters: versions
+    # are checked against [0-9A-Za-z.-]).
+    # shellcheck disable=SC2206
+    local qa=(${1#*-}) qb=(${2#*-}) n
+    n=${#qa[@]}; [ ${#qb[@]} -gt "$n" ] && n=${#qb[@]}
+    for ((i = 0; i < n; i++)); do
+        x="${qa[$i]:-}"; y="${qb[$i]:-}"
+        [ -z "$x" ] && return 1            # fewer parts: older (rc < rc.1)
+        [ -z "$y" ] && return 0
+        [ "$x" = "$y" ] && continue
+        case "$x$y" in
+            *[!0-9]*)                      # not both numbers
+                case "$x" in *[!0-9]*) ;; *) return 1 ;; esac   # a number sorts before a word
+                case "$y" in *[!0-9]*) ;; *) return 0 ;; esac
+                [ "$x" \> "$y" ] && return 0; return 1 ;;
+            *) [ "$x" -gt "$y" ] && return 0; return 1 ;;
+        esac
+    done
     return 1
+}
+
+is_prerelease() { case "$1" in *-*) return 0 ;; *) return 1 ;; esac; }
+valid_version() { printf '%s' "$1" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'; }
+
+# The release channel: stable (releases only) or beta (pre-releases too). From --channel,
+# DCUBBY_CHANNEL, the remembered choice, else beta when this dcubby is a pre-release (so a
+# beta never goes back to an older release), else stable.
+channel() {
+    local c="${CHANNEL_OPT:-${DCUBBY_CHANNEL:-}}"
+    [ -n "$c" ] || c="$(cat "$CONFIG_DIR/channel" 2>/dev/null || true)"
+    if [ -z "$c" ]; then is_prerelease "$SELF_VERSION" && c=beta || c=stable; fi
+    case "$c" in stable|beta) echo "$c" ;; *) die "Unknown channel '$c': use stable or beta." ;; esac
+}
+
+remember_channel() {
+    mkdir -p "$CONFIG_DIR"
+    printf '%s\n' "$1" > "$CONFIG_DIR/channel"
+}
+
+# The newest version on a channel.
+newest_version() {
+    if [ "$1" = beta ]; then newest_prerelease_or_release; else latest_version; fi
+}
+
+# The newest published version, pre-releases included (drafts aren't listed without a token).
+newest_prerelease_or_release() {
+    local body tag v newest=""
+    body="$(curl -fsSL -H 'Accept: application/vnd.github+json' "$RELEASES_API" 2>/dev/null)" \
+        || die "Couldn't check for a new release (no internet connection, or GitHub's rate limit; try again later or pass --version)."
+    for tag in $(printf '%s\n' "$body" | grep -o '"tag_name": *"v[^"]*"' | sed 's/.*"v//; s/"$//'); do
+        v="$tag"
+        valid_version "$v" || continue
+        if [ -z "$newest" ] || version_gt "$v" "$newest"; then newest="$v"; fi
+    done
+    [ -n "$newest" ] || die "Couldn't find any release at $RELEASES_API."
+    echo "$newest"
 }
 
 latest_version() {
@@ -230,6 +294,8 @@ self_install() {
     mv "$lib/$SELF_VERSION.tmp" "$lib/$SELF_VERSION"
     : > "$lib/.installed-by-get-dcubby"
     printf '%s\n' "$bin" > "$lib/.bin"
+    # get-dcubby.sh passes the channel chosen there (beta for a pre-release).
+    if [ -n "${DCUBBY_CHANNEL:-}" ]; then remember_channel "$DCUBBY_CHANNEL"; fi
     ln -sfn "$SELF_VERSION" "$lib/current"
     ln -sfn "$lib/current/dcubby" "$bin/dcubby"
     # Keep the previous version only.
@@ -249,6 +315,12 @@ update_self() {
     case "$(how_installed)" in
         brew)
             command -v brew >/dev/null 2>&1 || die "dcubby was installed with Homebrew, but brew isn't on the PATH."
+            if is_prerelease "$version"; then
+                die "$version is a pre-release, and Homebrew has only releases. For the beta, install dcubby with get-dcubby.sh instead:
+  brew uninstall dcubby
+  curl -fsSL $REPO_URL/download/v$version/get-dcubby.sh | bash
+then run dcubby upgrade again (your install and its settings are kept)."
+            fi
             info "Updating dcubby with Homebrew…"
             brew upgrade scervera/tap/dcubby || brew upgrade dcubby
             local new; new="$(brew --prefix)/bin/dcubby"
@@ -281,7 +353,7 @@ update_self() {
 # ---------------------------------------------------------------------------------------
 usage() { sed -n '2,/^$/p' "$SELF" | sed 's/^# \{0,1\}//'; }
 
-HOME_OPT=""; ARGS=()
+HOME_OPT=""; CHANNEL_OPT=""; ARGS=()
 while [ $# -gt 0 ]; do
     case "$1" in
         --home) [ -n "${2:-}" ] || die "--home needs a folder"; HOME_OPT="$2"; shift ;;
@@ -331,14 +403,22 @@ case "$COMMAND" in
         target=""; self_update=true; PASS=()
         while [ $# -gt 0 ]; do
             case "$1" in
-                --version) [ -n "${2:-}" ] || die "--version needs a version"; target="${2#v}"; shift ;;
+                --version) [ -n "${2:-}" ] || die "--version needs a version"; target="${2#v}"; shift
+                           valid_version "$target" || die "$target isn't a version (like 0.9.0 or 0.9.0-beta.1)." ;;
+                --channel) [ -n "${2:-}" ] || die "--channel needs stable or beta"; CHANNEL_OPT="$2"; shift ;;
+                --channel=*) CHANNEL_OPT="${1#--channel=}" ;;
                 --no-self-update) self_update=false ;;
                 *) PASS+=("$1") ;;
             esac
             shift
         done
+        chan="$(channel)" || exit 1
+        if [ -n "$CHANNEL_OPT" ]; then
+            remember_channel "$chan"
+            info "Release channel: $chan (remembered for later upgrades)."
+        fi
         if [ "$self_update" = true ] && [ "$SELF_VERSION" != dev ]; then
-            [ -n "$target" ] || target="$(latest_version)"
+            [ -n "$target" ] || target="$(newest_version "$chan")" || exit 1
             if [ "$target" != "$SELF_VERSION" ]; then
                 if version_gt "$SELF_VERSION" "$target"; then
                     warn "Going back from $SELF_VERSION to $target. The database isn't downgraded; only do this if the release notes say it's safe."

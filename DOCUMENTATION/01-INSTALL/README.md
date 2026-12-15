@@ -3,6 +3,10 @@
 D-cubby is a free, self-hosted digital asset library for your organization. It runs as a
 few Docker containers on one server.
 
+> [!WARNING]
+> **Public Beta · Not for production use**
+> D-cubby is available for testing and feedback. Do not use it for mission-critical data or as the only copy of any file. Use sample files or copies of existing assets, keep the originals outside D-cubby, and verify that you can restore from a backup before upgrading.
+
 ## What you need
 
 - A Linux server (or a Mac/PC with Docker Desktop for testing) with **2 CPU cores, 4 GB RAM**
@@ -19,6 +23,9 @@ few Docker containers on one server.
 
 First install the `dcubby` command, which installs, upgrades and runs D-cubby.
 
+> [!WARNING]
+> D-cubby is a public beta, not for production use. Install it with sample files or copies, and keep your originals outside D-cubby.
+
 On a Mac with [Homebrew](https://brew.sh):
 
 ```bash
@@ -33,6 +40,17 @@ curl -fsSL https://github.com/scervera/d-cubby/releases/latest/download/get-dcub
 
 As root it goes in `/usr/local`, otherwise in `~/.local` (make sure `~/.local/bin` is on
 your `PATH`). For a specific release: `DCUBBY_VERSION=0.3.0` before `bash`.
+
+**Pre-releases** (versions like `0.9.0-beta.1`) never come from `releases/latest`. To
+install one, use the `get-dcubby.sh` attached to it, which installs exactly that version
+(each release's notes show the command):
+
+```bash
+curl -fsSL https://github.com/scervera/d-cubby/releases/download/v0.9.0-beta.1/get-dcubby.sh | bash
+```
+
+or the newest one, whatever it is: `DCUBBY_CHANNEL=beta` before `bash`. dcubby then stays
+on the beta channel when it upgrades. Homebrew has releases only.
 
 Then install D-cubby:
 
@@ -180,7 +198,11 @@ Back up first (below). Then:
 ```bash
 dcubby upgrade                   # the newest release
 dcubby upgrade --version 0.3.0   # a specific one
+dcubby upgrade --channel beta    # the newest version, pre-releases included (remembered)
 ```
+
+A dcubby that is itself a pre-release stays on the beta channel, so it never goes back to an
+older release; `--channel stable` returns to releases only.
 
 It updates the dcubby command first (through Homebrew if that's how you installed it),
 then the install folder's Compose files and the images, and restarts D-cubby. Your

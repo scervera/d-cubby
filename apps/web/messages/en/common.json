@@ -5,11 +5,16 @@
   "close": "Close",
   "loading": "Loading...",
   "beta": {
-    "regionLabel": "Beta program notice",
-    "label": "Beta",
-    "message": "Thank you for helping us test and improve the platform. During this beta period, some features, integrations, and workflows may evolve or occasionally behave unexpectedly. Please retain independent backups of all important videos, media, and digital assets while using the platform.",
-    "linkLabel": "Read the beta program notice",
-    "back": "Back to dashboard"
+    "regionLabel": "Public beta notice",
+    "label": "Public Beta",
+    "title": "Public Beta · Not for production use",
+    "message": "D-cubby is available for testing and feedback. Do not use it for mission-critical data or as the only copy of any file. Use sample files or copies of existing assets, keep the originals outside D-cubby, and verify that you can restore from a backup before upgrading.",
+    "acknowledge": "I understand this is a beta and will keep independent copies of my files.",
+    "acknowledgeRequired": "Confirm that you understand D-cubby is a beta before you continue.",
+    "acknowledgeButton": "I understand",
+    "acknowledgeFailed": "Couldn't save your acknowledgment. Try again.",
+    "adminWillAcknowledge": "An owner or admin can acknowledge this notice for your organization.",
+    "showNotice": "Show the public beta notice"
   },
   "announcement": {
     "regionLabel": "Platform announcement",

@@ -2,7 +2,13 @@ module OrganizationPresenter
   module_function
 
   def call(org)
-    public(org).merge(retention_days: org.retention_days, watermark: watermark(org))
+    public(org).merge(retention_days: org.retention_days, watermark: watermark(org), beta: beta(org))
+  end
+
+  # The public-beta acknowledgment (see Organization#acknowledge_beta!).
+  def beta(org)
+    { acknowledged: org.beta_acknowledged?, acknowledged_at: org.beta_acknowledged_at&.iso8601,
+      acknowledged_by: org.beta_acknowledged_by&.name }
   end
 
   def watermark(org)

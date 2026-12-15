@@ -127,6 +127,23 @@ ART
     echo -e "${NC}${DIM}$(printf '%64s' "installer $(installer_version)")${NC}"
 }
 
+# Public beta notice. Full on a first install (an interactive one then asks to continue;
+# --non-interactive and piped runs never ask), short before an upgrade.
+beta_notice() {
+    echo ""
+    if [ "${1:-}" = short ]; then
+        echo -e "${YELLOW}${BOLD}D-cubby is a public beta: not for production use.${NC} Make sure you can restore"
+        echo -e "${YELLOW}from a backup before upgrading ($(cli_hint list-backups)).${NC}"
+        return
+    fi
+    echo -e "${YELLOW}${BOLD}Public Beta · Not for production use${NC}"
+    echo -e "${YELLOW}D-cubby is available for testing and feedback. Do not use it for mission-critical data"
+    echo "or as the only copy of any file. Use sample files or copies of existing assets, keep the"
+    echo "originals outside D-cubby, and verify that you can restore from a backup before"
+    echo -e "upgrading.${NC}"
+    echo ""
+}
+
 # What each edition is, shown before the choice.
 edition_notice() {
     echo "The D-cubby Community Edition is free for noncommercial use under the PolyForm"
@@ -2398,8 +2415,13 @@ check_existing_data() {
 # The word art greets a first install; other runs get the plain title.
 if [ "$MODE" = install ] && [ ! -f "$ENV_FILE" ]; then
     banner
+    beta_notice
+    if [ "$INTERACTIVE" = true ]; then
+        yes_no "Continue installing the D-cubby beta?" y || { info "Nothing was installed."; exit 0; }
+    fi
 else
     banner plain
+    [ "$MODE" = upgrade ] && beta_notice short
 fi
 
 # --ca-cert FILE: the LAN HTTPS root certificate, for computers to trust.
