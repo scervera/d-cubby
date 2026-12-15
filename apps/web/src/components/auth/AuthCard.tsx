@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react'
 
+import { PublicBetaLabel } from '@/components/shared/PublicBeta'
 import { BrandWordmark } from '@/components/ui/Brand'
 import ThemeToggle from '@/components/ui/ThemeToggle'
 import { useAppConfig } from '@/hooks/useAppConfig'
@@ -18,6 +19,7 @@ export default function AuthCard({ title, subtitle, children, wide }: { title: s
       <div className={`w-full ${wide ? 'max-w-2xl' : 'max-w-sm'}`}>
         <div className="mb-6 flex flex-col items-center gap-3 text-center">
           <BrandWordmark height={40} />
+          <PublicBetaLabel withNotice />
           {org?.name && <p className="max-w-full truncate text-xs text-subtle">{org.name}</p>}
         </div>
         <div className="rounded-dialog border bg-surface p-6 sm:p-7">

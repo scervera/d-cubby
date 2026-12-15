@@ -89,8 +89,10 @@ for arch in amd64 arm64; do
 done
 
 # Keep the newest KEEP versions. Only folder names that are versions are ever deleted.
+# Oldest first, in semver order: sort -V alone puts 1.0.0 before 1.0.0-rc.1, which would
+# remove a release while keeping its pre-releases; with - as ~ it sorts them before it.
 versions="$(r2 s3 ls "s3://$BUCKET/api-sync/" | awk '$1 == "PRE" {sub("/$", "", $2); print $2}' \
-    | grep -E "$VERSION_PATTERN" | sort -V || true)"
+    | grep -E "$VERSION_PATTERN" | sed 's/-/~/' | sort -V | sed 's/~/-/' || true)"
 count="$(printf '%s\n' "$versions" | grep -c . || true)"
 if [ "$count" -gt "$KEEP" ]; then
     printf '%s\n' "$versions" | head -n "$((count - KEEP))" | while read -r old; do

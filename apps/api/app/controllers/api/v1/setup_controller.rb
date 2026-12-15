@@ -5,6 +5,7 @@ module Api
     class SetupController < BaseController
       LOCK_KEY = 4_242_001
       class SetupComplete < StandardError; end
+      BETA_REQUIRED = "Confirm that you understand D-cubby is a beta and will keep independent copies of your files.".freeze
 
       skip_before_action :authenticate_user!
 
@@ -17,11 +18,17 @@ module Api
       end
 
       # POST /api/v1/setup
-      #   { setup_token, organization: { name, default_locale, retention_days },
+      #   { setup_token, beta_acknowledged: true,
+      #     organization: { name, default_locale, retention_days },
       #     user: { name, email, password } }
+      # beta_acknowledged is required: a new organization can't start until its owner has
+      # acknowledged that D-cubby is a public beta (stored on the organization).
       def create
         return render_error("Setup is already complete", :gone) unless setup_needed?
         return render_error("Invalid setup token", :forbidden) unless valid_setup_token?
+        unless beta_acknowledged?
+          return render_error(BETA_REQUIRED, :unprocessable_content, details: { beta_acknowledged: [ "must be accepted" ] })
+        end
 
         owner = nil
         ActiveRecord::Base.transaction do
@@ -31,6 +38,7 @@ module Api
 
           org = Organization.create!(organization_params)
           owner = org.users.create!(user_params.merge(role: "owner"))
+          org.acknowledge_beta!(owner)
         end
 
         render_success({ token: AuthToken.issue(owner), user: UserPresenter.call(owner) }, :created)
@@ -43,6 +51,9 @@ module Api
       private
 
       def setup_needed? = !User.exists?
+
+      # Only an explicit yes counts (a Boolean cast would take any unknown string as true).
+      def beta_acknowledged? = [ true, "true", "1" ].include?(params[:beta_acknowledged])
 
       def valid_setup_token?
         expected = ENV["SETUP_TOKEN"].to_s

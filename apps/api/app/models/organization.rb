@@ -10,6 +10,9 @@ class Organization < ApplicationRecord
   WATERMARK_POSITIONS = Dam::ApplyWatermark::POSITIONS
 
   has_many :users, dependent: :restrict_with_exception
+  # Public beta: who acknowledged, for the organization, that D-cubby is a beta (see
+  # acknowledge_beta!).
+  belongs_to :beta_acknowledged_by, class_name: "User", optional: true
   has_one_attached :logo
 
   validates :name, presence: true, length: { maximum: 120 }
@@ -27,6 +30,17 @@ class Organization < ApplicationRecord
   def self.current = first
 
   def owner = users.find_by(role: "owner")
+
+  # First-run setup requires the acknowledgment; an organization set up before the beta
+  # notice existed has none until an admin gives it, and is never locked out without it.
+  def beta_acknowledged? = beta_acknowledged_at.present?
+
+  # Records the acknowledgment once; later calls keep the first one.
+  def acknowledge_beta!(user)
+    return if beta_acknowledged?
+
+    update!(beta_acknowledged_at: Time.current, beta_acknowledged_by: user)
+  end
 
   def watermark_logo? = logo.attached? && logo.blob.content_type.in?(WATERMARK_LOGO_TYPES)
 

@@ -86,11 +86,28 @@ and run `dcubby upgrade` on a test server.
 If dam-sync changed, bump its tag in `apps/api/Gemfile` and run
 `BUNDLE_WITH=sync bundle lock` before releasing.
 
-**Pre-releases** (tags with a hyphen, for example `v0.3.0-rc.1`) don't become "latest", so
-`dcubby upgrade` and the get script don't offer them and Homebrew isn't updated. Install
-one with `DCUBBY_VERSION=0.3.0-rc.1` before the get script, or with
-`dcubby upgrade --version 0.3.0-rc.1`. `bin/release 0.3.0-rc.1` publishes its licensed
-image too, for testing licensed upgrades.
+**Release notes** start with the public beta notice and the install and upgrade commands
+for that exact version, from [`packaging/release-notes.md`](../../packaging/release-notes.md);
+GitHub's generated list of changes follows. `packaging/make-release-assets.sh` builds the
+notes and every file the release publishes (the workflow runs it; so do the tests).
+
+**Pre-releases** (tags with a hyphen, for example `v0.3.0-beta.1`) don't become "latest",
+so `releases/latest`, the stable channel and Homebrew skip them. To get one:
+- **Fresh install:** the `get-dcubby.sh` attached to the pre-release installs exactly it:
+  `curl -fsSL https://github.com/scervera/d-cubby/releases/download/v0.3.0-beta.1/get-dcubby.sh | bash`
+  (the release notes show this command). `DCUBBY_CHANNEL=beta` before `bash` installs the
+  newest version, pre-releases included; `DCUBBY_VERSION=0.3.0-beta.1` picks one.
+- **Upgrade:** `dcubby upgrade --version 0.3.0-beta.1`, or `dcubby upgrade --channel beta`
+  for the newest (remembered). A dcubby that is a pre-release stays on the beta channel, so
+  a plain `dcubby upgrade` never takes a beta back to an older release.
+- **Homebrew installs** can't take pre-releases: `dcubby upgrade` says how to switch to the
+  get script. Servers whose dcubby predates the beta channel follow only `releases/latest` until
+  they run `dcubby upgrade --version` once.
+
+The beta channel finds versions through the GitHub API (60 requests an hour per address
+without a token). `bin/release 0.3.0-beta.1` publishes the licensed image too, for testing
+licensed upgrades. Test the channel logic with `test/installer/release_channels_test.sh`
+(a local stand-in for GitHub; nothing is published).
 
 **A broken release:** publish a fixed patch release (`v0.3.1`) rather than deleting tags.
 Servers that already upgraded move forward with `dcubby upgrade`.

@@ -30,6 +30,9 @@ module Api
             face_detection_enabled: Dam.face_detection_enabled?,
             smtp_enabled: Integrations.smtp_enabled?,
             watermark_enabled: org&.watermark_available? == true,
+            # Public beta: false until the organization acknowledged the beta notice (setup
+            # asks for it; older workspaces see a notice until an admin acknowledges it).
+            beta_acknowledged: org&.beta_acknowledged? == true,
             # Whether watched folders can take drops over WebDAV, and if not, why.
             network_drops: { available: NetworkDrops.root.present? && NetworkDrops.unavailable_reason.nil?,
                              reason: NetworkDrops.root.present? ? NetworkDrops.unavailable_reason : "Network drops aren't set up on this server." }

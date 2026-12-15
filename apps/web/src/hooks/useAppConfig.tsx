@@ -21,6 +21,8 @@ export interface AppConfig {
   smtp_enabled?: boolean
   /** "Download with watermark" is available (on, with a usable logo). */
   watermark_enabled?: boolean
+  /** Public beta: false until the organization acknowledged the beta notice. */
+  beta_acknowledged?: boolean
   /** Whether watched folders can take drops over WebDAV; reason says why not. */
   network_drops?: { available: boolean; reason: string | null }
 }

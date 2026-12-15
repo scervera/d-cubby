@@ -6,8 +6,9 @@ import { useTranslations } from 'next-intl'
 import { CheckIcon } from '@heroicons/react/24/outline'
 
 import AuthCard from '@/components/auth/AuthCard'
-import { FormError, MIN_PASSWORD_LENGTH, PasswordStrengthMeter, SelectField, TextField, labelClass, hintClass } from '@/components/forms/fields'
+import { CheckField, FormError, MIN_PASSWORD_LENGTH, PasswordStrengthMeter, SelectField, TextField, labelClass, hintClass } from '@/components/forms/fields'
 import IntegrationStatusList from '@/components/settings/IntegrationStatusList'
+import { PublicBetaNotice } from '@/components/shared/PublicBeta'
 import InviteUsersForm from '@/components/settings/InviteUsersForm'
 import { Button } from '@/components/ui/Button'
 import PageSpinner from '@/components/ui/PageSpinner'
@@ -17,6 +18,7 @@ import { localeNames, locales, type Locale } from '@/i18n/config'
 import { api, apiErrorMessage } from '@/lib/api'
 import { API_ENDPOINTS } from '@/lib/config'
 import { setCookie } from '@/lib/cookies'
+import { setupPayload } from '@/lib/publicBeta'
 
 // Steps 0-3 are collected locally and submitted together; 4-6 run signed in as the owner.
 const STEPS = ['token', 'organization', 'owner', 'retention', 'integrations', 'invite', 'done'] as const
@@ -28,6 +30,7 @@ const MAX_LOGO_BYTES = 2 * 1024 * 1024
 export default function SetupPage() {
   const t = useTranslations('setup')
   const ta = useTranslations('auth')
+  const tb = useTranslations('common.beta')
   const router = useRouter()
   const { config, loading: configLoading, reload } = useAppConfig()
   const { user, signIn } = useAuth()
@@ -42,6 +45,8 @@ export default function SetupPage() {
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [retentionDays, setRetentionDays] = useState(30)
+  // Public beta: required before the organization is created (stored on it by the API).
+  const [betaAcknowledged, setBetaAcknowledged] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   // Set once this browser completed setup, so the "already set up" redirect doesn't fire mid-wizard.
@@ -79,11 +84,10 @@ export default function SetupPage() {
     setSubmitting(true)
     setError(null)
     try {
-      const { data } = await api.post(API_ENDPOINTS.SETUP, {
-        setup_token: setupToken.trim(),
-        organization: { name: orgName.trim(), default_locale: locale, retention_days: retentionDays },
-        user: { name: ownerName.trim(), email: email.trim(), password },
-      })
+      const { data } = await api.post(
+        API_ENDPOINTS.SETUP,
+        setupPayload({ setupToken, betaAcknowledged, orgName, locale, retentionDays, ownerName, email, password }),
+      )
       setFinishedHere(true)
       await signIn(data.token, data.user)
       if (logo) {
@@ -120,7 +124,7 @@ export default function SetupPage() {
         if (password !== confirm) return setError(ta('passwordsDontMatch'))
         return go('retention')
       case 'retention':
-        return submitSetup()
+        return betaAcknowledged ? submitSetup() : setError(tb('acknowledgeRequired'))
     }
   }
 
@@ -184,6 +188,9 @@ export default function SetupPage() {
         <>
           <p className="text-sm text-muted">{t('retentionHelp')}</p>
           <TextField label={t('retentionDays')} name="retention_days" type="number" min={1} max={3650} required value={retentionDays} onChange={(e) => setRetentionDays(Number(e.target.value))} />
+          <PublicBetaNotice>
+            <CheckField name="beta_acknowledged" required checked={betaAcknowledged} onChange={(e) => setBetaAcknowledged(e.target.checked)} label={tb('acknowledge')} />
+          </PublicBetaNotice>
           <div className="flex justify-between">{back('owner')}<Button type="submit" loading={submitting}>{t('createOrganization')}</Button></div>
         </>
       )
