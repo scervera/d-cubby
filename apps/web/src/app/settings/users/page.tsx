@@ -199,7 +199,7 @@ function UsersSettingsPageContent() {
 export default function UsersSettingsPage() {
   const t = useTranslations('settings.users')
   return (
-    <SettingsPage title={t('title')} description={t('description')}>
+    <SettingsPage title={t('title')} description={t('description')} help="roles-and-groups">
       <UsersSettingsPageContent />
     </SettingsPage>
   )

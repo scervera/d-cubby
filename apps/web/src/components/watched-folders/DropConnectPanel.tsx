@@ -4,6 +4,7 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 
+import HelpLink from '@/components/help/HelpLink'
 import CopyValue from '@/components/shared/CopyValue'
 import { useAppConfig } from '@/hooks/useAppConfig'
 
@@ -54,6 +55,7 @@ export default function DropConnectPanel({ url }: { url: string }) {
           </div>
         </dl>
         <p className="text-xs text-subtle">{t('privacy')}</p>
+        <HelpLink topic="network-drops" />
       </div>
     </details>
   )

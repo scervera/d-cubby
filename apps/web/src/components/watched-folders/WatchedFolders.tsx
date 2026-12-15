@@ -148,6 +148,7 @@ export default function WatchedFolders() {
       <PageHeader
         title={t('title')}
         description={t('subtitle')}
+        help="watched-folders"
         actions={
           <>
             <Button variant="secondary" onClick={loadFolders}>

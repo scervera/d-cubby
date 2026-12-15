@@ -8,7 +8,7 @@ import SettingsPage from '@/components/settings/SettingsPage'
 export default function BackupsSettingsPage() {
   const t = useTranslations('settings.backups')
   return (
-    <SettingsPage title={t('title')} description={t('description')}>
+    <SettingsPage title={t('title')} description={t('description')} help="backups">
       <BackupsSettings />
     </SettingsPage>
   )

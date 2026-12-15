@@ -1,0 +1,54 @@
+{
+  "title": "Help",
+  "description": "How D-cubby's features work, and how to set them up.",
+  "link": "Help",
+  "allTopics": "All help topics",
+  "notTranslated": "This article hasn't been translated into your language yet, so it's shown in English.",
+  "sections": {
+    "basics": "Using D-cubby",
+    "connecting": "Connecting from your computer",
+    "admin": "For owners and admins"
+  },
+  "topics": {
+    "getting-started": {
+      "title": "Getting started",
+      "summary": "Upload, find, download and delete files in the library."
+    },
+    "roles-and-groups": {
+      "title": "Roles and groups",
+      "summary": "What owners, admins, editors and viewers can do, and what groups are for."
+    },
+    "tags-and-smart-folders": {
+      "title": "Tags and smart folders",
+      "summary": "Label files with tags, and keep saved views of them in smart folders."
+    },
+    "drop-zones": {
+      "title": "Drop zones",
+      "summary": "Upload pages that tag files automatically and notify the people who follow them."
+    },
+    "app-passwords": {
+      "title": "App passwords",
+      "summary": "Why Finder and Windows sign in with an app password, and how to make one."
+    },
+    "network-drops": {
+      "title": "Network drops",
+      "summary": "Copy files into D-cubby from Finder, Windows File Explorer or Cyberduck."
+    },
+    "trusting-the-server": {
+      "title": "Trusting this server's certificate",
+      "summary": "On a private network: let each computer trust D-cubby's own certificate, once."
+    },
+    "mac-app": {
+      "title": "The D-cubby Mac app",
+      "summary": "Your library in Finder and the Mac app, files kept on the Mac, and Devices."
+    },
+    "watched-folders": {
+      "title": "Watched folders",
+      "summary": "Import files automatically from folders on the server, and turn on network drops."
+    },
+    "backups": {
+      "title": "Backups",
+      "summary": "What a backup contains, the schedule, the passphrase and restoring."
+    }
+  }
+}

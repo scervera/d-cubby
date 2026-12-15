@@ -25,5 +25,6 @@
   "account": "Minha conta",
   "devices": "Dispositivos",
   "appPasswords": "Senhas de app",
-  "logout": "Sair"
+  "logout": "Sair",
+  "help": "Ajuda"
 }

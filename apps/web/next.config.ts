@@ -10,6 +10,8 @@ const nextConfig: NextConfig = {
   // Required by apps/web/Dockerfile: produces .next/standalone with a minimal server.js.
   output: "standalone",
   poweredByHeader: false,
+  // The Help articles are read from disk at request time (src/lib/help/content.ts).
+  outputFileTracingIncludes: { "/help/[slug]": ["./content/help/**/*"] },
   async rewrites() {
     if (process.env.NODE_ENV !== "development") return [];
     const api = process.env.API_INTERNAL_URL ?? "http://127.0.0.1:4081";

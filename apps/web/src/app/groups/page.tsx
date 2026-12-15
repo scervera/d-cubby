@@ -87,6 +87,7 @@ export default function GroupsPage() {
       <PageHeader
         title={t('title')}
         description={admin ? t('subtitle') : t('subtitleReadOnly')}
+        help="roles-and-groups"
         actions={
           admin && (
             <Button onClick={() => setShowCreateForm(true)}>

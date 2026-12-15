@@ -1,0 +1,42 @@
+D-cubby keeps your organization's photos, videos, audio and documents in one library. Everyone signs in to the same library; what each person can do depends on their [role](/help/roles-and-groups).
+
+## Find files
+
+- **All assets** in the sidebar shows the whole library. **Images**, **Videos**, **Audio** and **Documents** show one kind of file.
+- Use the search box and the filters above the grid to narrow it down. The buttons beside them switch between a grid and a list, and change the thumbnail size.
+- Click a file to open its details: a larger preview, its size and type, camera details for photos (EXIF), and its tags.
+- [Smart folders](/help/tags-and-smart-folders) pinned to the sidebar open saved views, such as every file tagged "events" and "2026".
+
+## Upload files
+
+Editors, admins and owners can upload. Viewers can't.
+
+1. In **All assets**, click **Upload Files**.
+2. Drag files into the window, or click to choose them. You can add tags that every file in this upload gets.
+3. Click **Upload**.
+
+The largest file you can upload is set on the server (5 GB unless your administrator changed it). Other ways to add files:
+
+- A [drop zone](/help/drop-zones): an upload page that tags files automatically.
+- [Network drops](/help/network-drops): copy files in from Finder, Windows File Explorer or Cyberduck.
+- The [Mac app](/help/mac-app): drag files onto its window.
+- [Watched folders](/help/watched-folders): files placed in a folder on the server are imported on a schedule.
+
+## Download files
+
+Open a file's details and click **Download**. If your organization has turned on the watermark, images also offer **Download with watermark**, which stamps the organization's logo on a copy. The original is never changed.
+
+## Tag files
+
+Tags are labels such as "logo", "events" or "2026". Add them in a file's details under **Tags**, or to a whole upload. If AI tagging is set up on the server, images also have **Auto-tag with AI**. See [Tags and smart folders](/help/tags-and-smart-folders).
+
+## Delete and restore files
+
+Deleting a file moves it to the **Recycle bin** (in the sidebar). It stays there for a number of days (30 unless your administrator changed it under **Settings → Organization**), then it's removed for good.
+
+- To bring a file back, open the **Recycle bin** and click **Restore**. Editors can restore the files they uploaded; owners and admins can restore any file.
+- **Delete permanently** removes a file right away. It can't be undone.
+
+## Your account
+
+**My account** (at the bottom of the sidebar) changes your name, email, password and language. Changing your password signs you out of the Mac app and revokes your [app passwords](/help/app-passwords), so you'll set those up again.

@@ -100,7 +100,7 @@ export default function DevicesPage() {
   if (config && !config.features.desktop_sync) notFound()
 
   return (
-    <SettingsPage title={t('title')} description={t('description')} admin={false} currentPage="account">
+    <SettingsPage title={t('title')} description={t('description')} admin={false} currentPage="account" help="mac-app">
       <DevicesPageContent />
     </SettingsPage>
   )
