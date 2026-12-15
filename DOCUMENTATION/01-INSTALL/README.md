@@ -157,7 +157,7 @@ in lists, `D-cubby` by default) and `CADDY_EXTRA_NAMES` (more addresses on the c
 
 | Task | Command |
 |------|---------|
-| Change settings | `dcubby reconfigure` |
+| Change settings | `dcubby reconfigure` (all of them, in order) · `dcubby reconfigure --specify` (pick one group, such as email or backups) |
 | Test storage, email, AI and faces | `dcubby check --test-email you@example.org` |
 | LAN HTTPS: save the certificate computers must trust | `dcubby ca-cert` (or `http://<address>/trust` on each computer) |
 | Upgrade | `dcubby upgrade` |
