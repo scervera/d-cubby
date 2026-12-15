@@ -1,0 +1,256 @@
+{
+  "allAssetsTitle": "Tutte le risorse",
+  "smartFolderWithAssets": "Cartella smart con {count} risorse",
+  "tagsPrefix": "Tag: {tags}",
+  "errorLoadingAssets": "Errore nel caricamento delle risorse",
+  "tryAgain": "Riprova",
+  "uploadFiles": "Carica file",
+  "bulkDelete": "Elimina in blocco",
+  "filters": {
+    "context": {
+      "all": "Filtra risorse",
+      "dropZone": "Zona di rilascio {id}",
+      "smartFolder": "Cartella smart {id}"
+    },
+    "subtitle": "Filtra e organizza le tue risorse",
+    "gridView": "Vista a griglia",
+    "listView": "Vista a elenco",
+    "toggleFilters": "Mostra/nascondi filtri",
+    "searchPlaceholder": "Cerca risorse",
+    "fileTypeLabel": "Tipo di file",
+    "categories": {
+      "allFiles": "Tutti i file",
+      "allFilesShort": "Tutti",
+      "images": "Immagini",
+      "imagesShort": "Immagini",
+      "videos": "Video",
+      "videosShort": "Video",
+      "audio": "Audio",
+      "audioShort": "Audio",
+      "documents": "Documenti",
+      "documentsShort": "Doc"
+    }
+  },
+  "thumbnailSize": {
+    "label": "Dimensione miniature:",
+    "small": "Piccola",
+    "smallDesc": "Più miniature per riga",
+    "medium": "Media",
+    "mediumDesc": "Vista equilibrata",
+    "large": "Grande",
+    "largeDesc": "Miniature dettagliate",
+    "full": "Intera",
+    "fullDesc": "Altezza intera, larghezza ritagliata"
+  },
+  "upload": {
+    "modalTitle": "Carica file",
+    "removeFile": "Rimuovi file",
+    "dropFilesHere": "Rilascia i file qui",
+    "clickToUpload": "Clicca per caricare i file",
+    "dragAndDropHint": "Trascina i file qui o clicca per selezionarli",
+    "supportsHint": "Supporta immagini, video, audio e documenti (max {maxSize} ciascuno)",
+    "selectedFiles": "File selezionati ({count})",
+    "uploading": "Caricamento in corso...",
+    "processing": "Elaborazione in corso...",
+    "uploadButton": "Carica {count, plural, one {# file} other {# file}}",
+    "invalidFileTypes": "Tipi di file non validi:\n{details}",
+    "filesSelected": "{count, plural, one {# file valido selezionato} other {# file validi selezionati}}",
+    "successfullyUploaded": "{count, plural, one {# file caricato} other {# file caricati}} correttamente",
+    "failedToUpload": "Impossibile caricare {count, plural, one {# file} other {# file}}",
+    "uploadFailed": "Caricamento non riuscito",
+    "fileTooLarge": "Il file deve essere più piccolo di {maxSize}",
+    "fileTypeNotSupported": "Tipo di file non supportato",
+    "applyTagsLabel": "Applica i tag a tutti i file",
+    "applyTagsHint": "Questi tag verranno aggiunti a ogni file di questo caricamento.",
+    "tagPlaceholder": "Scrivi il nome di un tag…",
+    "addTag": "Aggiungi",
+    "supportsHintNoLimit": "Supporta immagini, video, audio e documenti"
+  },
+  "grid": {
+    "emptyTitle": "Nessuna risorsa trovata",
+    "emptyAllHint": "Inizia caricando il tuo primo file.",
+    "emptyCategoryHint": "Nessun elemento di tipo {category}. Prova a caricarne qualcuno.",
+    "assetCount": "{count, plural, one {# risorsa} other {# risorse}}",
+    "confirmDeleteAsset": "Spostare questa risorsa nel cestino? Potrai ripristinarla dal cestino finché non verrà rimossa definitivamente.",
+    "tooltips": {
+      "tapToViewDetails": "Tocca per vedere i dettagli",
+      "doubleClickToViewDetails": "Fai doppio clic per vedere i dettagli",
+      "doubleClickToViewFullSize": "Fai doppio clic per vedere la dimensione intera"
+    },
+    "bulk": {
+      "selected": "{count, plural, one {# risorsa selezionata} other {# risorse selezionate}}",
+      "selectAll": "Seleziona tutto",
+      "clearSelection": "Deseleziona",
+      "deleting": "Eliminazione in corso...",
+      "deleteCount": "Elimina {count}",
+      "confirmBulkDelete": "Spostare {count, plural, one {# risorsa} other {# risorse}} nel cestino? Potrai ripristinarle dal cestino finché non verranno rimosse definitivamente.",
+      "deletedSuccess": "{count, plural, one {# risorsa eliminata} other {# risorse eliminate}} correttamente",
+      "deleteFailed": "Impossibile eliminare alcune risorse",
+      "confirmTitle": "Spostare le risorse nel cestino?"
+    },
+    "confirmDeleteTitle": "Spostare nel cestino?",
+    "actionsMenu": "Azioni per {name}",
+    "deleteFailed": "Impossibile eliminare la risorsa"
+  },
+  "details": {
+    "fileType": "Tipo di file:",
+    "fileSize": "Dimensione file:",
+    "created": "Creato:",
+    "assetId": "ID risorsa:",
+    "exif": {
+      "imageResolution": "Risoluzione immagine",
+      "videoResolution": "Risoluzione video",
+      "dpi": "DPI",
+      "exifInformation": "Informazioni EXIF",
+      "camera": "Fotocamera",
+      "lens": "Obiettivo",
+      "aperture": "Apertura",
+      "shutter": "Otturatore",
+      "iso": "ISO",
+      "focalLength": "Lunghezza focale",
+      "dateTaken": "Data di scatto",
+      "location": "Posizione",
+      "software": "Software",
+      "pixels": "pixel"
+    },
+    "tags": {
+      "title": "Tag",
+      "addTag": "Aggiungi tag",
+      "unknownTag": "Tag sconosciuto",
+      "noneAssigned": "Nessun tag assegnato",
+      "enterTagName": "Inserisci il nome del tag...",
+      "adding": "Aggiunta in corso...",
+      "add": "Aggiungi",
+      "availableTags": "Tag disponibili",
+      "addSelected": "Aggiungi {count} selezionati",
+      "multiSelectHint": "Seleziona più tag e clicca il pulsante qui sopra per assegnarli tutti insieme.",
+      "failedToLoadTags": "Impossibile caricare i tag",
+      "addedTag": "Tag “{name}” aggiunto correttamente",
+      "addTagInvalidResponse": "Impossibile aggiungere il tag: risposta non valida",
+      "addTagFailed": "Impossibile aggiungere il tag",
+      "removedTag": "Tag rimosso correttamente",
+      "removeTagFailed": "Impossibile rimuovere il tag",
+      "addedTags": "{count, plural, one {# tag aggiunto} other {# tag aggiunti}} correttamente",
+      "addTagsFailed": "Impossibile aggiungere alcuni tag",
+      "removeTagLabel": "Rimuovi il tag {name}"
+    },
+    "actions": {
+      "setPosterFrame": "Imposta fotogramma di copertina",
+      "setPosterFrameTooltip": "Imposta un fotogramma di copertina personalizzato",
+      "editImage": "Modifica immagine",
+      "editImageTooltip": "Ritaglia, ridimensiona, ruota e salva come nuova derivata",
+      "autoTag": "Tag automatici con IA",
+      "autoTagTooltip": "Genera i tag per questa immagine con l'IA",
+      "autoTagging": "Tagging…",
+      "autoTagStarted": "Tagging automatico avviato. I tag si aggiorneranno a breve.",
+      "autoTagFailed": "Impossibile avviare il tagging automatico",
+      "view": "Visualizza",
+      "download": "Scarica",
+      "downloadTooltip": "Scarica la risorsa",
+      "downloadWatermarked": "Scarica con filigrana",
+      "downloadWatermarkedTooltip": "Scarica una copia con il logo dell'organizzazione",
+      "downloadWatermarkedFailed": "Impossibile creare la copia con filigrana.",
+      "delete": "Elimina",
+      "deleteAsset": "Elimina risorsa",
+      "deleteTooltip": "Elimina la risorsa"
+    },
+    "done": "Fine"
+  },
+  "posterFrame": {
+    "title": "Imposta fotogramma di copertina",
+    "selectedFrame": "Fotogramma selezionato: {seconds}s",
+    "instructions": "Scorri il video fino al fotogramma desiderato, poi clicca “{action}” per generare il fotogramma di copertina",
+    "useCurrentFrame": "Usa fotogramma attuale",
+    "generating": "Generazione in corso...",
+    "selectFrameFirst": "Seleziona prima un fotogramma dal video",
+    "generatedAt": "Fotogramma di copertina generato a {seconds}s",
+    "generateFailed": "Impossibile generare il fotogramma di copertina"
+  },
+  "download": {
+    "noUrl": "Nessun URL del file disponibile per il download",
+    "success": "File scaricato correttamente!",
+    "failedTryAgain": "Download non riuscito. Riprova.",
+    "unknownError": "Si è verificato un errore sconosciuto",
+    "authRequired": "Autenticazione richiesta. Accedi di nuovo.",
+    "notFound": "File non trovato. Potrebbe essere stato eliminato.",
+    "accessDenied": "Accesso negato. Potresti non avere il permesso di scaricare questo file.",
+    "failedWithError": "Download non riuscito: {error}"
+  },
+  "editor": {
+    "title": "Editor di immagini",
+    "preview": "Anteprima",
+    "previewUnavailable": "Anteprima non disponibile per questa immagine.",
+    "output": "Output",
+    "crop": "Ritaglia",
+    "resize": "Ridimensiona",
+    "rotate": "Ruota",
+    "format": "Formato",
+    "savedSuccess": "Immagine derivata creata correttamente",
+    "saveFailed": "Impossibile creare l'immagine derivata",
+    "fields": {
+      "name": "Nome della nuova risorsa",
+      "description": "Descrizione",
+      "copyTags": "Copia i tag dall'immagine originale",
+      "width": "Larghezza",
+      "height": "Altezza",
+      "lockAspectRatio": "Blocca le proporzioni",
+      "resizeMode": "Modalità di ridimensionamento",
+      "degrees": "Rotazione (gradi)",
+      "outputFormat": "Formato di output",
+      "quality": "Qualità"
+    },
+    "resizeModes": {
+      "exact": "Esatta",
+      "limit": "Limita",
+      "fill": "Riempi"
+    },
+    "formats": {
+      "keep": "Mantieni il formato originale"
+    },
+    "actions": {
+      "cancel": "Annulla",
+      "saveAsNew": "Salva come nuova",
+      "saving": "Salvataggio in corso..."
+    }
+  },
+  "lineage": {
+    "title": "Versioni correlate",
+    "summary": "{count, plural, one {# immagine correlata} other {# immagini correlate}}",
+    "loading": "Caricamento delle versioni correlate...",
+    "none": "Nessuna versione correlata.",
+    "open": "Apri",
+    "opening": "Apertura in corso...",
+    "failedToLoad": "Impossibile caricare l'immagine correlata",
+    "relations": {
+      "ancestor": "Origine",
+      "sibling": "Gemella",
+      "descendant": "Derivata",
+      "relative": "Correlata"
+    }
+  },
+  "viewer": {
+    "fullSizePreviewAlt": "Anteprima a dimensione intera",
+    "videoNotSupported": "Il tuo browser non supporta il tag video.",
+    "audioNotSupported": "Il tuo browser non supporta l'elemento audio.",
+    "closeHint": "Clicca all'esterno o premi ESC per chiudere",
+    "videoLoadFailed": "Impossibile caricare il video. Prova ad aggiornare la pagina.",
+    "fullScreen": "Schermo intero",
+    "fullScreenHint": "Premi F o clicca per passare a schermo intero",
+    "backgroundToggle": "Sfondo: {color} (clicca per cambiare)",
+    "colors": {
+      "white": "Bianco",
+      "black": "Nero"
+    }
+  },
+  "faces": {
+    "show": "Mostra volti",
+    "detect": "Rileva volti",
+    "detecting": "Rilevamento…",
+    "detectHint": "Rileva i volti in questa foto",
+    "detectionStarted": "Rilevamento dei volti avviato. I risultati appariranno appena pronti.",
+    "detectionFailed": "Impossibile avviare il rilevamento dei volti",
+    "tagged": "Volto taggato",
+    "tagFailed": "Impossibile taggare il volto",
+    "createFailed": "Impossibile creare la persona o taggare il volto"
+  }
+}

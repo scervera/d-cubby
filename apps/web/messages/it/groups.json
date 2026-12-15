@@ -1,0 +1,49 @@
+{
+  "title": "Gruppi di utenti",
+  "subtitle": "I gruppi decidono chi vede le cartelle smart di gruppo.",
+  "createButton": "Crea gruppo",
+  "emptyTitle": "Nessun gruppo",
+  "emptyBody": "Inizia creando il tuo primo gruppo.",
+  "memberCount": "{count, plural, one {# membro} other {# membri}}",
+  "manageMembers": "Gestisci membri",
+  "confirmDeleteGroup": "Eliminare il gruppo “{name}”? I suoi membri mantengono i loro account.",
+  "confirmDeleteGroupShared": "Eliminare il gruppo “{name}”? {count, plural, one {# cartella smart condivisa con questo gruppo diventerà privata} other {# cartelle smart condivise con questo gruppo diventeranno private}} e visibile solo a chi {count, plural, one {l'ha creata} other {le ha create}}.",
+  "tooltips": {
+    "editGroup": "Modifica gruppo",
+    "deleteGroup": "Elimina gruppo"
+  },
+  "form": {
+    "editTitle": "Modifica gruppo",
+    "createTitle": "Crea gruppo",
+    "nameLabel": "Nome",
+    "namePlaceholder": "es. Team marketing",
+    "descriptionLabel": "Descrizione",
+    "descriptionPlaceholder": "Descrizione facoltativa",
+    "update": "Aggiorna",
+    "create": "Crea"
+  },
+  "members": {
+    "manageTitle": "Membri — {name}",
+    "currentTitle": "Membri attuali ({count})",
+    "noneYet": "Ancora nessun membro",
+    "addTitle": "Aggiungi membro",
+    "add": "Aggiungi",
+    "remove": "Rimuovi {email} dal gruppo",
+    "everyoneAdded": "Tutti i membri dell'organizzazione fanno già parte del gruppo."
+  },
+  "subtitleReadOnly": "I gruppi decidono chi vede le cartelle smart di gruppo. Li gestiscono gli amministratori.",
+  "emptyBodyReadOnly": "Un amministratore non ha ancora creato nessun gruppo.",
+  "viewMembers": "Vedi membri",
+  "toasts": {
+    "loadFailed": "Impossibile caricare i gruppi",
+    "created": "Gruppo creato",
+    "updated": "Gruppo aggiornato",
+    "saveFailed": "Impossibile salvare il gruppo",
+    "deleted": "Gruppo eliminato",
+    "deletedUnshared": "Gruppo eliminato. {count, plural, one {# cartella smart è ora privata} other {# cartelle smart sono ora private}} e visibile solo a chi {count, plural, one {l'ha creata} other {le ha create}}.",
+    "deleteFailed": "Impossibile eliminare il gruppo",
+    "membersLoadFailed": "Impossibile caricare i membri",
+    "addMemberFailed": "Impossibile aggiungere il membro",
+    "removeMemberFailed": "Impossibile rimuovere il membro"
+  }
+}
