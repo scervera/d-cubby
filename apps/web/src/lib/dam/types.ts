@@ -23,7 +23,8 @@ export interface ExifData {
   camera_model?: string
   lens_model?: string
   aperture?: number
-  shutter_speed?: number
+  /** Seconds: usually a fraction ("1/120"), sometimes a number. */
+  shutter_speed?: string | number
   iso?: number
   focal_length?: number
   flash?: number

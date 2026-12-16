@@ -30,7 +30,7 @@ import { assetsApi, type AssetLineageResponse, type ImageDerivativeRequest } fro
 import { canRestoreAsset, canWrite } from '@/lib/auth/permissions'
 import { API_ENDPOINTS } from '@/lib/config'
 import type { Asset, Tag } from '@/lib/dam/types'
-import { formatPhotoTime } from '@/lib/format'
+import { formatPhotoTime, formatShutterSpeed } from '@/lib/format'
 import { retryWithStreamUrl, usePlayableUrl } from '@/lib/streamUrl'
 import toast from '@/lib/toast'
 
@@ -893,7 +893,7 @@ export default function AssetDetailModal({
                 {exif.lens_model && <ExifRow wide label={tAssets('details.exif.lens')} value={exif.lens_model} />}
                 {exif.aperture ? <ExifRow label={tAssets('details.exif.aperture')} value={`f/${exif.aperture}`} /> : null}
                 {exif.shutter_speed ? (
-                  <ExifRow label={tAssets('details.exif.shutter')} value={`1/${Math.round(1 / exif.shutter_speed)}s`} />
+                  <ExifRow label={tAssets('details.exif.shutter')} value={formatShutterSpeed(exif.shutter_speed)} />
                 ) : null}
                 {exif.iso ? <ExifRow label={tAssets('details.exif.iso')} value={String(exif.iso)} /> : null}
                 {exif.focal_length ? <ExifRow label={tAssets('details.exif.focalLength')} value={`${exif.focal_length}mm`} /> : null}

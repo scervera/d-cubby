@@ -18,3 +18,12 @@ export function formatPhotoTime(text: string, locale?: string): string {
   // UTC in and out, so nothing shifts.
   return new Date(Date.UTC(year, month - 1, day, hour, minute, second)).toLocaleString(locale, { timeZone: 'UTC' })
 }
+
+/** Exposure time in seconds, as a number or a fraction ("1/120", "2/1") -> "1/120s", "2s". */
+export function formatShutterSpeed(value: string | number): string {
+  const [numerator, denominator = 1] = String(value).split('/').map(Number)
+  const seconds = numerator / denominator
+  if (!Number.isFinite(seconds) || seconds <= 0) return String(value)
+  // Cameras write exposures of about a third of a second and longer as decimals.
+  return seconds < 0.3 ? `1/${Math.round(1 / seconds)}s` : `${Number(seconds.toFixed(1))}s`
+}
