@@ -30,6 +30,7 @@ import { assetsApi, type AssetLineageResponse, type ImageDerivativeRequest } fro
 import { canRestoreAsset, canWrite } from '@/lib/auth/permissions'
 import { API_ENDPOINTS } from '@/lib/config'
 import type { Asset, Tag } from '@/lib/dam/types'
+import { formatPhotoTime } from '@/lib/format'
 import { retryWithStreamUrl, usePlayableUrl } from '@/lib/streamUrl'
 import toast from '@/lib/toast'
 
@@ -896,7 +897,7 @@ export default function AssetDetailModal({
                 ) : null}
                 {exif.iso ? <ExifRow label={tAssets('details.exif.iso')} value={String(exif.iso)} /> : null}
                 {exif.focal_length ? <ExifRow label={tAssets('details.exif.focalLength')} value={`${exif.focal_length}mm`} /> : null}
-                {exif.date_taken && <ExifRow wide label={tAssets('details.exif.dateTaken')} value={new Date(exif.date_taken).toLocaleString()} />}
+                {exif.date_taken && <ExifRow wide label={tAssets('details.exif.dateTaken')} value={formatPhotoTime(exif.date_taken)} />}
                 {exif.gps_latitude && exif.gps_longitude ? (
                   <ExifRow wide label={tAssets('details.exif.location')} value={`${exif.gps_latitude.toFixed(6)}, ${exif.gps_longitude.toFixed(6)}`} />
                 ) : null}

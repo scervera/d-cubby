@@ -6,3 +6,15 @@ export function formatBytes(bytes: number): string {
   const value = bytes / 1024 ** exp
   return `${value >= 10 || exp === 0 ? Math.round(value) : value.toFixed(1)} ${units[exp]}`
 }
+
+/**
+ * When a photo was taken, as the clock read where it was taken: "2026-01-02 10:26:00 +0100" is
+ * 10:26 for every viewer. `new Date(text).toLocaleString()` would convert it to the viewer's zone.
+ */
+export function formatPhotoTime(text: string, locale?: string): string {
+  const parts = /^(\d{4})[-:](\d\d)[-:](\d\d)[T ](\d\d):(\d\d):(\d\d)/.exec(text)
+  if (!parts) return text
+  const [year, month, day, hour, minute, second] = parts.slice(1).map(Number)
+  // UTC in and out, so nothing shifts.
+  return new Date(Date.UTC(year, month - 1, day, hour, minute, second)).toLocaleString(locale, { timeZone: 'UTC' })
+}
