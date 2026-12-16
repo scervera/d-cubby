@@ -19,6 +19,8 @@ module Api
           # One at a time per guest, so files announced together can't pass the limit.
           @guest.with_lock do
             existing = @guest.submissions.find_by(client_id: params.require(:client_id).to_s)
+            # Sending a file again after it failed starts over.
+            existing = existing.destroy! && nil if existing&.failed?
             next render_submission(existing) if existing
 
             if @guest.submissions.where.not(status: "failed").count >= @signup.event.max_files_per_guest

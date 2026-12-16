@@ -49,6 +49,14 @@ RSpec.describe "Event submissions", :events, type: :request do
       expect(submission.file).not_to be_attached
     end
 
+    it "starts over when a failed file is sent again" do
+      failed = submit_photo(headers, body: "not a photo")
+      announce(headers, size: jpeg.bytesize, client_id: failed.client_id)
+      expect(response).to have_http_status(:created)
+      expect(json["submission"]).to include("status" => "uploading", "received_bytes" => 0)
+      expect(EventSubmission.exists?(failed.id)).to be(false)
+    end
+
     it "keeps to the event's limits" do
       event.update!(max_files_per_guest: 1, max_file_size_mb: 1)
       announce(headers, size: 2.megabytes)
