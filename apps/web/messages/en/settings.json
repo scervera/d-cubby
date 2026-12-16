@@ -339,6 +339,34 @@
     "passwordChanged": "Password changed. Other devices were signed out.",
     "setNewPasswordTitle": "Choose your password",
     "setNewPasswordSubtitle": "You signed in with a temporary password. Choose your own to continue.",
-    "temporaryPassword": "Temporary password"
+    "temporaryPassword": "Temporary password",
+    "darkMode": {
+      "title": "Dark mode",
+      "description": "Used in dark mode for buttons, selection, tags and the glow around thumbnails, in this browser only. Light mode always uses Deep teal.",
+      "color": "App color",
+      "custom": "Custom color",
+      "saveColor": "Save color",
+      "saved": "Saved colors",
+      "savedEmpty": "Pick a color and save it to keep it here.",
+      "removeColor": "Remove {color}",
+      "glow": "Glow around thumbnails",
+      "strength": "Glow strength",
+      "blur": "Glow blur",
+      "spread": "Glow spread",
+      "offset": "Glow offset",
+      "reset": "Reset",
+      "previewButton": "Button",
+      "previewTag": "Tag",
+      "presets": {
+        "deepTeal": "Deep teal",
+        "softerTeal": "Softer teal",
+        "teal": "Teal",
+        "purple": "Purple",
+        "blue": "Blue",
+        "gold": "Gold",
+        "rose": "Rose",
+        "white": "White"
+      }
+    }
   }
 }

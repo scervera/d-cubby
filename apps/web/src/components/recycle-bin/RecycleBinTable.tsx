@@ -78,7 +78,7 @@ export default function RecycleBinTable({
 
   return (
     <div className="space-y-4">
-      <div className={TABLE.wrap}>
+      <div className={`isolate ${TABLE.wrap}`}>
         <table className={TABLE.table}>
           <thead className={TABLE.head}>
             <tr>
@@ -96,13 +96,13 @@ export default function RecycleBinTable({
               const busy = actingId === asset.id
               const restoreAllowed = canRestore(asset)
               return (
-                <tr key={asset.id} className={TABLE.row}>
+                <tr key={asset.id} className={`${TABLE.row} transition-colors duration-200`}>
                   <td className={TABLE.td}>
                     <div className="flex items-center gap-3">
-                      <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-thumb bg-sunken">
+                      <div className="thumb-shadow thumb-shadow-small h-10 w-10 shrink-0 rounded-thumb bg-sunken">
                         {thumb ? (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img src={thumb} alt="" className="h-full w-full object-cover" />
+                          <img src={thumb} alt="" className="h-full w-full rounded-thumb object-cover" />
                         ) : (
                           <div className="flex h-full w-full items-center justify-center">
                             <Icon className="h-5 w-5 text-subtle" />

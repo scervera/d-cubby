@@ -108,7 +108,7 @@ const Pagination: React.FC<PaginationProps> = ({
                 onClick={() => onPageChange(page as number)}
                 disabled={loading}
                 aria-current={currentPage === page ? 'page' : undefined}
-                className={`inline-flex h-8 min-w-8 items-center justify-center rounded-control px-2 font-mono text-xs tabular-nums transition-colors duration-100 disabled:cursor-not-allowed disabled:opacity-50 ${
+                className={`inline-flex h-8 min-w-8 items-center justify-center rounded-control px-2 text-xs tabular-nums transition-colors duration-100 disabled:cursor-not-allowed disabled:opacity-50 ${
                   currentPage === page ? 'bg-accent-subtle font-medium text-accent-text' : 'text-muted hover:bg-hover hover:text-fg'
                 }`}
               >

@@ -62,12 +62,12 @@ interface NavLink {
 /** Fired by pages that pin or unpin smart folders so the sidebar reloads its list. */
 export const SMART_FOLDERS_CHANGED_EVENT = 'smartFoldersChanged'
 
-// The current item is marked with a neutral fill; the accent is kept for actions.
+// The current item is a neutral fill with its icon in the accent.
 const itemClass = (active: boolean) =>
   `flex h-8 w-full items-center gap-2.5 rounded-control px-2 text-left text-sm transition-colors duration-100 ${
     active ? 'bg-hover font-medium text-fg' : 'text-muted hover:bg-hover hover:text-fg'
   }`
-const iconClass = (active: boolean) => `h-4 w-4 shrink-0 ${active ? 'text-fg' : 'text-subtle'}`
+const iconClass = (active: boolean) => `h-4 w-4 shrink-0 ${active ? 'text-accent-text' : 'text-subtle'}`
 const sectionLabelClass = 'mb-1 px-2 text-xs font-medium text-subtle'
 
 export default function SharedSidebar({

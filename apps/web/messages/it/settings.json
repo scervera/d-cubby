@@ -339,6 +339,34 @@
     "passwordChanged": "Password cambiata. Gli altri dispositivi sono stati disconnessi.",
     "setNewPasswordTitle": "Scegli la tua password",
     "setNewPasswordSubtitle": "Hai effettuato l'accesso con una password temporanea. Scegline una tua per continuare.",
-    "temporaryPassword": "Password temporanea"
+    "temporaryPassword": "Password temporanea",
+    "darkMode": {
+      "title": "Modalità scura",
+      "description": "Usato nella modalità scura per i pulsanti, la selezione, i tag e il bagliore intorno alle miniature, solo in questo browser. La modalità chiara usa sempre Verde petrolio intenso.",
+      "color": "Colore dell'app",
+      "custom": "Colore personalizzato",
+      "saveColor": "Salva colore",
+      "saved": "Colori salvati",
+      "savedEmpty": "Scegli un colore e salvalo per conservarlo qui.",
+      "removeColor": "Rimuovi {color}",
+      "glow": "Bagliore intorno alle miniature",
+      "strength": "Intensità",
+      "blur": "Sfocatura",
+      "spread": "Estensione",
+      "offset": "Spostamento",
+      "reset": "Ripristina",
+      "previewButton": "Pulsante",
+      "previewTag": "Tag",
+      "presets": {
+        "deepTeal": "Verde petrolio intenso",
+        "softerTeal": "Verde petrolio tenue",
+        "teal": "Verde petrolio",
+        "purple": "Viola",
+        "blue": "Blu",
+        "gold": "Oro",
+        "rose": "Rosa",
+        "white": "Bianco"
+      }
+    }
   }
 }

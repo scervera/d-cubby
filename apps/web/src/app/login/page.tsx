@@ -57,7 +57,7 @@ function LoginForm() {
         </Button>
         <p className="text-center text-sm">
           {config?.password_reset_by_email ? (
-            <Link href="/forgot-password" className="font-medium text-fg underline-offset-2 hover:underline">
+            <Link href="/forgot-password" className="font-medium text-accent-text underline-offset-3 hover:underline">
               {t('forgotPassword')}
             </Link>
           ) : (

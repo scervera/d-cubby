@@ -23,9 +23,9 @@ const components: Components = {
   ),
   a: ({ href = '', children }) =>
     href.startsWith('/') || href.startsWith('#') ? (
-      <Link href={href} className="text-accent-text underline-offset-2 hover:underline">{children}</Link>
+      <Link href={href} className="text-accent-text underline underline-offset-3">{children}</Link>
     ) : (
-      <a href={href} target="_blank" rel="noreferrer" className="text-accent-text underline-offset-2 hover:underline">{children}</a>
+      <a href={href} target="_blank" rel="noreferrer" className="text-accent-text underline underline-offset-3">{children}</a>
     ),
   table: ({ children }) => (
     <div className={`mt-4 ${TABLE.wrap}`}>

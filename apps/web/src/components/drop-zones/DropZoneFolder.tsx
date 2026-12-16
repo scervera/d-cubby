@@ -76,7 +76,9 @@ export default function DropZoneFolder({
           dragOver ? 'border-accent bg-accent-subtle' : 'hover:bg-hover'
         }`}
       >
-        <FolderIcon className="h-8 w-8 shrink-0 text-subtle" aria-hidden />
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control border border-accent-line bg-accent-subtle text-accent-text">
+          <FolderIcon className="h-5 w-5" aria-hidden />
+        </span>
 
         <div className="w-full min-w-0">
           <h3 className="truncate text-sm font-semibold text-fg">{dropZone.name}</h3>
@@ -111,7 +113,7 @@ export default function DropZoneFolder({
         <div className="pointer-events-none absolute inset-x-3 bottom-3 rounded-control border bg-raised px-3 py-2">
           <div className="flex items-center justify-between gap-3">
             <span className="truncate text-xs text-muted">{t('folder.uploadingFiles', { count: uploadTotalFiles })}</span>
-            <span className="font-mono text-xs tabular-nums text-fg">{percent}%</span>
+            <span className="text-xs tabular-nums text-fg">{percent}%</span>
           </div>
           <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-sunken">
             <div className="h-1 rounded-full bg-accent transition-all duration-200" style={{ width: `${percent}%` }} />

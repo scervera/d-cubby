@@ -302,6 +302,8 @@ export default function AssetGrid({
   // The outline is offset so the accent never sits directly on the image.
   const markClass = (asset: Asset) => (isMarked(asset) ? 'outline-2 outline-offset-2 outline-accent' : '')
 
+  const nameClass = (asset: Asset) => (isMarked(asset) ? 'rounded-thumb bg-accent px-1.5 text-on-accent' : 'text-fg')
+
   const renderTags = (asset: Asset) => {
     const tags = getAssetTags(asset)
     if (tags.length === 0) return null
@@ -400,7 +402,7 @@ export default function AssetGrid({
               </div>
 
               <div className="min-w-0 flex-1">
-                <h3 className="truncate text-sm font-medium text-fg" title={asset.attributes.name}>
+                <h3 className={`w-fit max-w-full truncate text-sm font-medium ${nameClass(asset)}`} title={asset.attributes.name}>
                   {asset.attributes.name}
                 </h3>
                 <p className="text-meta truncate">
@@ -421,7 +423,7 @@ export default function AssetGrid({
             return (
               <div key={asset.id} className="group min-w-0">
                 <div
-                  className={`asset-thumbnail ${size.aspect} w-full rounded-thumb bg-sunken ${markClass(asset)} ${bulkDeleteMode ? 'cursor-default' : 'cursor-pointer'}`}
+                  className={`asset-thumbnail thumb-shadow ${size.aspect} w-full rounded-tile bg-sunken ${markClass(asset)} ${bulkDeleteMode ? 'cursor-default' : 'cursor-pointer'}`}
                   onClick={(e) => onThumbnailClick(e, asset)}
                   onDoubleClick={(e) => onThumbnailDoubleClick(e, asset)}
                   draggable={canDragOut && Boolean(asset.attributes.file_url)}
@@ -447,8 +449,8 @@ export default function AssetGrid({
                   )}
                 </div>
 
-                <div className="mt-1.5 min-w-0">
-                  <h3 className={`truncate text-fg ${size.detail === 'name' ? 'text-xs' : 'text-sm'}`} title={asset.attributes.name}>
+                <div className="mt-2.5 min-w-0">
+                  <h3 className={`w-fit max-w-full truncate ${nameClass(asset)} ${size.detail === 'name' ? 'text-xs' : 'text-sm'}`} title={asset.attributes.name}>
                     {asset.attributes.name}
                   </h3>
                   {size.detail !== 'name' && <p className="text-meta truncate">{metaLine(asset)}</p>}

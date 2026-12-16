@@ -196,7 +196,7 @@ export default function WatchedFolderForm({
             {listed.length > 0 && (
               <button
                 type="button"
-                className="text-sm text-accent-text underline-offset-2 hover:underline"
+                className="text-sm text-accent-text underline-offset-3 hover:underline"
                 onClick={() => {
                   setTyping(false)
                   if (!pathListed) setPath('')

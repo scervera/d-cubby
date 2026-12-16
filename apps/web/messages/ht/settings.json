@@ -339,6 +339,34 @@
     "passwordChanged": "Modpas la chanje. Lòt aparèy yo dekonekte.",
     "setNewPasswordTitle": "Chwazi modpas ou",
     "setNewPasswordSubtitle": "Ou konekte ak yon modpas pwovizwa. Chwazi pwòp pa ou pou kontinye.",
-    "temporaryPassword": "Modpas pwovizwa"
+    "temporaryPassword": "Modpas pwovizwa",
+    "darkMode": {
+      "title": "Mòd fènwa",
+      "description": "Yo itilize l nan mòd fènwa pou bouton, seleksyon, etikèt ak limyè ki antoure miniati yo, nan navigatè sa a sèlman. Mòd klè toujou itilize Ble-vèt fonse.",
+      "color": "Koulè aplikasyon an",
+      "custom": "Koulè pèsonalize",
+      "saveColor": "Anrejistre koulè a",
+      "saved": "Koulè ki anrejistre",
+      "savedEmpty": "Chwazi yon koulè epi anrejistre l pou kenbe l isit la.",
+      "removeColor": "Retire {color}",
+      "glow": "Limyè otou miniati yo",
+      "strength": "Fòs limyè a",
+      "blur": "Flou limyè a",
+      "spread": "Gwosè limyè a",
+      "offset": "Dekalaj limyè a",
+      "reset": "Reyinisyalize",
+      "previewButton": "Bouton",
+      "previewTag": "Etikèt",
+      "presets": {
+        "deepTeal": "Ble-vèt fonse",
+        "softerTeal": "Ble-vèt dou",
+        "teal": "Ble-vèt",
+        "purple": "Vyolèt",
+        "blue": "Ble",
+        "gold": "Lò",
+        "rose": "Woz",
+        "white": "Blan"
+      }
+    }
   }
 }

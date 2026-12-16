@@ -119,7 +119,7 @@ export default function FaceNamePopover({
                   className="flex w-full items-center justify-between rounded-thumb px-2 py-1.5 text-left text-sm text-fg hover:bg-hover disabled:opacity-50"
                 >
                   <span>{m.person_name}</span>
-                  <span className="font-mono text-xs text-subtle">
+                  <span className="text-xs tabular-nums text-subtle">
                     {Math.round(m.confidence * 100)}%
                   </span>
                 </button>

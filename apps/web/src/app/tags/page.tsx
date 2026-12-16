@@ -185,7 +185,7 @@ export default function TagsPage() {
                 <li
                   key={tag.id}
                   className={`flex items-center rounded-card border transition-colors duration-100 ${
-                    isSelected ? 'border-accent bg-accent-subtle text-accent-text' : 'bg-surface text-fg hover:bg-hover'
+                    isSelected ? 'border-accent bg-accent text-on-accent' : 'bg-surface text-fg hover:bg-hover'
                   }`}
                 >
                   <button
@@ -205,7 +205,7 @@ export default function TagsPage() {
                     <IconButton
                       variant="danger-ghost"
                       size="sm"
-                      className="mr-1.5"
+                      className={`mr-1.5 ${isSelected ? '!text-on-accent hover:!bg-accent-hover' : ''}`}
                       onClick={() => setDeletingTag(tag)}
                       title={t('deleteTooltip')}
                       aria-label={t('deleteTooltip')}

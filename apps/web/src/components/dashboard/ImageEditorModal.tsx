@@ -444,7 +444,7 @@ export default function ImageEditorModal({ asset, isOpen, isSaving, onClose, onS
         <div className="min-w-0">
           <div className="mb-2 flex items-baseline gap-2">
             <h3 className="text-sm font-semibold text-fg">{tAssets('editor.preview')}</h3>
-            <p className="min-w-0 truncate text-meta">{asset.attributes.name}</p>
+            <p className="min-w-0 truncate text-meta font-mono">{asset.attributes.name}</p>
           </div>
           <div className="space-y-3">
             <div
@@ -477,7 +477,7 @@ export default function ImageEditorModal({ asset, isOpen, isSaving, onClose, onS
 
                   {displayCropRect && (
                     <div
-                      className="absolute border-2 border-accent ring-1 ring-inset ring-on-scrim"
+                      className="absolute border-2 border-on-scrim outline-1 outline-scrim ring-1 ring-inset ring-scrim"
                       style={{
                         left: displayCropRect.left,
                         top: displayCropRect.top,
@@ -497,7 +497,7 @@ export default function ImageEditorModal({ asset, isOpen, isSaving, onClose, onS
                           type="button"
                           tabIndex={-1}
                           aria-hidden
-                          className="absolute h-3 w-3 rounded-full border border-on-scrim bg-accent"
+                          className="absolute h-3 w-3 rounded-full border border-scrim bg-on-scrim"
                           style={{
                             ...HANDLE_STYLES[handle],
                             cursor: HANDLE_CURSORS[handle]

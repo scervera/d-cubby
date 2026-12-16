@@ -11,7 +11,7 @@ import { useAppConfig } from '@/hooks/useAppConfig'
 const richText = {
   b: (chunks: ReactNode) => <strong className="font-medium">{chunks}</strong>,
   link: (chunks: ReactNode) => (
-    <Link href="/settings/app-passwords" className="text-accent-text underline-offset-2 hover:underline">
+    <Link href="/settings/app-passwords" className="text-accent-text underline underline-offset-3">
       {chunks}
     </Link>
   ),
@@ -33,7 +33,7 @@ export default function DropConnectPanel({ url }: { url: string }) {
           <p className="text-muted">
             {t.rich('trust', {
               trust: (chunks: ReactNode) => (
-                <a href={trustUrl} target="_blank" rel="noreferrer" className="text-accent-text underline-offset-2 hover:underline">
+                <a href={trustUrl} target="_blank" rel="noreferrer" className="text-accent-text underline underline-offset-3">
                   {chunks}
                 </a>
               ),

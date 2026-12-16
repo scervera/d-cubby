@@ -66,8 +66,8 @@ export default function FaceOverlay({
                 type="button"
                 className={`absolute rounded-thumb outline-1 transition-colors ${
                   isSelected
-                    ? 'border-2 border-accent outline-scrim'
-                    : 'border border-on-scrim outline-scrim hover:border-2 hover:border-accent'
+                    ? 'border-3 border-on-scrim outline-scrim'
+                    : 'border border-on-scrim outline-scrim hover:border-2'
                 }`}
                 style={{
                   left: `${x}%`,

@@ -85,7 +85,7 @@ export default function PosterFrameSelector({ asset, onClose, onGenerated }: Pos
         </div>
 
         <div>
-          <p className="font-mono text-sm tabular-nums text-fg">
+          <p className="text-sm tabular-nums text-fg">
             {tAssets('posterFrame.selectedFrame', { seconds: timestamp.toFixed(2) })}
           </p>
           <p className="mt-1 text-xs text-subtle">

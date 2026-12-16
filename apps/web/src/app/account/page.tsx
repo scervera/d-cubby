@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 
 import { FormError, SelectField, TextField } from '@/components/forms/fields'
 import ChangePasswordForm from '@/components/settings/ChangePasswordForm'
+import DarkModePanel from '@/components/settings/DarkModePanel'
 import SettingsPage, { Panel } from '@/components/settings/SettingsPage'
 import { Button } from '@/components/ui/Button'
 import { useAppConfig } from '@/hooks/useAppConfig'
@@ -81,6 +82,7 @@ function AccountPageContent() {
               <Button type="submit" loading={saving}>{t('save')}</Button>
             </form>
           </Panel>
+          <DarkModePanel />
           <Panel title={t('changePassword')}>
             <ChangePasswordForm onChanged={() => toast.success(t('passwordChanged'))} />
           </Panel>
