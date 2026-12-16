@@ -339,6 +339,34 @@
     "passwordChanged": "Mot de passe modifié. Les autres appareils ont été déconnectés.",
     "setNewPasswordTitle": "Choisissez votre mot de passe",
     "setNewPasswordSubtitle": "Vous vous êtes connecté avec un mot de passe temporaire. Choisissez le vôtre pour continuer.",
-    "temporaryPassword": "Mot de passe temporaire"
+    "temporaryPassword": "Mot de passe temporaire",
+    "darkMode": {
+      "title": "Mode sombre",
+      "description": "Utilisée en mode sombre pour les boutons, la sélection, les tags et le halo autour des vignettes, dans ce navigateur uniquement. Le mode clair utilise toujours Sarcelle profond.",
+      "color": "Couleur de l’application",
+      "custom": "Couleur personnalisée",
+      "saveColor": "Enregistrer la couleur",
+      "saved": "Couleurs enregistrées",
+      "savedEmpty": "Choisissez une couleur et enregistrez-la pour la garder ici.",
+      "removeColor": "Supprimer {color}",
+      "glow": "Halo autour des vignettes",
+      "strength": "Intensité du halo",
+      "blur": "Flou du halo",
+      "spread": "Étendue du halo",
+      "offset": "Décalage du halo",
+      "reset": "Réinitialiser",
+      "previewButton": "Bouton",
+      "previewTag": "Tag",
+      "presets": {
+        "deepTeal": "Sarcelle profond",
+        "softerTeal": "Sarcelle doux",
+        "teal": "Sarcelle",
+        "purple": "Violet",
+        "blue": "Bleu",
+        "gold": "Or",
+        "rose": "Rose",
+        "white": "Blanc"
+      }
+    }
   }
 }

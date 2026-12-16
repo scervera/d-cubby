@@ -503,7 +503,7 @@ export default function FileUpload({ onUploadSuccess, onUploadComplete, onClose 
                     </div>
                   )}
                 </div>
-                <IconButton aria-label={tCommon('remove')} size="sm" onClick={() => removeFile(index)} disabled={uploading}>
+                <IconButton aria-label={tAssets('upload.removeFile')} size="sm" onClick={() => removeFile(index)} disabled={uploading}>
                   <XMarkIcon className="h-4 w-4" aria-hidden />
                 </IconButton>
               </li>

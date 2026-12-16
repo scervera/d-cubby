@@ -12,7 +12,7 @@ export default function HelpLink({ topic, className = '' }: { topic: HelpTopic; 
   return (
     <Link
       href={helpHref(topic)}
-      className={`inline-flex items-center gap-1 text-sm text-accent-text hover:underline ${className}`}
+      className={`inline-flex items-center gap-1 text-sm text-accent-text underline-offset-3 hover:underline ${className}`}
     >
       <QuestionMarkCircleIcon className="h-4 w-4 shrink-0" aria-hidden />
       <span>{t('link')}</span>

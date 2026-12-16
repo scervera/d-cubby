@@ -339,6 +339,34 @@
     "passwordChanged": "Passwort geändert. Andere Geräte wurden abgemeldet.",
     "setNewPasswordTitle": "Wähle dein Passwort",
     "setNewPasswordSubtitle": "Du hast dich mit einem temporären Passwort angemeldet. Wähle ein eigenes, um fortzufahren.",
-    "temporaryPassword": "Temporäres Passwort"
+    "temporaryPassword": "Temporäres Passwort",
+    "darkMode": {
+      "title": "Dunkler Modus",
+      "description": "Wird im dunklen Modus für Schaltflächen, Auswahl, Tags und das Leuchten um Vorschaubilder verwendet, nur in diesem Browser. Der helle Modus verwendet immer Dunkles Petrol.",
+      "color": "App-Farbe",
+      "custom": "Eigene Farbe",
+      "saveColor": "Farbe speichern",
+      "saved": "Gespeicherte Farben",
+      "savedEmpty": "Wähle eine Farbe und speichere sie, um sie hier zu behalten.",
+      "removeColor": "{color} entfernen",
+      "glow": "Leuchten um Vorschaubilder",
+      "strength": "Stärke",
+      "blur": "Weichheit",
+      "spread": "Ausdehnung",
+      "offset": "Versatz",
+      "reset": "Zurücksetzen",
+      "previewButton": "Schaltfläche",
+      "previewTag": "Tag",
+      "presets": {
+        "deepTeal": "Dunkles Petrol",
+        "softerTeal": "Sanftes Petrol",
+        "teal": "Petrol",
+        "purple": "Violett",
+        "blue": "Blau",
+        "gold": "Gold",
+        "rose": "Rosé",
+        "white": "Weiß"
+      }
+    }
   }
 }

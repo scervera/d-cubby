@@ -496,7 +496,7 @@ export default function AssetDetailModal({
 
   const sectionTitle = 'flex items-center gap-1.5 text-sm font-semibold text-fg'
   const metaLabel = 'text-xs text-subtle'
-  const metaValue = 'break-all font-mono text-sm tabular-nums text-fg'
+  const metaValue = 'break-all text-sm tabular-nums text-fg'
   const showPreviewTools = isImage(asset) || isVideo(asset)
 
   const footer = (
@@ -653,7 +653,7 @@ export default function AssetDetailModal({
                 </div>
                 <div className="mt-4 text-center">
                   <p className="text-sm font-medium text-fg">{attrs.name}</p>
-                  <p className="mt-1 font-mono text-xs text-subtle">
+                  <p className="mt-1 text-xs tabular-nums text-subtle">
                     {fileTypeLabel(attrs.file_type, 'AUDIO')} • {formatFileSize(attrs.file_size)}
                   </p>
                 </div>
@@ -911,7 +911,7 @@ export default function AssetDetailModal({
             <section>
               <div className="mb-2 flex items-center justify-between gap-2">
                 <h4 className="text-sm font-semibold text-fg">{tAssets('lineage.title')}</h4>
-                {lineage && <span className="font-mono text-xs text-subtle">{tAssets('lineage.summary', { count: lineage.relatives.length })}</span>}
+                {lineage && <span className="text-xs tabular-nums text-subtle">{tAssets('lineage.summary', { count: lineage.relatives.length })}</span>}
               </div>
               {loadingLineage ? (
                 <p className="text-sm text-muted">{tAssets('lineage.loading')}</p>
@@ -935,7 +935,7 @@ export default function AssetDetailModal({
                         )}
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-medium text-fg">{relative.name}</span>
-                          <span className="block font-mono text-xs text-subtle">
+                          <span className="block text-xs tabular-nums text-subtle">
                             {tAssets(`lineage.relations.${relative.relation}`)} · {formatDate(relative.created_at)}
                           </span>
                         </span>
@@ -1000,7 +1000,7 @@ function ExifRow({ label, value, wide }: { label: string; value: string; wide?: 
   return (
     <div className={`min-w-0 ${wide ? 'col-span-2' : ''}`}>
       <dt className="text-xs text-subtle">{label}</dt>
-      <dd className="break-words font-mono text-sm tabular-nums text-fg">{value}</dd>
+      <dd className="break-words text-sm tabular-nums text-fg">{value}</dd>
     </div>
   )
 }

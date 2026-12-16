@@ -339,6 +339,34 @@
     "passwordChanged": "Senha alterada. Os outros dispositivos foram desconectados.",
     "setNewPasswordTitle": "Escolha sua senha",
     "setNewPasswordSubtitle": "Você entrou com uma senha temporária. Escolha a sua para continuar.",
-    "temporaryPassword": "Senha temporária"
+    "temporaryPassword": "Senha temporária",
+    "darkMode": {
+      "title": "Modo escuro",
+      "description": "Usada no modo escuro em botões, seleção, tags e no brilho ao redor das miniaturas, somente neste navegador. O modo claro sempre usa Verde-azulado profundo.",
+      "color": "Cor do aplicativo",
+      "custom": "Cor personalizada",
+      "saveColor": "Salvar cor",
+      "saved": "Cores salvas",
+      "savedEmpty": "Escolha uma cor e salve-a para mantê-la aqui.",
+      "removeColor": "Remover {color}",
+      "glow": "Brilho ao redor das miniaturas",
+      "strength": "Intensidade",
+      "blur": "Desfoque",
+      "spread": "Expansão",
+      "offset": "Deslocamento",
+      "reset": "Redefinir",
+      "previewButton": "Botão",
+      "previewTag": "Tag",
+      "presets": {
+        "deepTeal": "Verde-azulado profundo",
+        "softerTeal": "Verde-azulado suave",
+        "teal": "Verde-azulado",
+        "purple": "Roxo",
+        "blue": "Azul",
+        "gold": "Dourado",
+        "rose": "Rosa",
+        "white": "Branco"
+      }
+    }
   }
 }

@@ -3,8 +3,13 @@
  * uses the utilities generated from them in globals.css (bg-surface, text-muted, …).
  * See DOCUMENTATION/03-DEVELOPMENT/design-system.md.
  *
- * Surfaces and text are pure grey (R = G = B) so the interface never tints the media it
- * shows. Blue is the one accent; red, amber and green are for status only.
+ * Light surfaces and text are pure grey (R = G = B). Dark surfaces are a warm grey built on the
+ * page background #2f2a27, each step the same amount lighter or darker in R, G and B. Deep teal is the one accent; red, amber and green are for status only.
+ *
+ * Light mode always uses Deep teal. In dark mode the person can choose another colour:
+ * src/lib/appColor.ts derives the accent family from it and sets --user-* variables on <html>,
+ * which only the .dark block reads. Text on the accent can be white or near-black, so always
+ * pair it with --on-accent, never a fixed white.
  */
 
 :root {
@@ -25,15 +30,17 @@
   --subtle: #666666;
 
   /* Accent */
-  --accent: #2460db;
-  --accent-hover: #1c50bd;
-  --accent-text: #1c54c4;
-  --accent-subtle: #e9effb;
+  --accent: #14857a;
+  --accent-hover: #12756b;
+  --accent-text: #106a62;
+  --accent-subtle: #deeeec;
+  --accent-line: #c4e0de;
   --on-accent: #ffffff;
 
   /* Status. Solid success and warning fills carry no text; labels use *-text on *-subtle. */
   --danger: #c92a2a;
   --danger-hover: #ad2020;
+  --on-danger: #ffffff;
   --danger-text: #b42323;
   --danger-subtle: #fbeeee;
   --warning: #b87400;
@@ -43,7 +50,14 @@
   --success-text: #1b6e3c;
   --success-subtle: #e9f3ed;
 
-  --focus: #2460db;
+  --focus: #14857a;
+
+  /* Around thumbnails (.thumb-shadow in globals.css): a neutral shadow in light mode, the same
+     as D-cubby for Mac's, and a glow in dark mode. Under the pointer it fades to the hover opacity. */
+  --thumb-shadow: 0 12px 40px rgb(0 0 0 / 0.4), 0 2px 6px rgb(0 0 0 / 0.3);
+  /* For the recycle bin's 40px thumbnails. */
+  --thumb-shadow-small: 0 3px 8px rgb(0 0 0 / 0.3), 0 1px 2px rgb(0 0 0 / 0.2);
+  --thumb-shadow-hover: 0.5;
 
   /* Overlays. Scrim sits behind controls drawn on top of media, in both themes. */
   --backdrop: rgb(0 0 0 / 0.5);
@@ -60,37 +74,45 @@
 }
 
 .dark {
-  --canvas: #121212;
-  --surface: #1a1a1a;
-  --raised: #222222;
-  --sunken: #0a0a0a;
-  --hover: #2a2a2a;
+  --canvas: #2f2a27;
+  --surface: #37322f;
+  --raised: #3f3a37;
+  --sunken: #27221f;
+  --hover: #433e3b;
 
-  --line: #303030;
-  --line-strong: #707070;
+  --line: #504b48;
+  --line-strong: #8a8582;
 
   --fg: #ededed;
-  --muted: #a3a3a3;
-  --subtle: #969696;
+  --muted: #c4bfbc;
+  --subtle: #b5b0ad;
 
-  --accent: #2b6be6;
-  --accent-hover: #2259c7;
-  --accent-text: #7fb0ff;
-  --accent-subtle: #1e2c47;
-  --on-accent: #ffffff;
+  --accent: var(--user-accent, #14857a);
+  --accent-hover: var(--user-accent-hover, #12756b);
+  --accent-text: var(--user-accent-text, #72b6af);
+  --accent-subtle: var(--user-accent-subtle, #323e39);
+  --accent-line: var(--user-accent-line, #2e4742);
+  --on-accent: var(--user-on-accent, #ffffff);
 
   --danger: #d93a3a;
   --danger-hover: #c22f2f;
+  --on-danger: #ffffff;
   --danger-text: #ff8a80;
-  --danger-subtle: #402020;
+  --danger-subtle: #522826;
   --warning: #e0a030;
   --warning-text: #f2b34c;
-  --warning-subtle: #3d3222;
+  --warning-subtle: #4a3a20;
   --success: #3fa968;
   --success-text: #5fcb85;
-  --success-subtle: #25362b;
+  --success-subtle: #2b4434;
 
-  --focus: #7fb0ff;
+  /* The accent itself is too dark to see against panels. */
+  --focus: var(--accent-text);
+
+  --glow: var(--user-glow, #14857a);
+  --thumb-shadow: var(--user-thumb-glow, 0 0 16px 1px color-mix(in srgb, var(--glow) 60%, transparent));
+  --thumb-shadow-small: var(--thumb-shadow);
+  --thumb-shadow-hover: 0;
 
   --backdrop: rgb(0 0 0 / 0.7);
   --overlay-shadow: 0 8px 24px rgb(0 0 0 / 0.5);

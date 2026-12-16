@@ -311,8 +311,8 @@ const AssetFilters: React.FC<AssetFiltersProps> = ({
                 type="button"
                 aria-pressed={active}
                 onClick={() => handleFilterChange('category', category.value)}
-                className={`inline-flex h-8 items-center gap-1.5 rounded-control px-2.5 text-xs font-medium transition-colors duration-100 ${
-                  active ? 'bg-accent-subtle text-accent-text' : 'text-muted hover:bg-hover hover:text-fg'
+                className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors duration-100 ${
+                  active ? 'border-accent bg-accent text-on-accent' : 'border-transparent text-muted hover:bg-hover hover:text-fg'
                 }`}
               >
                 <IconComponent className="h-4 w-4" aria-hidden />

@@ -36,7 +36,7 @@ export function PublicBetaLabel({ withNotice = false }: { withNotice?: boolean }
   if (!withNotice) return label
   return (
     <>
-      <button type="button" className="shrink-0 cursor-pointer rounded-thumb hover:opacity-80" title={t('showNotice')} aria-label={`${t('label')}: ${t('showNotice')}`} onClick={() => setOpen(true)}>
+      <button type="button" className="shrink-0 cursor-pointer rounded-full hover:opacity-80" title={t('showNotice')} aria-label={`${t('label')}: ${t('showNotice')}`} onClick={() => setOpen(true)}>
         {label}
       </button>
       {open && (
@@ -78,7 +78,7 @@ export function PublicBetaBanner() {
     <PublicBetaNotice>
       {state === 'acknowledge' ? (
         <div className="flex flex-wrap items-center gap-3">
-          <Button size="sm" onClick={acknowledge} loading={saving}>{t('acknowledgeButton')}</Button>
+          <Button variant="secondary" size="sm" onClick={acknowledge} loading={saving}>{t('acknowledgeButton')}</Button>
           <span className="text-xs text-muted">{t('acknowledge')}</span>
           {error && <span role="alert" className="text-xs text-danger-text">{error}</span>}
         </div>

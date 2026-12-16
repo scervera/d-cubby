@@ -17,8 +17,8 @@ export default function AuthCard({ title, subtitle, children, wide }: { title: s
         <ThemeToggle />
       </div>
       <div className={`w-full ${wide ? 'max-w-2xl' : 'max-w-sm'}`}>
-        <div className="mb-6 flex flex-col items-center gap-3 text-center">
-          <BrandWordmark height={40} />
+        <div className="mb-6 flex flex-col items-center gap-4 text-center">
+          <BrandWordmark height={48} />
           <PublicBetaLabel withNotice />
           {org?.name && <p className="max-w-full truncate text-xs text-subtle">{org.name}</p>}
         </div>

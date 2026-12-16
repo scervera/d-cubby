@@ -83,7 +83,7 @@ export default function SharedLayout({
 
       <aside
         id="sidebar"
-        className={`fixed top-14 bottom-0 left-0 z-drawer w-64 overflow-y-auto border-r bg-surface p-3 transition-transform duration-200 ease-out lg:z-auto lg:w-60 lg:translate-x-0 ${
+        className={`fixed top-14 bottom-0 left-0 z-drawer w-64 overflow-y-auto border-r bg-surface p-3 transition-transform duration-200 ease-out lg:z-10 lg:w-60 lg:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -98,7 +98,8 @@ export default function SharedLayout({
       </aside>
 
       <main className="min-w-0 px-4 pt-20 pb-16 sm:px-6 lg:pr-8 lg:pl-[17rem]">
-        <div className="mx-auto max-w-[1600px] space-y-5">
+        {/* isolate: thumbnail shadows and glows are drawn behind everything in here (.thumb-shadow). */}
+        <div className="isolate mx-auto max-w-[1600px] space-y-5">
           <PublicBetaBanner />
           {children}
         </div>

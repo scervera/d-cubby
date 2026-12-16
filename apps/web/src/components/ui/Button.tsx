@@ -5,11 +5,11 @@ export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'dang
 export type ButtonSize = 'sm' | 'md'
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: 'bg-accent text-on-accent hover:bg-accent-hover',
-  secondary: 'border bg-surface text-fg hover:bg-hover',
-  ghost: 'text-muted hover:bg-hover hover:text-fg',
-  danger: 'bg-danger text-on-accent hover:bg-danger-hover',
-  'danger-ghost': 'text-danger-text hover:bg-danger-subtle',
+  primary: 'bg-accent font-semibold text-on-accent hover:bg-accent-hover',
+  secondary: 'border bg-surface font-medium text-fg hover:border-accent-line hover:bg-accent-subtle',
+  ghost: 'font-medium text-muted hover:bg-hover hover:text-fg',
+  danger: 'bg-danger font-semibold text-on-danger hover:bg-danger-hover',
+  'danger-ghost': 'font-medium text-danger-text hover:bg-danger-subtle',
 }
 
 const SIZES: Record<ButtonSize, string> = {
@@ -23,7 +23,7 @@ const ICON_SIZES: Record<ButtonSize, string> = {
 }
 
 const BASE =
-  'inline-flex shrink-0 items-center justify-center rounded-control font-medium whitespace-nowrap transition-colors duration-100 disabled:cursor-not-allowed disabled:opacity-50'
+  'inline-flex shrink-0 items-center justify-center rounded-control whitespace-nowrap transition-colors duration-100 disabled:cursor-not-allowed disabled:opacity-50'
 
 /** The button look, for elements that are not a <button> (links, labels for file inputs). */
 export function buttonClass({

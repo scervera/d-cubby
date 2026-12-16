@@ -176,7 +176,7 @@ export default function DropZoneFolderView({ dropZoneId }: { dropZoneId: string 
                   <div className="h-1 w-full overflow-hidden rounded-full bg-sunken">
                     <div className="h-1 rounded-full bg-accent transition-all duration-300" style={{ width: `${uploadProgress}%` }} />
                   </div>
-                  <p className="mt-2 font-mono text-xs tabular-nums text-muted">{uploadProgress}%</p>
+                  <p className="mt-2 text-xs tabular-nums text-muted">{uploadProgress}%</p>
                 </div>
               </div>
             ) : (
@@ -213,10 +213,10 @@ export default function DropZoneFolderView({ dropZoneId }: { dropZoneId: string 
       {files && files.length > 0 && (
         <section>
           <h2 className="mb-3 text-sm font-semibold text-fg">{t('detail.recentUploads')}</h2>
-          <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+          <ul className="grid grid-cols-2 gap-x-[26px] gap-y-[30px] sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
             {files.map((file) => (
               <li key={file.id}>
-                <div className="flex aspect-square items-center justify-center overflow-hidden rounded-thumb bg-sunken">
+                <div className="flex aspect-square items-center justify-center overflow-hidden rounded-tile bg-sunken">
                   {file.asset.thumbnail_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={file.asset.thumbnail_url} alt="" className="h-full w-full object-cover" loading="lazy" />
@@ -224,7 +224,7 @@ export default function DropZoneFolderView({ dropZoneId }: { dropZoneId: string 
                     <DocumentIcon className="h-8 w-8 text-subtle" aria-hidden />
                   )}
                 </div>
-                <p className="mt-1.5 truncate text-sm text-fg" title={file.asset.name}>
+                <p className="mt-2.5 truncate text-sm text-fg" title={file.asset.name}>
                   {file.asset.name}
                 </p>
                 <p className="text-meta truncate">

@@ -8,5 +8,5 @@ export const TABLE = {
   row: 'hover:bg-hover',
   td: 'px-4 py-3 align-middle text-fg',
   /** Numbers, sizes and dates. */
-  tdMeta: 'px-4 py-3 align-middle font-mono text-xs tabular-nums whitespace-nowrap text-muted',
+  tdMeta: 'px-4 py-3 align-middle text-xs tabular-nums whitespace-nowrap text-muted',
 } as const

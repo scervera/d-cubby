@@ -23,9 +23,11 @@
   --color-accent-hover: var(--accent-hover);
   --color-accent-text: var(--accent-text);
   --color-accent-subtle: var(--accent-subtle);
+  --color-accent-line: var(--accent-line);
   --color-on-accent: var(--on-accent);
   --color-danger: var(--danger);
   --color-danger-hover: var(--danger-hover);
+  --color-on-danger: var(--on-danger);
   --color-danger-text: var(--danger-text);
   --color-danger-subtle: var(--danger-subtle);
   --color-warning: var(--warning);
@@ -43,10 +45,11 @@
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  --radius-thumb: 4px;
-  --radius-control: 6px;
-  --radius-card: 8px;
-  --radius-dialog: 12px;
+  --radius-thumb: 6px;
+  --radius-tile: 10px;
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-dialog: 16px;
 
   /* The only shadow: things that float above the page (menus, dialogs, toasts). */
   --shadow-overlay: var(--overlay-shadow);
@@ -71,9 +74,8 @@
   z-index: 200;
 }
 
-/* Sizes, dimensions, dates, counts, paths: anything read as data rather than prose. */
+/* Sizes, dimensions, dates, counts. Paths, file names, commands and IDs use font-mono instead. */
 @utility text-meta {
-  font-family: var(--font-mono);
   font-size: 0.75rem;
   line-height: 1rem;
   font-variant-numeric: tabular-nums;
@@ -198,7 +200,7 @@
   width: 100%;
   height: 100%;
   overflow: hidden;
-  border-radius: var(--radius-thumb);
+  border-radius: inherit;
 }
 
 .asset-thumbnail-inner img,
@@ -208,6 +210,36 @@
   height: 100%;
   object-fit: cover;
   object-position: center;
+}
+
+/*
+ * The shadow (light mode) or glow (dark mode) around a thumbnail: --thumb-shadow. It is drawn on
+ * its own layer, behind everything in the nearest `isolate` ancestor, so it never covers a
+ * neighbouring thumbnail or text. The element must not clip its overflow.
+ */
+.thumb-shadow {
+  position: relative;
+}
+
+.thumb-shadow::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  box-shadow: var(--thumb-shadow);
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+
+.thumb-shadow-small::before {
+  box-shadow: var(--thumb-shadow-small);
+}
+
+@media (hover: hover) {
+  .thumb-shadow:hover::before {
+    opacity: var(--thumb-shadow-hover);
+  }
 }
 
 /* ── Toast notifications (react-hot-toast custom) ── */

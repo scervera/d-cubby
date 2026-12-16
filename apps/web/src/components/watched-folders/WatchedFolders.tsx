@@ -252,7 +252,7 @@ export default function WatchedFolders() {
                         className="relative"
                       >
                         <ExclamationTriangleIcon className="h-4 w-4" aria-hidden />
-                        <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 font-mono text-[10px] text-on-accent">
+                        <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-medium tabular-nums text-on-danger">
                           {folder.unread_notifications_count}
                         </span>
                       </IconButton>

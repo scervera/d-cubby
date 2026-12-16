@@ -191,7 +191,7 @@ export default function WatermarkPanel({
                     aria-pressed={s.id === sample.id}
                     title={s.name}
                     onClick={() => setSampleId(s.id)}
-                    className={`h-12 w-12 overflow-hidden rounded-thumb border-2 ${s.id === sample.id ? 'border-accent' : 'border-transparent opacity-70 hover:opacity-100'}`}
+                    className={`h-12 w-12 overflow-hidden rounded-thumb ${s.id === sample.id ? 'outline-2 outline-offset-2 outline-accent' : 'opacity-70 hover:opacity-100'}`}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={s.url ?? ''} alt={s.name} className="h-full w-full object-cover" />

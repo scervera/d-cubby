@@ -9,6 +9,8 @@ import { test, type Page } from '@playwright/test'
  * contrast.json listing any text that fails WCAG AA contrast on that screen.
  *
  *   SHOTS_LABEL   folder name for this run (default "current"), e.g. "before"
+ *   SHOTS_APP_COLOR  a saved dark mode colour, e.g. "#FFC65C" (light mode must not change)
+ *   SHOTS_GLOW       saved glow settings, e.g. '{"blur":40,"spread":20}'
  *   SHOTS_ONLY    only screens whose name contains this text
  */
 
@@ -144,6 +146,10 @@ const SCREENS: Screen[] = [
   { name: 'settings-users', path: '/settings/users' },
   { name: 'settings-organization', path: '/settings/organization' },
   { name: 'settings-system', path: '/settings/system' },
+  { name: 'settings-backups', path: '/settings/backups' },
+  { name: 'app-passwords', path: '/settings/app-passwords' },
+  { name: 'help', path: '/help' },
+  { name: 'help-article', path: '/help/network-drops' },
   { name: 'watched-folders', path: '/settings/watched-folders' },
   {
     name: 'watched-folder-form',
@@ -185,12 +191,14 @@ for (const theme of THEMES) {
           reducedMotion: 'reduce',
         })
         await context.addInitScript(
-          ([themeName, token]) => {
+          ([themeName, token, color, glow]) => {
             localStorage.setItem('theme', themeName as string)
+            if (color) localStorage.setItem('appColor', color)
+            if (glow) localStorage.setItem('thumbGlow', glow)
             if (token) localStorage.setItem('dcubby.auth_token', token as string)
             else localStorage.removeItem('dcubby.auth_token')
           },
-          [theme, screen.signedOut ? '' : process.env.SHOTS_TOKEN || ''],
+          [theme, screen.signedOut ? '' : process.env.SHOTS_TOKEN || '', process.env.SHOTS_APP_COLOR || '', process.env.SHOTS_GLOW || ''],
         )
         const page = await context.newPage()
 
