@@ -1,0 +1,53 @@
+require "rails_helper"
+
+RSpec.describe Sms do
+  let(:settings) { { "SMS_FROM" => "+15550001111", "SMS_ACCOUNT_ID" => "AC1", "SMS_API_KEY" => "SK1", "SMS_API_SECRET" => "secret" } }
+
+  def deliver(provider, **overrides)
+    with_env(settings.merge("SMS_PROVIDER" => provider, **overrides)) { described_class.deliver(to: "+15551234567", text: "Hi") }
+  end
+
+  it "sends through Telnyx" do
+    request = stub_request(:post, "https://api.telnyx.com/v2/messages")
+              .with(body: { from: "+15550001111", to: "+15551234567", text: "Hi" }.to_json, headers: { "Authorization" => "Bearer secret" })
+    deliver("telnyx")
+    expect(request).to have_been_requested
+  end
+
+  it "sends through Twilio, from a number or a messaging service" do
+    url = "https://api.twilio.com/2010-04-01/Accounts/AC1/Messages.json"
+    number = stub_request(:post, url).with(body: { From: "+15550001111", To: "+15551234567", Body: "Hi" }, basic_auth: %w[SK1 secret])
+    service = stub_request(:post, url).with(body: { MessagingServiceSid: "MG9", To: "+15551234567", Body: "Hi" })
+    deliver("twilio")
+    deliver("twilio", "SMS_FROM" => "MG9")
+    expect([ number, service ]).to all(have_been_requested)
+  end
+
+  it "sends through Plivo" do
+    request = stub_request(:post, "https://api.plivo.com/v1/Account/AC1/Message/")
+              .with(body: { src: "+15550001111", dst: "+15551234567", text: "Hi" }.to_json, basic_auth: %w[AC1 secret])
+    deliver("plivo")
+    expect(request).to have_been_requested
+  end
+
+  it "is off until every setting is there" do
+    with_env(settings.merge("SMS_PROVIDER" => "twilio", "SMS_API_KEY" => nil)) do
+      expect(described_class).not_to be_enabled
+      expect(Integrations.check("sms").message).to include("SMS_API_KEY")
+    end
+    with_env("SMS_PROVIDER" => nil) { expect(described_class).not_to be_enabled }
+  end
+
+  it "reads phone numbers" do
+    with_env("SMS_COUNTRY_CODES" => nil) do
+      expect(described_class.normalize_number("(555) 123-4567")).to eq("+15551234567")
+      expect(described_class.normalize_number("+39 06 1234 5678")).to eq("+390612345678")
+      expect(described_class.normalize_number("call me")).to be_nil
+      expect(described_class.allowed_number?("+390612345678")).to be(false)
+    end
+    with_env("SMS_COUNTRY_CODES" => "39, +509") do
+      expect(described_class.normalize_number("5551234567")).to be_nil
+      expect(described_class.allowed_number?("+50934101234")).to be(true)
+    end
+  end
+end

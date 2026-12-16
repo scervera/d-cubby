@@ -1,6 +1,7 @@
 # Live checks of the .env integrations, used by install.sh and `./install.sh --check`:
 #   bin/rails d_cubby:check:storage
 #   bin/rails d_cubby:check:smtp TO=you@example.com
+#   bin/rails d_cubby:check:sms TO=+15551234567   # without TO, only checks the settings
 #   bin/rails d_cubby:check:ai
 #   bin/rails d_cubby:check:faces
 #   bin/rails d_cubby:check:backups      (defined in backup.rake)
@@ -9,7 +10,7 @@
 namespace :d_cubby do
   namespace :check do
     run = lambda do |name, **options|
-      result = name == "smtp" ? Integrations::SmtpCheck.new(**options).call : Integrations.check(name)
+      result = Integrations.check(name, **options)
       puts "#{result.ok ? 'OK  ' : 'FAIL'} #{name}: #{result.message}"
       result.ok
     end
@@ -20,6 +21,10 @@ namespace :d_cubby do
 
     task smtp: :environment do
       exit 1 unless run.call("smtp", to: ENV["TO"])
+    end
+
+    task sms: :environment do
+      exit 1 unless run.call("sms", to: ENV["TO"])
     end
 
     task ai: :environment do

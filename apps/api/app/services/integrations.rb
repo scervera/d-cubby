@@ -5,7 +5,7 @@
 # Statuses never include secrets: only whether something is configured, plus a provider
 # or host name.
 module Integrations
-  NAMES = %w[storage smtp ai faces backups offsite].freeze
+  NAMES = %w[storage smtp sms ai faces backups offsite].freeze
 
   Result = Struct.new(:ok, :message, keyword_init: true) do
     def as_json(*) = { ok: ok, message: message }
@@ -17,6 +17,7 @@ module Integrations
     {
       storage: storage_status,
       smtp: smtp_status,
+      sms: sms_status,
       ai: ai_status,
       faces: faces_status,
       backups: backups_status,
@@ -24,10 +25,11 @@ module Integrations
     }
   end
 
-  def check(name)
+  # Options are for the checks that send something (smtp and sms take `to:`).
+  def check(name, **options)
     raise ArgumentError, "unknown check #{name}" unless NAMES.include?(name.to_s)
 
-    "Integrations::#{name.to_s.camelize}Check".constantize.new.call
+    "Integrations::#{name.to_s.camelize}Check".constantize.new(**options).call
   rescue ArgumentError
     raise
   rescue StandardError => e
@@ -50,6 +52,10 @@ module Integrations
   def smtp_status
     { configured: smtp_enabled?, host: ENV["SMTP_HOST"].presence, port: ENV["SMTP_PORT"].presence&.to_i,
       from: ENV["SMTP_FROM"].presence }
+  end
+
+  def sms_status
+    { configured: Sms.enabled?, provider: Sms.provider, from: ENV["SMS_FROM"].presence }
   end
 
   def ai_status
