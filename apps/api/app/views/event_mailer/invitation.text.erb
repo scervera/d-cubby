@@ -1,0 +1,13 @@
+<%= @org_name %> invites you to share your photos and videos from <%= @event.name %>.
+<% if @event.description.present? %>
+
+<%= @event.description %>
+<% end %>
+
+Open this link on the phone or tablet that has your photos:
+
+<%= @event.url %>
+
+You don't need an account or an app. You'll confirm your email address or mobile number with a code.
+
+If you don't know <%= @org_name %>, ignore this email.

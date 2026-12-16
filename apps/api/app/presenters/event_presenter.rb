@@ -36,10 +36,16 @@ module EventPresenter
   def submission(submission, user)
     json = submission.slice(:id, :event_id, :filename, :byte_size, :content_type, :status, :asset_id, :created_at, :reviewed_at, :purge_after)
     json[:reviewed_by] = submission.reviewed_by&.name
-    json[:preview_url] = file_url(submission.preview)
+    # Once approved, the file and its picture are the asset's, which may be in the recycle bin.
+    json[:asset_deleted] = submission.approved? && (submission.asset.nil? || submission.asset.deleted_at.present?)
+    json[:preview_url] = submission.approved? ? asset_thumbnail(submission) : file_url(submission.preview)
     json[:file_url] = file_url(submission.file)
     json[:submitter] = guest(submission.guest) if user.admin?
     json
+  end
+
+  def asset_thumbnail(submission)
+    Dam::AssetUrls.thumbnail_url(submission.asset) if submission.asset && submission.asset.deleted_at.nil?
   end
 
   # What the guest's own device sees.

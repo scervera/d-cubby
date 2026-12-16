@@ -1,0 +1,15 @@
+<div style="max-width: 480px; margin: 0 auto; padding: 16px; font-family: -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 16px; line-height: 1.5; color: #1a1a1a;">
+  <p><%= @org_name %> invites you to share your photos and videos from:</p>
+  <h1 style="margin: 0 0 16px; font-size: 24px; line-height: 1.25;"><%= @event.name %></h1>
+  <% if @event.description.present? %>
+    <%= simple_format(h(@event.description)) %>
+  <% end %>
+  <p style="margin: 24px 0;">
+    <a href="<%= @event.url %>" style="display: inline-block; padding: 12px 20px; border-radius: 8px; background: #0f766e; color: #ffffff; font-weight: 600; text-decoration: none;">Add my photos and videos</a>
+  </p>
+  <p>Reading this on a computer? Point your phone's camera at this code:</p>
+  <p><img src="<%= attachments["invitation-qr.png"].url %>" width="200" height="200" alt="QR code for <%= @event.url %>" style="display: block; background: #ffffff;"></p>
+  <p style="font-size: 14px; color: #555555;">You don't need an account or an app. You'll confirm your email address or mobile number with a code.</p>
+  <p style="font-size: 14px; color: #555555; word-break: break-all;">If the button doesn't work, open this link: <%= @event.url %></p>
+  <p style="font-size: 14px; color: #555555;">If you don't know <%= @org_name %>, ignore this email.</p>
+</div>

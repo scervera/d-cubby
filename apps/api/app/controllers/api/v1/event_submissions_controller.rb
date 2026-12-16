@@ -20,7 +20,7 @@ module Api
           submissions = submissions.where(guest_id: params[:guest_id])
         end
         page = [ params[:page].to_i, 1 ].max
-        rows = submissions.includes(:guest, :reviewed_by).with_attached_file.with_attached_preview
+        rows = submissions.includes(:guest, :reviewed_by, :asset).with_attached_file.with_attached_preview
                           .order(:created_at, :id).offset((page - 1) * PER_PAGE).limit(PER_PAGE)
         render_success(submissions: rows.map { |row| EventPresenter.submission(row, current_user) },
                        page: page, per_page: PER_PAGE, total: submissions.count)

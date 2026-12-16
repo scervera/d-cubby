@@ -42,6 +42,7 @@ Rails.application.routes.draw do
       member do
         post :publish
         post :close
+        post :invitations
       end
       resources :guests, only: %i[index update], controller: "event_guests"
       resources :submissions, only: :index, controller: "event_submissions"
@@ -58,6 +59,7 @@ Rails.application.routes.draw do
     # What guests' devices call. Signing up is public; the rest needs the device's token.
     namespace :guest do
       get "events/:token", to: "signups#event"
+      get "events/:token/qr", to: "signups#qr"
       post "events/:token/signups", to: "signups#create"
       post "signups/:uid/code", to: "signups#resend"
       post "signups/:uid/confirm", to: "signups#confirm"

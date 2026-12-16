@@ -17,6 +17,7 @@ import {
   VideoCameraIcon,
 } from '@heroicons/react/24/outline'
 
+import AssetSubmitter from '@/components/events/AssetSubmitter'
 import { CheckField, inputClass } from '@/components/forms/fields'
 import AudioThumbnail from '@/components/ui/AudioThumbnail'
 import Badge from '@/components/ui/Badge'
@@ -877,6 +878,8 @@ export default function AssetDetailModal({
               </div>
             )}
           </section>
+
+          <AssetSubmitter assetId={asset.id} />
 
           {/* EXIF */}
           {isImage(asset) && exif && (

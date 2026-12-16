@@ -103,6 +103,12 @@ RSpec.describe "Event submissions", :events, type: :request do
       perform_enqueued_jobs(only: ActiveStorage::PurgeJob)
       expect(asset.reload.file.download).to eq(jpeg)
 
+      get "/api/v1/events/#{submission.event_id}/submissions?status=approved", headers: auth_headers(editor)
+      expect(json["submissions"].sole).to include("asset_id" => asset.id, "asset_deleted" => false, "file_url" => nil)
+      asset.update!(deleted_at: Time.current)
+      get "/api/v1/events/#{submission.event_id}/submissions?status=approved", headers: auth_headers(editor)
+      expect(json["submissions"].sole).to include("asset_deleted" => true, "preview_url" => nil)
+
       # The record survives, without the file; deleting the asset doesn't delete the record.
       expect(submission.reload.file).not_to be_attached
       asset.destroy!
@@ -139,6 +145,12 @@ RSpec.describe "Event submissions", :events, type: :request do
       end
       get "/api/v1/assets/#{asset.id}/submitter", headers: auth_headers(admin)
       expect(json).to include("submitter" => include("name" => "Ada Guest"), "event" => include("name" => "Spring Picnic"))
+    end
+
+    it "counts each guest's files by status, for owners and admins" do
+      submission.reject!(admin)
+      get "/api/v1/events/#{submission.event_id}/guests", headers: auth_headers(admin)
+      expect(json["guests"].sole["counts"]).to eq("rejected" => 1)
     end
 
     it "restores rejected files, or removes them after the retention days" do

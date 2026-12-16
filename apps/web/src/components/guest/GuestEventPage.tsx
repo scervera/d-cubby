@@ -1,12 +1,13 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { useFormatter, useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 
 import { FormError } from '@/components/forms/fields'
 import { Button } from '@/components/ui/Button'
 import { LoadingBlock } from '@/components/ui/Spinner'
-import { guestApi, GuestApiError, type GuestEvent, type PendingSignup } from '@/lib/guest/api'
+import { guestApi, GuestApiError, guestQrUrl, type GuestEvent, type PendingSignup } from '@/lib/guest/api'
+import { formatDateTime } from '@/lib/format'
 import { readSession, writeSession, type GuestSession } from '@/lib/guest/session'
 
 import GuestCode from './GuestCode'
@@ -17,7 +18,7 @@ import GuestUpload from './GuestUpload'
 /** Accept the invitation, confirm a code, then send files. */
 export default function GuestEventPage({ token }: { token: string }) {
   const t = useTranslations('guest')
-  const format = useFormatter()
+  const locale = useLocale()
   const [event, setEvent] = useState<GuestEvent | null>(null)
   const [problem, setProblem] = useState<'not_found' | 'load_failed' | null>(null)
   const [session, setSession] = useState<GuestSession>({})
@@ -94,7 +95,7 @@ export default function GuestEventPage({ token }: { token: string }) {
     <GuestShell heading={event.name} intro={<p className="text-sm text-muted">{t('invitedBy', { organization: event.organization })}</p>}>
       <div className="space-y-2 text-center">
         {event.description && <p className="text-sm break-words whitespace-pre-line text-fg">{event.description}</p>}
-        <p className="text-meta">{t('openUntil', { date: format.dateTime(new Date(event.closes_at), { dateStyle: 'medium', timeStyle: 'short' }) })}</p>
+        <p className="text-meta">{t('openUntil', { date: formatDateTime(event.closes_at, locale) })}</p>
       </div>
       <div className="rounded-dialog border bg-surface p-5">
         {session.token ? (
@@ -122,6 +123,22 @@ export default function GuestEventPage({ token }: { token: string }) {
           />
         )}
       </div>
+      {!session.token && <OpenOnPhone token={token} />}
     </GuestShell>
+  )
+}
+
+/** On a computer: the page's QR code, for opening it on the phone that has the photos. */
+function OpenOnPhone({ token }: { token: string }) {
+  const t = useTranslations('guest')
+  return (
+    <div className="hidden items-center gap-4 rounded-dialog border bg-surface p-5 md:flex">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={guestQrUrl(token)} alt={t('onPhone.qrAlt')} loading="lazy" className="h-28 w-28 shrink-0 rounded-thumb" />
+      <div>
+        <h2 className="text-sm font-semibold text-fg">{t('onPhone.title')}</h2>
+        <p className="mt-1 text-sm text-muted">{t('onPhone.body')}</p>
+      </div>
+    </div>
   )
 }

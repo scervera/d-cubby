@@ -4,6 +4,9 @@
  */
 const BASE = '/api/v1/guest'
 
+/** The invitation link as a QR code (PNG). Public, like the link. */
+export const guestQrUrl = (token: string) => `${BASE}/events/${encodeURIComponent(token)}/qr`
+
 export interface GuestEvent {
   name: string
   description: string | null

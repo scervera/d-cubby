@@ -39,4 +39,5 @@ export const namespaces = [
   'watchedFolders',
   'help',
   'guest',
+  'events',
 ] as const

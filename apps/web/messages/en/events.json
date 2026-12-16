@@ -1,0 +1,181 @@
+{
+  "title": "Events",
+  "subtitle": "Invite people without an account to send photos and videos. You review them before they join the library.",
+  "subtitleReview": "Photos and videos that guests sent. Review them before they join the library.",
+  "create": "Create event",
+  "emptyTitle": "No events yet",
+  "emptyBody": "Create an event, then share its link or QR code with your guests.",
+  "emptyBodyReview": "An administrator hasn't created any events yet.",
+  "back": "All events",
+  "status": {
+    "draft": "Draft",
+    "open": "Open",
+    "closed": "Closed"
+  },
+  "closesOn": "Open until {date}",
+  "closedOn": "Closed {date}",
+  "toReview": "{count, plural, one {# to review} other {# to review}}",
+  "actions": {
+    "edit": "Edit",
+    "publish": "Publish",
+    "reopen": "Reopen",
+    "close": "Close event",
+    "delete": "Delete event",
+    "more": "More actions"
+  },
+  "tabs": {
+    "label": "Event sections",
+    "review": "Review",
+    "guests": "Guests",
+    "invite": "Invite"
+  },
+  "publishPanel": {
+    "ready": "Ready to publish",
+    "readyBody": "Once it's published, anyone with the link can sign up and send files until the event closes.",
+    "notReady": "Before you can publish"
+  },
+  "problems": {
+    "terms": "Add the terms guests must agree to.",
+    "closing_date": "Choose a closing date in the future.",
+    "no_codes": "Set up email or text messages on the server, so guests can be sent a confirmation code. System status shows what's set up.",
+    "not_public": "Guests can't reach this server from the internet. It needs a public address with HTTPS."
+  },
+  "form": {
+    "createTitle": "Create event",
+    "editTitle": "Edit event",
+    "name": "Name",
+    "nameHint": "Guests see it. Approved files are tagged with it.",
+    "description": "Description",
+    "descriptionHint": "Optional. Guests see it on the invitation.",
+    "closesAt": "Closing date",
+    "closesAtHint": "After this, guests can't send files. In your time zone.",
+    "maxFiles": "Files per guest",
+    "maxSize": "Largest file (MB)",
+    "terms": "Terms",
+    "termsHint": "Guests must agree to these before they can send anything. D-cubby keeps the version and the time each guest agreed.",
+    "termsHintSignedUp": "Guests who already signed up keep the version they agreed to. New guests see your changes.",
+    "useStarter": "Use the starter text",
+    "starterNote": "The starter text isn't legal advice. Change it to fit your event and have someone who knows your local law check it, above all if children may be in the pictures.",
+    "save": "Save",
+    "saveFailed": "Couldn't save the event"
+  },
+  "starterTerms": "By sending photos and videos to {organization}, you agree to the following.\n\n1. Your files. You took the photos and videos yourself, or you have permission from the person who did.\n\n2. People in them. The people who can be recognized agreed to be photographed or filmed and to this use. For anyone under 18, a parent or guardian agreed.\n\n3. How they may be used. You keep your rights. You allow {organization} to store, copy, edit, publish and share the files, for free and without a time limit, to document and promote its work, including on its website, in print and on social media.\n\n4. What not to send. Don't send anything that is illegal, offensive or private to someone else.\n\n5. Review. {organization} reviews what you send and decides whether to use it.\n\n6. Your details. Your name and contact details are kept with the files you send. Only {organization}'s administrators can see them. They are used to contact you about your files.\n\n7. Changing your mind. To have your files or your details removed, contact {organization}.",
+  "confirmClose": {
+    "title": "Close this event?",
+    "body": "Guests can't sign up or send files anymore, and files still being sent are cut off. You can go on reviewing, and reopen the event later."
+  },
+  "confirmDelete": {
+    "title": "Delete this event?",
+    "body": "Deletes “{name}” with its guests and every file waiting for review or rejected. This can't be undone."
+  },
+  "review": {
+    "statusLabel": "Show",
+    "pending": "To review",
+    "approved": "Approved",
+    "rejected": "Rejected",
+    "guestFilter": "Sent by",
+    "everyone": "Everyone",
+    "selectAll": "Select all on this page",
+    "select": "Select {name}",
+    "open": "Open {name}",
+    "approve": "Approve",
+    "reject": "Reject",
+    "restore": "Restore",
+    "approveCount": "Approve {count}",
+    "rejectCount": "Reject {count}",
+    "byGuest": "Submitted by a guest",
+    "inRecycleBin": "Deleted from the library",
+    "removedOn": "Removed for good on {date}",
+    "receiving": "{count, plural, one {# file is} other {# files are}} still arriving.",
+    "empty": {
+      "pending": "Nothing to review",
+      "pendingBody": "Files appear here when guests have sent them.",
+      "approved": "Nothing approved yet",
+      "approvedBody": "Approved files join the library with the event's tag.",
+      "rejected": "Nothing rejected",
+      "rejectedBody": "Rejected files stay here for a while, so you can restore them."
+    },
+    "viewer": {
+      "sentBy": "Sent by",
+      "sent": "Sent",
+      "size": "Size",
+      "reviewedBy": "Reviewed by",
+      "download": "Download original",
+      "openAsset": "Open in the library",
+      "previous": "Previous",
+      "next": "Next",
+      "noPreview": "No preview. Download the original to see it.",
+      "videoFailed": "This browser can't play the video. Download the original to see it."
+    }
+  },
+  "contact": {
+    "email": "Email",
+    "mobile": "Mobile",
+    "confirmed": "Confirmed",
+    "unconfirmed": "Unconfirmed"
+  },
+  "guests": {
+    "name": "Name",
+    "contact": "Contact",
+    "signedUp": "Signed up",
+    "files": "Files",
+    "actions": "Actions",
+    "showFiles": "{count, plural, one {# file} other {# files}} from {name}",
+    "remove": "Remove",
+    "allow": "Allow again",
+    "removed": "Removed",
+    "emptyTitle": "No guests yet",
+    "emptyBody": "People appear here when they've accepted the invitation and confirmed their code.",
+    "privacy": "Only owners and admins see this list and who sent a file.",
+    "confirmTitle": "Remove {name}?",
+    "confirmBody": "Their devices are signed out, and they can't send more files or sign up again with the same email or number. Files they already sent stay."
+  },
+  "invite": {
+    "notOpenTitle": "The link isn't active",
+    "notOpenDraft": "Publish the event to get its link and QR code.",
+    "notOpenClosed": "This event is closed. Reopen it to invite people again.",
+    "linkTitle": "Invitation link",
+    "linkBody": "Share it in a message or put it on your website.",
+    "linkLabel": "Invitation link",
+    "openLink": "See what guests see",
+    "qrTitle": "QR code",
+    "qrBody": "Print it, show it at the event or put it on your website. Phones open the link with their camera.",
+    "qrAlt": "QR code for the invitation link",
+    "qrDownload": "Download QR code",
+    "emailTitle": "Invite by email",
+    "emailBody": "Everyone gets their own email with the link and the QR code. Nobody sees the other addresses.",
+    "emailLabel": "Email addresses",
+    "emailHint": "Separate them with commas or new lines. Up to {max} at a time.",
+    "emailInvalid": "Check these addresses: {list}",
+    "emailTooMany": "That's {count} addresses. Send to {max} at a time, at most.",
+    "send": "{count, plural, =0 {Send invitations} one {Send # invitation} other {Send # invitations}}",
+    "sent": "{count, plural, one {# invitation is} other {# invitations are}} on the way",
+    "sendFailed": "Couldn't send the invitations",
+    "noEmail": "Email isn't set up on this server, so D-cubby can't send invitations. You can send the link from your own mail app."
+  },
+  "submitter": {
+    "title": "Submitted by a guest",
+    "event": "Event",
+    "showAll": "Show their files"
+  },
+  "toasts": {
+    "loadFailed": "Couldn't load the events",
+    "loadOneFailed": "Couldn't load the event",
+    "created": "Event created as a draft",
+    "updated": "Event updated",
+    "published": "The event is open. Share its link.",
+    "publishFailed": "Couldn't publish the event",
+    "closed": "Event closed",
+    "closeFailed": "Couldn't close the event",
+    "deleted": "Event deleted",
+    "deleteFailed": "Couldn't delete the event",
+    "reviewFailed": "Couldn't save your decision",
+    "reviewSomeFailed": "{count, plural, one {# file wasn't} other {# files weren't}} changed. Someone may have reviewed them already.",
+    "approved": "{count, plural, one {# file} other {# files}} added to the library",
+    "rejected": "{count, plural, one {# file} other {# files}} rejected",
+    "restored": "{count, plural, one {# file is} other {# files are}} waiting for review again",
+    "guestsFailed": "Couldn't load the guests",
+    "guestFailed": "Couldn't change the guest",
+    "assetFailed": "Couldn't open the file in the library"
+  }
+}

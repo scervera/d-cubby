@@ -3,9 +3,13 @@ module Api
     # Events that guests send photos and videos to. Owners and admins manage them; editors
     # can see them, to review.
     class EventsController < BaseController
+      MAX_INVITATIONS = 100
+
       before_action :require_writer!, only: %i[index show]
       before_action :require_admin!, except: %i[index show]
       before_action :load_event, except: %i[index create]
+      rate_limit to: 20, within: 1.hour, only: :invitations, by: -> { current_user.id },
+                 with: -> { render_error("Too many invitations at once. Try again in an hour.", :too_many_requests) }
 
       def index
         events = Current.tenant.events.order(created_at: :desc)
@@ -36,6 +40,23 @@ module Api
       def close
         @event.close!
         render_event
+      end
+
+      # POST /api/v1/events/:id/invitations { emails: [] } — each person gets their own email.
+      # The addresses aren't saved with the event.
+      def invitations
+        return render_error("Publish the event first") unless @event.open?
+        return render_error("Email isn't set up on this server") unless Integrations.smtp_enabled?
+
+        emails = Array(params.require(:emails)).map { |email| email.to_s.strip.downcase }.reject(&:empty?).uniq
+        return render_error("Enter at least one email address") if emails.empty?
+        return render_error("Send to #{MAX_INVITATIONS} addresses at a time, at most") if emails.size > MAX_INVITATIONS
+
+        invalid = emails.grep_v(URI::MailTo::EMAIL_REGEXP)
+        return render_error("Check these addresses: #{invalid.first(5).join(', ')}") if invalid.any?
+
+        emails.each { |email| EventMailer.invitation(@event, email).deliver_later }
+        render_success({ sent: emails.size }, :accepted)
       end
 
       private

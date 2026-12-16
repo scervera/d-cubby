@@ -6,8 +6,11 @@ module Api
       before_action { @event = Current.tenant.events.find(params[:event_id]) }
 
       def index
-        counts = @event.submissions.group(:guest_id).count
-        guests = @event.guests.order(:name, :id).map { |guest| EventPresenter.guest(guest).merge(submissions_count: counts.fetch(guest.id, 0)) }
+        # { guest id => { status => count } }
+        counts = @event.submissions.group(:guest_id, :status).count.each_with_object(Hash.new { |h, id| h[id] = {} }) do |((id, status), count), all|
+          all[id][status] = count
+        end
+        guests = @event.guests.order(:name, :id).map { |guest| EventPresenter.guest(guest).merge(counts: counts[guest.id]) }
         render_success(guests: guests)
       end
 

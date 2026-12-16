@@ -79,6 +79,70 @@ RSpec.describe "Managing events", :events, type: :request do
     expect(Event.exists?(other.id)).to be(true)
   end
 
+  describe "invitations" do
+    def invite(event, emails, user: admin)
+      perform_enqueued_jobs do
+        post "/api/v1/events/#{event.id}/invitations", params: { emails: emails }, headers: auth_headers(user), as: :json
+      end
+    end
+
+    let(:mails) { ActionMailer::Base.deliveries }
+
+    before { mails.clear }
+
+    it "emails each person the link and its QR code" do
+      event = create_event(name: "Ada & Bob", description: "Bring <b>cake</b>")
+      invite(event, [ "Ann@example.com ", "bob@example.com", "ann@example.com" ])
+      expect(json).to eq("sent" => 2)
+      expect(mails.map(&:to)).to eq([ [ "ann@example.com" ], [ "bob@example.com" ] ])
+
+      mail = mails.first
+      expect(mail.text_part.decoded).to include(event.url)
+      html = mail.html_part.decoded
+      expect(html).to include(event.url, "Ada &amp; Bob", "cid:#{mail.attachments.first.cid}")
+      expect(html).not_to include("<b>cake")
+      expect(mail.attachments.first.decoded).to start_with("\x89PNG".b)
+    end
+
+    it "keeps the addresses out of the log" do
+      log = StringIO.new
+      logger = ActiveJob::Base.logger
+      ActiveJob::Base.logger = ActiveSupport::Logger.new(log)
+      invite(create_event, [ "ann@example.com" ])
+      expect(log.string).to include("EventMailer")
+      expect(log.string).not_to include("ann@example.com")
+    ensure
+      ActiveJob::Base.logger = logger
+    end
+
+    it "sends nothing when an address is wrong, the event isn't open, or email isn't set up" do
+      event = create_event
+      invite(event, [ "ann@example.com", "nonsense" ])
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json["error"]).to include("nonsense")
+      invite(event, Array.new(101) { |i| "p#{i}@example.com" })
+      expect(response).to have_http_status(:unprocessable_content)
+      invite(create_event(published: false), [ "ann@example.com" ])
+      expect(response).to have_http_status(:unprocessable_content)
+      with_env("SMTP_HOST" => nil) { invite(event, [ "ann@example.com" ]) }
+      expect(response).to have_http_status(:unprocessable_content)
+      invite(event, [ "ann@example.com" ], user: editor)
+      expect(response).to have_http_status(:forbidden)
+      expect(mails).to be_empty
+    end
+
+    it "gives anyone with the link its QR code, once the event is published" do
+      event = create_event
+      get "/api/v1/guest/events/#{event.token}/qr"
+      expect(response).to have_http_status(:ok)
+      expect(response.media_type).to eq("image/png")
+      expect(Vips::Image.new_from_buffer(response.body, "").width).to be > 600
+
+      get "/api/v1/guest/events/#{create_event(published: false).token}/qr"
+      expect(response).to have_http_status(:not_found)
+    end
+  end
+
   describe Events::Readiness do
     it "tells public addresses from local ones" do
       public_urls = %w[https://dam.example.org https://8.8.8.8 https://dam.example.org:8443]

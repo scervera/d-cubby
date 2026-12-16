@@ -13,7 +13,8 @@ interface PaginationProps {
   totalItems: number
   itemsPerPage: number
   onPageChange: (page: number) => void
-  onItemsPerPageChange: (itemsPerPage: number) => void
+  /** Leave out when the page size is fixed. */
+  onItemsPerPageChange?: (itemsPerPage: number) => void
   loading?: boolean
   allowedPageSizes?: number[]
 }
@@ -58,7 +59,7 @@ const Pagination: React.FC<PaginationProps> = ({
     return rangeWithDots
   }
 
-  const perPageSelect = (
+  const perPageSelect = onItemsPerPageChange && (
     <select
       value={itemsPerPage}
       onChange={(e) => onItemsPerPageChange(Number(e.target.value))}

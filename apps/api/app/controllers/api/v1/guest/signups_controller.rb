@@ -9,6 +9,14 @@ module Api
         # GET /api/v1/guest/events/:token
         def event = render(json: { event: EventPresenter.public(find_event) })
 
+        # GET /api/v1/guest/events/:token/qr — the invitation link as a QR code (PNG). Public,
+        # like the link, so it can be put on a website.
+        def qr
+          png = Events::QrCode.png(find_event.url)
+          expires_in 1.hour, public: true
+          send_data png, type: "image/png", disposition: "inline", filename: "invitation-qr.png"
+        end
+
         # POST /api/v1/guest/events/:token/signups
         #   { name, email, mobile, terms_version, accept_terms, accept_texts }
         def create

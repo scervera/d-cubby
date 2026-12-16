@@ -61,4 +61,7 @@ gem "jwt", "~> 2.10"
 gem "ruby-openai", "~> 7.0", require: false
 gem "anthropic", "~> 2.13", require: false
 
+# QR codes for event invitations.
+gem "rqrcode", "~> 3.2"
+
 gem "webmock", "~> 3.40", group: :test
