@@ -40,3 +40,5 @@ Supprimer un fichier le déplace dans la **Corbeille** (dans la barre latérale)
 ## Votre compte
 
 **Mon compte** (en bas de la barre latérale) permet de changer votre nom, votre adresse e-mail, votre mot de passe et votre langue. Changer de mot de passe vous déconnecte de l’app Mac et révoque vos [mots de passe d’app](/help/app-passwords) : vous devrez les recréer.
+
+Pour changer rapidement de langue, utilisez le bouton de langue (l’icône de traduction) en haut à droite, à côté du bouton mode clair / mode sombre. Il figure aussi sur la page de connexion. Une fois connecté, votre choix est enregistré dans votre compte et vous suit dans les autres navigateurs.

@@ -15,6 +15,7 @@ import { LOCALE_COOKIE, localeNames, locales } from '@/i18n/config'
 import { api, apiErrorMessage } from '@/lib/api'
 import { API_ENDPOINTS } from '@/lib/config'
 import { setCookie } from '@/lib/cookies'
+import { localeForUser } from '@/lib/locale'
 import { toast } from '@/lib/toast'
 
 function AccountPageContent() {
@@ -49,7 +50,7 @@ function AccountPageContent() {
         ...(emailChanged ? { current_password: currentPassword } : {}),
       })
       setUser(data.user)
-      setCookie(LOCALE_COOKIE, data.user.locale ?? config?.organization?.default_locale ?? 'en')
+      setCookie(LOCALE_COOKIE, localeForUser(data.user.locale, config?.organization?.default_locale))
       setCurrentPassword('')
       toast.success(t('saved'))
       router.refresh()

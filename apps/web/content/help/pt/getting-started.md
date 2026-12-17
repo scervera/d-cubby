@@ -40,3 +40,5 @@ Ao excluir um arquivo, ele vai para a **Lixeira** (na barra lateral). Ele fica l
 ## Sua conta
 
 **Minha conta** (na parte de baixo da barra lateral) permite mudar seu nome, e-mail, senha e idioma. Ao mudar a senha, você sai do app para Mac e suas [senhas de app](/help/app-passwords) são revogadas, então será preciso criá-las de novo.
+
+Para trocar de idioma rapidamente, use o botão de idioma (o ícone de tradução) no canto superior direito, ao lado do botão de modo claro e escuro. Ele também aparece na página de login. Quando você está conectado, sua escolha fica salva na sua conta e vale em outros navegadores.

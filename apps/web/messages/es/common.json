@@ -57,5 +57,9 @@
   },
   "copy": "Copiar",
   "copied": "Copiado",
-  "copyFailed": "No se pudo copiar. Selecciona el texto y cópialo."
+  "copyFailed": "No se pudo copiar. Selecciona el texto y cópialo.",
+  "language": {
+    "menuLabel": "Cambiar idioma",
+    "saveFailed": "No se pudo guardar tu idioma. Inténtalo de nuevo."
+  }
 }
