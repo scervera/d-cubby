@@ -38,6 +38,10 @@
 #   --build           build images from this checkout instead of pulling them
 #   --no-start        write .env but don't start the stack
 #   --skip-tests      don't run live integration tests
+#   --install-docker  first install, on Linux: if Docker is missing, install it without
+#                     asking, with Docker's own script (https://get.docker.com), and let
+#                     this user run it. Needs root or sudo. Without this option an
+#                     interactive install asks, and --non-interactive stops
 #   --test-email ADDR address for the SMTP test email (--check / --non-interactive)
 #   --ca-cert FILE    LAN HTTPS: save the root certificate that computers must trust to FILE,
 #                     and print its fingerprint
@@ -58,7 +62,7 @@
 # CADDY_TLS=internal for LAN HTTPS). Example:
 #   APP_DOMAIN=dam.example.org STORAGE_PROVIDER=local ./install.sh --non-interactive
 #
-# Requires: bash, Docker with Compose v2, openssl. Compatible with macOS bash 3.2.
+# Requires: bash, openssl, Docker with Compose v2 (on Linux the installer can install Docker). Compatible with macOS bash 3.2.
 
 # Settings are read indirectly (${!key}) when .env is written, so ShellCheck can't see
 # their uses:
@@ -167,6 +171,8 @@ MODE=install; INTERACTIVE=true; BUILD=false; START=true; RUN_TESTS=true; TEST_EM
 SPECIFY=false; CA_FILE_OPT=""; KEEP_LOCAL_CA=""; RESET=false; ASSUME_YES=false; LICENSE_OPT=""; FROM_OPT=""; BACKUP_ID_OPT=""; WITH_SETTINGS=false; OFFSITE=false
 # Kept when .env is loaded, so OPTIONAL_GEMS=sync ./install.sh --build still means the private build.
 SHELL_OPTIONAL_GEMS="${OPTIONAL_GEMS:-}"
+INSTALL_DOCKER=false
+ORIGINAL_ARGS=("$@")  # for rerun_in_docker_group
 while [ $# -gt 0 ]; do
     case "$1" in
         --reconfigure) MODE=reconfigure ;;
@@ -179,6 +185,7 @@ while [ $# -gt 0 ]; do
         --build) BUILD=true ;;
         --no-start) START=false ;;
         --skip-tests) RUN_TESTS=false ;;
+        --install-docker) INSTALL_DOCKER=true ;;
         --test-email) [ -n "${2:-}" ] || die "--test-email needs an address"; TEST_EMAIL="$2"; shift ;;
         --reset) RESET=true ;;
         --yes) ASSUME_YES=true ;;
@@ -201,6 +208,7 @@ while [ $# -gt 0 ]; do
 done
 [ -t 0 ] || [ "$MODE" = check ] || INTERACTIVE=false
 [ "$RESET" = true ] && [ "$MODE" != install ] && die "--reset can't be combined with --reconfigure, --watchers or --check"
+[ "$INSTALL_DOCKER" = true ] && [ "$MODE" != install ] && die "--install-docker goes with a first install"
 [ "$SPECIFY" = true ] && [ "$MODE" != reconfigure ] && die "--specify goes with --reconfigure"
 [ "$SPECIFY" = true ] && [ "$INTERACTIVE" != true ] && die "--specify asks which settings to change: run it in a terminal."
 # --license with an existing install (and no other mode) only adds the license.
@@ -708,9 +716,83 @@ port_in_use() {
 # ---------------------------------------------------------------------------------------
 # Sections
 # ---------------------------------------------------------------------------------------
+DOCKER_DOCS="https://docs.docker.com/engine/install/"
+
+# Docker is missing: on Linux, offers to install it with Docker's own script, which adds
+# Docker's package repository and installs Docker Engine with Compose. Only for a first
+# install, and never without a yes or --install-docker. An existing Docker is never touched.
+install_docker() {
+    if is_macos; then die "Docker is not installed. Install and start Docker Desktop or OrbStack, then run this again."; fi
+    [ "$MODE" = install ] || die "Docker is not installed. See $DOCKER_DOCS"
+
+    local sudo="" user script
+    user="$(id -un)"
+    if [ "$(id -u)" != 0 ]; then
+        command -v sudo >/dev/null 2>&1 || die "Docker is not installed, and installing it needs root. Run this as root, or see $DOCKER_DOCS"
+        sudo=sudo
+    fi
+    if [ "$INSTALL_DOCKER" != true ]; then
+        [ "$INTERACTIVE" = true ] || die "Docker is not installed. Add --install-docker to install it, or see $DOCKER_DOCS"
+        echo "Docker is not installed. The installer can install it now, with Docker's official"
+        echo "script (https://get.docker.com): it adds Docker's package repository to this server."
+        echo "Docker doesn't recommend this script for production servers: it installs the newest"
+        echo "version, with few choices. To choose the version yourself, answer no and see"
+        echo "$DOCKER_DOCS"
+        if [ -n "$sudo" ]; then
+            echo "It uses sudo, and adds $user to the docker group so that you can run D-cubby."
+            echo "Anyone in that group can control this whole server, as root can."
+        fi
+        yes_no "Install Docker?" y || die "D-cubby needs Docker. Install it ($DOCKER_DOCS), then run this again."
+    fi
+
+    # Downloaded in full before it runs, so a dropped connection can't run half a script.
+    WORK_DIR="$(mktemp -d)"
+    script="$WORK_DIR/get-docker.sh"
+    if command -v curl >/dev/null 2>&1; then curl -fsSL --retry 3 -o "$script" https://get.docker.com || rm -f "$script"
+    elif command -v wget >/dev/null 2>&1; then wget -qO "$script" https://get.docker.com || rm -f "$script"
+    else die "Downloading Docker needs curl or wget. Install one, or see $DOCKER_DOCS"; fi
+    [ -s "$script" ] || die "Couldn't download Docker's install script. Check the internet connection, or see $DOCKER_DOCS"
+    info "Installing Docker (this takes a few minutes)…"
+    # The script would read these as its own options.
+    $sudo env -u VERSION -u CHANNEL sh "$script" ||
+        die "Docker's install script failed (see above). Install Docker yourself ($DOCKER_DOCS), then run this again."
+    rm -rf "$WORK_DIR"; WORK_DIR=""
+    hash -r
+    command -v docker >/dev/null 2>&1 || die "Docker still isn't installed. See $DOCKER_DOCS"
+
+    # The script starts Docker where systemd runs; elsewhere, try the service command.
+    if ! $sudo docker info >/dev/null 2>&1; then
+        $sudo service docker start >/dev/null 2>&1 || true
+        local i
+        for i in 1 2 3 4 5 6 7 8 9 10; do
+            $sudo docker info >/dev/null 2>&1 && break
+            [ "$i" = 10 ] || sleep 2
+        done
+        $sudo docker info >/dev/null 2>&1 || die "Docker is installed but didn't start. Start it, then run this again."
+    fi
+    ok "Docker is installed."
+    if [ -n "$sudo" ] && ! docker info >/dev/null 2>&1; then
+        sudo usermod -aG docker "$user" || die "Couldn't add $user to the docker group. Run: sudo usermod -aG docker $user, then log in again and run this again."
+        rerun_in_docker_group "$user"
+    fi
+}
+
+# A new group only counts from the next login, so this starts the installer again with it
+# (sg), with the same options. DCUBBY_DOCKER_GROUP skips the questions already answered.
+rerun_in_docker_group() {
+    local arg command
+    ok "$1 can now use Docker. In other terminals, log out and in again first."
+    command -v sg >/dev/null 2>&1 || die "Log out and in again, then run this again to continue."
+    command="exec bash ./install.sh"
+    for arg in ${ORIGINAL_ARGS[@]+"${ORIGINAL_ARGS[@]}"}; do
+        command="$command '$(printf '%s' "$arg" | sed "s/'/'\\\\''/g")'"
+    done
+    DCUBBY_DOCKER_GROUP=1 exec sg docker -c "$command"
+}
+
 preflight() {
     step "Checking this server"
-    command -v docker >/dev/null 2>&1 || die "Docker is not installed. See https://docs.docker.com/engine/install/"
+    command -v docker >/dev/null 2>&1 || install_docker
     docker info >/dev/null 2>&1 || die "Docker is installed but not running, or this user can't use it (try sudo, or add the user to the docker group)."
     docker compose version >/dev/null 2>&1 || die "Docker Compose v2 is missing (the 'docker compose' command)."
     command -v openssl >/dev/null 2>&1 || die "openssl is required to generate secrets."
@@ -2426,7 +2508,9 @@ check_existing_data() {
 # Main
 # ---------------------------------------------------------------------------------------
 # The word art greets a first install; other runs get the plain title.
-if [ "$MODE" = install ] && [ ! -f "$ENV_FILE" ]; then
+if [ -n "${DCUBBY_DOCKER_GROUP:-}" ]; then
+    unset DCUBBY_DOCKER_GROUP  # started again by rerun_in_docker_group: already greeted
+elif [ "$MODE" = install ] && [ ! -f "$ENV_FILE" ]; then
     banner
     beta_notice
     if [ "$INTERACTIVE" = true ]; then
