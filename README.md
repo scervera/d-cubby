@@ -32,7 +32,9 @@ D-cubby runs as a few Docker containers on one server.
 
 - A Linux server (or a Mac/PC with Docker Desktop for testing) with **2 CPU cores, 4 GB RAM**
   and enough disk for your files. Intel/AMD (amd64) and ARM (arm64) both work.
-- **Docker** with the Compose plugin: https://docs.docker.com/engine/install/
+- **Docker** with the Compose plugin. On Linux, the installer offers to install it if it's
+  missing (see [Installing Docker](#installing-docker)). On a Mac or PC, install Docker
+  Desktop or OrbStack first.
 - For access from the internet: a **domain name** (e.g. `dam.example.org`) with a DNS record
   pointing at the server, and ports **80 and 443** open. D-cubby gets an HTTPS certificate
   automatically. On a private network without a domain, choose **LAN HTTPS**: D-cubby makes
@@ -108,6 +110,33 @@ D-cubby is running at https://dam.example.org
 ```
 
 Open the setup page, enter the token, and create your organization and owner account.
+
+## Installing Docker
+
+If Docker is missing on a Linux server, `dcubby install` offers to install it. If you say yes,
+it downloads and runs [Docker's official install script](https://get.docker.com), which adds
+Docker's package repository and installs Docker Engine with Compose. It needs root or `sudo`.
+Docker's script supports the common distributions (Debian, Ubuntu, Raspberry Pi OS, Fedora,
+CentOS, RHEL).
+
+Docker [doesn't recommend its script for production servers](https://docs.docker.com/engine/install/ubuntu/#install-using-the-convenience-script):
+it installs the newest version, with few choices. For a production server, another
+distribution, or control over Docker's version,
+[install Docker yourself](https://docs.docker.com/engine/install/) first.
+
+If you don't run the installer as root, it also adds you to the `docker` group, so that you can
+run D-cubby without `sudo`. **Anyone in that group can control the whole server, as root can.**
+The installer carries on by itself; in other terminals, log out and in again before you use
+`dcubby`.
+
+To install Docker without being asked, for example in a script:
+
+```bash
+dcubby install --install-docker
+```
+
+With `--non-interactive`, Docker is only installed if you add `--install-docker`. An existing
+Docker is never changed or upgraded.
 
 ## LAN HTTPS
 
