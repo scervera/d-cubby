@@ -9,6 +9,8 @@ curl -fsSL https://github.com/scervera/d-cubby/releases/download/v__VERSION__/ge
 dcubby install
 ```
 
+On Linux, `dcubby install` offers to install Docker if it's missing (`dcubby install --install-docker` does it without asking).
+
 This installs exactly __VERSION__. Homebrew (`brew install scervera/tap/dcubby`) installs releases only, never pre-releases.
 
 ## Upgrade a server to this version

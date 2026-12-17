@@ -81,6 +81,15 @@ Then install D-cubby:
 dcubby install
 ```
 
+**No Docker on the server yet?** On Linux, `dcubby install` offers to install it. To install it
+without being asked, run this instead:
+
+```bash
+dcubby install --install-docker
+```
+
+See [Installing Docker](#installing-docker) for what it does and when to install Docker yourself.
+
 D-cubby's settings and Compose files go in `/opt/d-cubby` when you run as root and
 `~/d-cubby` otherwise; choose another folder with `dcubby install --home /srv/d-cubby`.
 dcubby remembers the folder.
