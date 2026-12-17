@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # dcubby: install, upgrade and run a self-hosted D-cubby server.
 #
-#   dcubby install [options]       install D-cubby (asks a few questions)
+#   dcubby install [options]       install D-cubby (asks a few questions). On Linux it offers
+#                                  to install Docker if it's missing (--install-docker:
+#                                  without asking)
 #   dcubby upgrade [--version V] [--channel stable|beta]
 #                                  upgrade to the newest release (or V): updates this
 #                                  command first, then the server; settings are kept.
@@ -47,7 +49,7 @@
 # For a pre-release (beta), use get-dcubby.sh from that release, which installs exactly it:
 #   curl -fsSL https://github.com/scervera/d-cubby/releases/download/vVERSION/get-dcubby.sh | bash
 #
-# Requires: bash 3.2 or later, curl, Docker with Compose v2.
+# Requires: bash 3.2 or later, curl, Docker with Compose v2 (dcubby install can install it on Linux).
 
 set -Eeo pipefail
 
