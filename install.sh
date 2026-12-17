@@ -600,13 +600,16 @@ sha256_of() {
     else shasum -a 256 "$1" | cut -d' ' -f1; fi
 }
 
+# Licensed images exist for releases only. A release's own installer knows its version; one from
+# a checkout or a branch download runs 'latest' unless --version names a release.
+licensed_version_ok() { [ "$BUILD" = true ] || case "$APP_VERSION" in latest|'') return 1 ;; esac; }
+LICENSED_VERSION_HELP="The Licensed Edition needs a release version, and this installer doesn't have one. Add --version with a release from https://github.com/scervera/d-cubby/releases, for example: --version 0.10.0"
+
 fetch_private_image() {
     local image arch file expected
     image="$(api_image)"
     [ -n "${DAM_SYNC_LICENSE:-}" ] || die "Desktop sync needs a license key: ./install.sh --license KEY"
-    case "$APP_VERSION" in
-        latest|'') die "The licensed image needs a release version, not 'latest'. Pass --version, e.g. --version 0.3.0" ;;
-    esac
+    licensed_version_ok || die "$LICENSED_VERSION_HELP"
     if docker image inspect "$image" >/dev/null 2>&1; then
         ok "The licensed image for ${APP_VERSION} is already on this server."
         return 0
@@ -1903,6 +1906,7 @@ choose_edition() {
         if is_private && [ -n "$DAM_SYNC_LICENSE" ] && ! license_format_ok "$DAM_SYNC_LICENSE"; then
             die "DAM_SYNC_LICENSE doesn't look like a license key (it starts with DCUBBY1.)"
         fi
+        if is_private && ! licensed_version_ok; then die "$LICENSED_VERSION_HELP"; fi
         return
     fi
     step "Edition"
@@ -1918,6 +1922,8 @@ choose_edition() {
     choose edition "Which edition are you installing?" \
         "community|Community Edition (free for noncommercial use)" \
         "licensed|Licensed Edition (business use, and sync with the D-cubby Mac app)"
+    # Checked before the key and the other questions, so nobody answers them for nothing.
+    if [ "$edition" = licensed ] && ! licensed_version_ok; then die "$LICENSED_VERSION_HELP"; fi
     if [ "$edition" = licensed ] && ask_license_key; then
         OPTIONAL_GEMS=sync
         ok "Licensed Edition."
@@ -1932,11 +1938,18 @@ choose_edition() {
 licensed_image_failed() {
     [ "$INTERACTIVE" = true ] || exit 1
     local next=retry
-    choose next "The licensed image couldn't be downloaded. What now?" \
-        "retry|Try again" \
-        "key|Enter another license key" \
-        "community|Continue with the Community Edition" \
-        "stop|Stop (nothing is saved)"
+    if ! licensed_version_ok; then  # trying again or another key can't help
+        next=stop
+        choose next "What now?" \
+            "community|Continue with the Community Edition" \
+            "stop|Stop (nothing is saved)"
+    else
+        choose next "The licensed image couldn't be downloaded. What now?" \
+            "retry|Try again" \
+            "key|Enter another license key" \
+            "community|Continue with the Community Edition" \
+            "stop|Stop (nothing is saved)"
+    fi
     case "$next" in
         retry) return 0 ;;
         key) ask_license_key && return 0 ;;

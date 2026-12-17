@@ -73,6 +73,8 @@ jobs:
       - run: shellcheck -x install.sh dcubby packaging/get-dcubby.sh packaging/make-release-assets.sh bin/publish-private-image bin/release bin/dev bin/dev-stop bin/dev-logs bin/restart apps/api/bin/docker-entrypoint test/installer/*.sh
       - name: Installer tests (public beta notice; unattended installs never ask)
         run: test/installer/beta_notice_test.sh
+      - name: Licensed Edition version tests (a missing version is caught before the questions)
+        run: test/installer/licensed_version_test.sh
       - name: Release channel tests (get-dcubby.sh and dcubby upgrade with pre-releases)
         run: test/installer/release_channels_test.sh
 
