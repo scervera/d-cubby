@@ -8,6 +8,7 @@ import {
   ArrowRightOnRectangleIcon,
   ArrowUturnLeftIcon,
   BuildingOfficeIcon,
+  CalendarDaysIcon,
   ChartPieIcon,
   ComputerDesktopIcon,
   CpuChipIcon,
@@ -39,6 +40,7 @@ export type SidebarPage =
   | 'smart-folders'
   | 'tags'
   | 'drop-zones'
+  | 'events'
   | 'groups'
   | 'settings'
   | 'account'
@@ -116,6 +118,8 @@ export default function SharedSidebar({
     { id: 'smart-folders', label: t('smartFolders'), icon: CpuChipIcon, href: '/smart-folders' },
     { id: 'tags', label: t('tags'), icon: TagIcon, href: '/tags' },
     { id: 'drop-zones', label: t('dropZones'), icon: InboxArrowDownIcon, href: '/drop-zones' },
+    // For those who may review what guests send.
+    ...(canWrite(user) ? [{ id: 'events', label: t('events'), icon: CalendarDaysIcon, href: '/events' }] : []),
     { id: 'groups', label: t('groups'), icon: UserGroupIcon, href: '/groups' },
     { id: 'recycle-bin', label: t('recycleBin'), icon: ArrowUturnLeftIcon, href: '/assets/recycle-bin' },
   ]

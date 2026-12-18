@@ -38,7 +38,7 @@ api.interceptors.request.use((config) => {
 })
 
 // Pages that work signed out; a 401 there is shown to the user, not redirected.
-const PUBLIC_PATHS = ['/login', '/setup', '/forgot-password', '/reset-password', '/accept-invite']
+const PUBLIC_PATHS = ['/login', '/setup', '/forgot-password', '/reset-password', '/accept-invite', '/e/']
 
 api.interceptors.response.use(
   (response) => response,

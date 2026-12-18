@@ -41,6 +41,11 @@ module Api
         render_error("Forbidden", :forbidden) unless current_user&.admin?
       end
 
+      # Owners, admins and editors.
+      def require_writer!
+        render_error("Forbidden", :forbidden) unless current_user&.dam_writer?
+      end
+
       # Single organization: every DAM row belongs to it. Never read it from the request.
       def tenant_scope(relation) = relation.where(tenant: Current.tenant)
 

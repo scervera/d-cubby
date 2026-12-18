@@ -38,6 +38,21 @@ export const API_ENDPOINTS = {
     SCHEDULE: '/backups/schedule',
   },
 
+  // Events that guests send photos and videos to
+  EVENTS: {
+    LIST: '/events',
+    SHOW: (id: number | string) => `/events/${id}`,
+    PUBLISH: (id: number | string) => `/events/${id}/publish`,
+    CLOSE: (id: number | string) => `/events/${id}/close`,
+    INVITATIONS: (id: number | string) => `/events/${id}/invitations`,
+    GUESTS: (id: number | string) => `/events/${id}/guests`,
+    GUEST: (id: number | string, guestId: number) => `/events/${id}/guests/${guestId}`,
+    SUBMISSIONS: (id: number | string) => `/events/${id}/submissions`,
+    SUBMISSION: (id: number) => `/event_submissions/${id}`,
+    REVIEW: (id: number, action: 'approve' | 'reject' | 'restore') => `/event_submissions/${id}/${action}`,
+    SUBMITTER: (assetId: number | string) => `/assets/${assetId}/submitter`,
+  },
+
   // Desktop sync (the dam-sync gem; only when config.features.desktop_sync is on)
   DEVICES: {
     LIST: '/sync/devices',

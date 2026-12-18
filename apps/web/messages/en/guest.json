@@ -1,0 +1,98 @@
+{
+  "metaTitle": "Share photos: {event}",
+  "metaDescription": "{organization} invites you to add your photos and videos.",
+  "invitedBy": "{organization} invites you to share your photos and videos",
+  "openUntil": "Open until {date}",
+  "poweredBy": "Powered by D-cubby",
+  "loadFailed": "The invitation couldn't be loaded. Check your connection.",
+  "tryAgain": "Try again",
+  "notFoundTitle": "Invitation not found",
+  "notFound": "Check that you opened the whole link, or ask for a new one.",
+  "closedTitle": "This event is closed",
+  "closed": "It no longer takes photos and videos. Thank you for taking part.",
+  "onPhone": {
+    "title": "Photos on your phone?",
+    "body": "Point your phone's camera at this code to open this page there.",
+    "qrAlt": "QR code that opens this page"
+  },
+  "signup": {
+    "title": "Accept the invitation",
+    "name": "Your name",
+    "mobile": "Mobile number",
+    "mobilePlaceholder": "+1 555 123 4567",
+    "email": "Email",
+    "contactEither": "Enter a mobile number, an email address or both. We'll send a code to confirm it's yours.",
+    "contactEmail": "Enter your email address. We'll send a code to confirm it's yours. The mobile number is optional.",
+    "contactMobile": "Enter your mobile number. We'll text a code to confirm it's yours. The email address is optional.",
+    "privacy": "Your name and contact details are shown only to the organization's administrators.",
+    "terms": "Terms",
+    "acceptTerms": "I agree to the terms",
+    "acceptTexts": "I agree to get a confirmation code by text message at this number",
+    "acceptTextsHint": "Message and data rates may apply. Reply STOP to opt out.",
+    "submit": "Send me a code"
+  },
+  "code": {
+    "title": "Enter your code",
+    "sentSms": "We texted a 6-digit code to {contact}. It works for 10 minutes.",
+    "sentEmail": "We emailed a 6-digit code to {contact}. It works for 10 minutes.",
+    "label": "Code",
+    "submit": "Confirm",
+    "resend": "Send a new code",
+    "resendIn": "Send a new code in {seconds}s",
+    "resent": "We sent a new code. The earlier one no longer works.",
+    "change": "Change my details"
+  },
+  "upload": {
+    "title": "Add your photos and videos",
+    "hello": "Hi {name}. Choose as many as you like. They're sent to {organization} for review.",
+    "choose": "Choose photos and videos",
+    "chooseMore": "Choose more",
+    "keepOpen": "Keep this page open until everything is sent.",
+    "offline": "No connection. Sending goes on by itself when you're back online.",
+    "progress": "{done} of {total} sent",
+    "allSent": "All sent. Thank you!",
+    "someFailed": "{count, plural, one {# file wasn't sent} other {# files weren't sent}}",
+    "earlier": "{count, plural, one {You sent # file earlier.} other {You sent # files earlier.}}",
+    "limits": "Up to {files, number} files, {size} each.",
+    "retry": "Try again",
+    "retryFile": "Try again: {name}",
+    "status": {
+      "waiting": "Waiting",
+      "sending": "Sending",
+      "paused": "Paused",
+      "checking": "Checking",
+      "sent": "Sent",
+      "failed": "Not sent"
+    }
+  },
+  "fileErrors": {
+    "too_big": "Larger than {size}",
+    "invalid": "This file can't be added",
+    "not_media": "Only photos and videos can be added",
+    "refused": "Only photos and videos can be added",
+    "empty": "This file is empty",
+    "too_many_files": "You've reached the limit of {files, number} files",
+    "unreadable": "Your device couldn't open this file. Choose it again.",
+    "other": "Something went wrong"
+  },
+  "fields": {
+    "name": "Enter your name.",
+    "email": "Check the email address.",
+    "mobile": "Check the number and include the country code, like +1. This server may not send texts to every country.",
+    "terms_accepted_at": "Agree to the terms to take part.",
+    "texts_accepted_at": "Agree to get a text, or leave the mobile number empty and use email."
+  },
+  "errors": {
+    "contact_needed": "Enter a mobile number or email address we can send a code to.",
+    "terms_changed": "The terms have changed. Read them and agree again.",
+    "not_sent": "The code couldn't be sent. Check what you entered, or try again later.",
+    "too_many": "Too many codes were requested. Try again later.",
+    "wrong_code": "That code is wrong or has expired.",
+    "already_confirmed": "This sign-up is already confirmed. Start again to use this device.",
+    "not_found": "This sign-up has expired. Start again.",
+    "removed": "You can't send files to this event.",
+    "signed_out": "This device was signed out. Sign up again to send more.",
+    "network": "No connection. Check it and try again.",
+    "other": "Something went wrong. Try again."
+  }
+}
