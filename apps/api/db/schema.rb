@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_16_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -94,6 +94,32 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_100000) do
     t.index ["tenant_id", "asset_id"], name: "index_dam_asset_tags_on_tenant_id_and_asset_id"
     t.index ["tenant_id", "tag_id"], name: "index_dam_asset_tags_on_tenant_id_and_tag_id"
     t.index ["tenant_id"], name: "index_dam_asset_tags_on_tenant_id"
+  end
+
+  create_table "dam_asset_uploads", force: :cascade do |t|
+    t.bigint "tenant_id", null: false
+    t.bigint "user_id", null: false
+    t.string "client_id"
+    t.string "filename", null: false
+    t.bigint "byte_size", null: false
+    t.string "content_type"
+    t.string "name"
+    t.text "description"
+    t.string "tag_names", default: [], null: false, array: true
+    t.integer "image_width"
+    t.integer "image_height"
+    t.bigint "collection_id"
+    t.bigint "drop_zone_id"
+    t.string "destination", default: "server", null: false
+    t.string "status", default: "receiving", null: false
+    t.string "error"
+    t.bigint "asset_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["asset_id"], name: "index_dam_asset_uploads_on_asset_id"
+    t.index ["status", "updated_at"], name: "index_dam_asset_uploads_on_status_and_updated_at"
+    t.index ["tenant_id"], name: "index_dam_asset_uploads_on_tenant_id"
+    t.index ["user_id", "client_id"], name: "index_dam_asset_uploads_on_user_id_and_client_id", unique: true
   end
 
   create_table "dam_assets", force: :cascade do |t|
@@ -699,6 +725,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_100000) do
   add_foreign_key "dam_asset_tags", "dam_assets", column: "asset_id"
   add_foreign_key "dam_asset_tags", "dam_tags", column: "tag_id"
   add_foreign_key "dam_asset_tags", "organizations", column: "tenant_id"
+  add_foreign_key "dam_asset_uploads", "dam_assets", column: "asset_id", on_delete: :nullify
+  add_foreign_key "dam_asset_uploads", "organizations", column: "tenant_id", on_delete: :cascade
+  add_foreign_key "dam_asset_uploads", "users", on_delete: :cascade
   add_foreign_key "dam_assets", "dam_assets", column: "parent_asset_id", on_delete: :nullify
   add_foreign_key "dam_assets", "dam_folder_scans", column: "import_scan_id"
   add_foreign_key "dam_assets", "dam_watched_folders", column: "watched_folder_id"
