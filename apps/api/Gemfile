@@ -15,7 +15,7 @@ gem "tzinfo-data", platforms: %i[ windows jruby ]
 gem "bootsnap", require: false
 
 # Use Active Storage variants [https://guides.rubyonrails.org/active_storage_overview.html#transforming-images]
-gem "image_processing", "~> 1.2"
+gem "image_processing", "~> 2.3"
 
 # Use Rack CORS for handling Cross-Origin Resource Sharing (CORS), making cross-origin Ajax possible
 # gem "rack-cors"
@@ -45,7 +45,7 @@ gem "solid_cache", "~> 1.0"
 
 # The DAM engine (assets, tags, search, smart folders, drop zones, AI tagging).
 # For local DAM work: bundle config set --local local.dam /path/to/your/dam/checkout
-gem "dam", git: "https://github.com/scervera/dam.git", tag: "v0.12.0"
+gem "dam", git: "https://github.com/scervera/dam.git", tag: "v0.12.1"
 
 # Private add-on for the Mac app. Off by default: installing it needs BUNDLE_WITH=sync and
 # loading it needs RAILS_GROUPS=sync, so set both.

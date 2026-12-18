@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { notFound, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { CalendarDaysIcon, PlusIcon } from '@heroicons/react/24/outline'
 
@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/Button'
 import { EmptyState, PageHeader } from '@/components/ui/Panel'
 import PageSpinner from '@/components/ui/PageSpinner'
 import { LoadingBlock } from '@/components/ui/Spinner'
+import { useAppConfig } from '@/hooks/useAppConfig'
 import { useRequireAuth } from '@/hooks/useRequireAuth'
 import { apiErrorMessage } from '@/lib/api'
 import { canWrite, isAdmin } from '@/lib/auth/permissions'
@@ -22,6 +23,8 @@ import { toast } from '@/lib/toast'
 
 export default function EventsPage() {
   const { ready, user } = useRequireAuth()
+  const { config } = useAppConfig()
+  if (config && !config.features.events) notFound()
   const t = useTranslations('events')
   const router = useRouter()
   const [events, setEvents] = useState<EventSummary[] | null>(null)

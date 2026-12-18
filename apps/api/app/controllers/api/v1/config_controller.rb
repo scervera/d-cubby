@@ -17,7 +17,8 @@ module Api
           organization: org && OrganizationPresenter.public(org),
           password_reset_by_email: Integrations.smtp_enabled?,
           # Read by the Mac app before it signs in.
-          features: { desktop_sync: Dam.feature_flags[:desktop_sync] == true },
+          # events: whether Events are turned on (EVENTS_ENABLED), so the web app shows them.
+          features: { desktop_sync: Dam.feature_flags[:desktop_sync] == true, events: DCubby.events_enabled? },
           # LAN HTTPS: the public page that hands out the root certificate to trust.
           ca_trust_url: ca_trust_url
         }

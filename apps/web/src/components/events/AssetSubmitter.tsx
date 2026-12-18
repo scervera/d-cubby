@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { UserCircleIcon } from '@heroicons/react/24/outline'
 
+import { useAppConfig } from '@/hooks/useAppConfig'
 import { eventsApi, type AssetSubmitter as Answer } from '@/lib/events/api'
 
 import SubmitterContact from './SubmitterContact'
@@ -16,10 +17,13 @@ import SubmitterContact from './SubmitterContact'
 export default function AssetSubmitter({ assetId }: { assetId: string | number }) {
   const t = useTranslations('events.submitter')
   const [answer, setAnswer] = useState<Answer | null>(null)
+  const { config } = useAppConfig()
+  const enabled = config?.features.events === true
 
   useEffect(() => {
     let cancelled = false
     setAnswer(null)
+    if (!enabled) return
     eventsApi
       .submitter(assetId)
       .then((data) => !cancelled && setAnswer(data))
@@ -27,7 +31,7 @@ export default function AssetSubmitter({ assetId }: { assetId: string | number }
     return () => {
       cancelled = true
     }
-  }, [assetId])
+  }, [assetId, enabled])
 
   if (!answer?.submitted_by_guest) return null
   const { submitter, event } = answer

@@ -1,19 +1,22 @@
 #!/usr/bin/env bash
-# Compares Cloudflare's published address ranges with the ones docker/Caddyfile trusts
-# (the proxies_cloudflare snippet). Run it before each release; it exits 1 when they differ
-# and prints the line to paste.
+# Compares Cloudflare's published address ranges with the two lists in docker/Caddyfile: the
+# ranges it trusts for CF-Connecting-IP (proxies_cloudflare) and the ranges the main address
+# answers (origin_guard_cloudflare). Run it before each release; it exits 1 when either
+# differs and prints the lines to paste.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 live="$(curl -fsS https://www.cloudflare.com/ips-v4; echo; curl -fsS https://www.cloudflare.com/ips-v6)"
 live="$(printf '%s\n' "$live" | grep -v '^$' | tr '\n' ' ' | sed 's/ $//')"
-ours="$(sed -n 's/^[[:space:]]*trusted_proxies static //p' docker/Caddyfile | head -1)"
+trusted="$(sed -n 's/^[[:space:]]*trusted_proxies static //p' docker/Caddyfile | head -1)"
+guarded="$(sed -n 's/^[[:space:]]*@not_cloudflare not remote_ip //p' docker/Caddyfile | head -1)"
 
 sorted() { printf '%s' "$1" | tr ' ' '\n' | sort; }
-if [ "$(sorted "$live")" = "$(sorted "$ours")" ]; then
+if [ "$(sorted "$live")" = "$(sorted "$trusted")" ] && [ "$(sorted "$live")" = "$(sorted "$guarded")" ]; then
     echo "OK: docker/Caddyfile has Cloudflare's current ranges."
     exit 0
 fi
-echo "Cloudflare's ranges changed. In docker/Caddyfile (proxies_cloudflare), use:"
-echo "	trusted_proxies static $live"
+echo "Cloudflare's ranges changed. In docker/Caddyfile, use:"
+echo "	trusted_proxies static $live          (proxies_cloudflare)"
+echo "	@not_cloudflare not remote_ip $live   (origin_guard_cloudflare)"
 exit 1
