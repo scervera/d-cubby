@@ -31,6 +31,9 @@ module NetworkDrops
   # the proxy refuses files over 100 MB.
   def dav_url(folder) = "#{dav_base_url}/dav/#{folder.dav_slug}/"
 
+  # Lists every folder the user may drop into.
+  def dav_root_url = "#{dav_base_url}/dav/"
+
   def dav_base_url
     drop = CloudflareOrigin.drop_address
     drop ? "https://#{drop}" : app_url
