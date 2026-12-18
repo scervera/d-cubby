@@ -27,7 +27,14 @@ module NetworkDrops
       "Run dcubby reconfigure and choose a domain name or LAN HTTPS."
   end
 
-  def dav_url(folder) = "#{app_url}/dav/#{folder.dav_slug}/"
+  # Behind Cloudflare, drop folders use their own DNS-only address when there is one, since
+  # the proxy refuses files over 100 MB.
+  def dav_url(folder) = "#{dav_base_url}/dav/#{folder.dav_slug}/"
+
+  def dav_base_url
+    drop = CloudflareOrigin.drop_address
+    drop ? "https://#{drop}" : app_url
+  end
 
   def app_url = ENV["APP_URL"].to_s.chomp("/")
 

@@ -16,17 +16,43 @@
 # CADDY_DEFAULT_SNI: the certificate offered when a client sends no name (it connected to an
 #   IP address). docker-compose.yml defaults it to CADDY_SITE_ADDRESS.
 #
-# CADDY_TLS picks one of the tls_* snippets below: auto (default) or internal. install.sh
-# keeps the internal authority's root in .env (CADDY_LOCAL_CA), so it survives a reset or a
-# restore and the computers that trust it keep working. With internal, the authority's root
-# certificate (never its key) is public at http://<address>/dcubby-ca.crt, with a help page at
-# /trust, so a computer can fetch it before it trusts the site.
+# CADDY_TLS picks one of the tls_* snippets below: auto (default), internal or cloudflare.
+# install.sh keeps the internal authority's root in .env (CADDY_LOCAL_CA), so it survives a
+# reset or a restore and the computers that trust it keep working. With internal, the
+# authority's root certificate (never its key) is public at http://<address>/dcubby-ca.crt,
+# with a help page at /trust, so a computer can fetch it before it trusts the site.
+#
+# cloudflare: the site is behind Cloudflare's proxy. Caddy serves the Cloudflare Origin
+# Certificate that install.sh copies from .env (CLOUDFLARE_ORIGIN_CERT and _KEY) into the
+# caddy_data volume, and takes the visitor's address from CF-Connecting-IP when the request
+# comes from Cloudflare. DROP_SITE=on (with DROP_ADDRESS) adds a second, DNS-only name for
+# network drop folders, with its own Let's Encrypt certificate: Finder and Windows Explorer
+# send each file whole, and the proxy refuses requests over 100 MB.
 
 (tls_auto) {
 }
 
 (tls_internal) {
 	tls internal
+}
+
+(tls_cloudflare) {
+	tls /data/dcubby/origin.crt /data/dcubby/origin.key
+}
+
+# Whose word to take for the visitor's address. Only requests from these ranges may set
+# CF-Connecting-IP; anyone else's header is ignored.
+(proxies_auto) {
+}
+
+(proxies_internal) {
+}
+
+# Cloudflare's ranges, from https://www.cloudflare.com/ips-v4 and /ips-v6 (2026-12-18).
+# Check them before each release: bin/cloudflare-ranges.
+(proxies_cloudflare) {
+	trusted_proxies static 173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22 2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 2405:8100::/32 2a06:98c0::/29 2c0f:f248::/32
+	client_ip_headers CF-Connecting-IP
 }
 
 # The root certificate of Caddy's own authority. Every request is rewritten to root.crt, so
@@ -46,7 +72,13 @@
 (ca_site_auto) {
 }
 
+(ca_site_cloudflare) {
+}
+
 (redirects_auto) {
+}
+
+(redirects_cloudflare) {
 }
 
 # Caddy's own HTTP-to-HTTPS redirects would win over the http:// site below.
@@ -81,6 +113,7 @@
 	# sees its own address, not the server's: without this it has no certificate to offer.
 	default_sni {$CADDY_DEFAULT_SNI::80}
 	servers {
+		import proxies_{$CADDY_TLS:auto}
 		# Large uploads and long video streams.
 		timeouts {
 			read_body 0
@@ -90,13 +123,8 @@
 	}
 }
 
-import ca_site_{$CADDY_TLS:auto}
-
-{$CADDY_SITE_ADDRESS::80} {$CADDY_EXTRA_NAMES:} {
-	import tls_{$CADDY_TLS:auto}
-
-	encode zstd gzip
-
+# What every site here sends and accepts.
+(common) {
 	request_body {
 		max_size {$MAX_UPLOAD_SIZE_GB:5}GB
 	}
@@ -114,31 +142,66 @@ import ca_site_{$CADDY_TLS:auto}
 		respond 404
 	}
 
+	log {
+		output stdout
+		format console
+		level WARN
+	}
+}
+
+# Network drops into watched folders (Finder, Windows Explorer, Cyberduck). Rails refuses to
+# turn them on unless the site is served over HTTPS. X-Forwarded-For carries the visitor's
+# address (behind Cloudflare, the one from CF-Connecting-IP) for Rails' rate limits and log.
+(dav) {
+	@dav path /dav /dav/*
+	handle @dav {
+		reverse_proxy dav:8080 {
+			header_up X-Forwarded-For {client_ip}
+			flush_interval -1
+		}
+	}
+}
+
+(drop_site_off) {
+}
+
+# The drop folder address: DNS only (the grey cloud), so files of any size reach this server.
+# It serves /dav and nothing else; every other path goes to the main address.
+(drop_site_on) {
+	{$DROP_ADDRESS} {
+		import common
+		import dav
+
+		handle {
+			redir https://{$CADDY_SITE_ADDRESS}{uri} 308
+		}
+	}
+}
+
+import ca_site_{$CADDY_TLS:auto}
+import drop_site_{$DROP_SITE:off}
+
+{$CADDY_SITE_ADDRESS::80} {$CADDY_EXTRA_NAMES:} {
+	import tls_{$CADDY_TLS:auto}
+	import common
+
+	encode zstd gzip
+
 	import ca_cert
 
 	@rails path /api/* /rails/active_storage/* /health
 	handle @rails {
 		reverse_proxy api:3000 {
+			header_up X-Forwarded-For {client_ip}
 			flush_interval -1
 		}
 	}
 
-	# Network drops into watched folders (Finder, Windows Explorer, Cyberduck). Rails
-	# refuses to turn them on unless the site is served over HTTPS.
-	@dav path /dav /dav/*
-	handle @dav {
-		reverse_proxy dav:8080 {
-			flush_interval -1
-		}
-	}
+	import dav
 
 	handle {
-		reverse_proxy web:3000
-	}
-
-	log {
-		output stdout
-		format console
-		level WARN
+		reverse_proxy web:3000 {
+			header_up X-Forwarded-For {client_ip}
+		}
 	}
 }

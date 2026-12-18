@@ -10,7 +10,7 @@ import { LoadingBlock } from '@/components/ui/Spinner'
 import { api, apiErrorMessage } from '@/lib/api'
 import { API_ENDPOINTS } from '@/lib/config'
 
-type IntegrationName = 'storage' | 'smtp' | 'ai' | 'faces' | 'backups' | 'offsite'
+type IntegrationName = 'cloudflare' | 'storage' | 'smtp' | 'ai' | 'faces' | 'backups' | 'offsite'
 
 interface IntegrationStatus {
   configured: boolean
@@ -22,9 +22,12 @@ interface CheckResult {
   message: string
 }
 
-const ORDER: IntegrationName[] = ['storage', 'backups', 'offsite', 'smtp', 'ai', 'faces']
+const ORDER: IntegrationName[] = ['cloudflare', 'storage', 'backups', 'offsite', 'smtp', 'ai', 'faces']
+// Shown only on servers set up that way.
+const HIDDEN_WHEN_OFF: IntegrationName[] = ['cloudflare']
 // Details shown per integration (never secrets; the API doesn't send any).
 const DETAILS: Record<IntegrationName, string[]> = {
+  cloudflare: ['domain', 'drop_address', 'certificate_ends'],
   storage: ['provider', 'bucket', 'endpoint', 'region'],
   smtp: ['host', 'port', 'from'],
   ai: ['provider', 'model', 'error'],
@@ -79,7 +82,7 @@ export default function IntegrationStatusList() {
   return (
     <div className="space-y-4">
       <ul className="divide-y divide-line">
-        {ORDER.map((name) => {
+        {ORDER.filter((name) => status[name] && (status[name].configured || !HIDDEN_WHEN_OFF.includes(name))).map((name) => {
           const item = status[name]
           const result = results[name]
           // Details describe a configured service (or why it isn't working), not leftovers.
@@ -106,6 +109,9 @@ export default function IntegrationStatusList() {
                       </div>
                     ))}
                   </dl>
+                )}
+                {name === 'cloudflare' && item.certificate_warning === true && (
+                  <p className="mt-2 text-sm text-warning-text">{t('cloudflare.certificateWarning')}</p>
                 )}
                 {result && (
                   <p role="status" className={`mt-2 flex items-start gap-1.5 text-sm ${result.ok ? 'text-muted' : 'text-danger-text'}`}>

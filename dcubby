@@ -253,7 +253,8 @@ need_current_files() {
     [ "$v" = "$SELF_VERSION" ] || die "$D_HOME has D-cubby ${v}'s files and dcubby is ${SELF_VERSION}. Run: dcubby upgrade"
 }
 
-installer() { (cd "$D_HOME" && DCUBBY_CLI=1 exec bash ./install.sh "$@"); }
+# The folder the command was typed in goes along, for file names given relative to it.
+installer() { (caller="$PWD"; cd "$D_HOME" && DCUBBY_CLI=1 DCUBBY_CALLER_DIR="$caller" exec bash ./install.sh "$@"); }
 
 # docker compose with this install's settings and files.
 compose() {

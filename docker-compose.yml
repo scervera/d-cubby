@@ -42,6 +42,8 @@ services:
       CADDY_EXTRA_NAMES: ${CADDY_EXTRA_NAMES:-}
       CADDY_DEFAULT_SNI: ${CADDY_DEFAULT_SNI:-${CADDY_SITE_ADDRESS:-:80}}
       CADDY_TLS: ${CADDY_TLS:-auto}
+      DROP_SITE: ${DROP_SITE:-off}
+      DROP_ADDRESS: ${DROP_ADDRESS:-}
       MAX_UPLOAD_SIZE_GB: ${MAX_UPLOAD_SIZE_GB:-5}
     volumes:
       - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro

@@ -177,7 +177,10 @@
       "model": "Modèl",
       "error": "Pwoblèm",
       "folder": "Dosye",
-      "location": "Kote"
+      "location": "Kote",
+      "domain": "Domèn",
+      "drop_address": "Adrès dosye depo yo",
+      "certificate_ends": "Sètifika a fini"
     },
     "backups": {
       "title": "Sovgad",
@@ -186,6 +189,11 @@
     "offsite": {
       "title": "Kopi deyò",
       "description": "Chak sovgad kopye tou nan yon bucket yon lòt kote. Nou rekòmande sa."
+    },
+    "cloudflare": {
+      "title": "Proxy Cloudflare",
+      "description": "Vizitè yo rive sou sèvè sa a pa mwayen Cloudflare, ki bezwen sètifika orijin li.",
+      "certificateWarning": "Sètifika orijin nan ap fini nan mwens pase 30 jou. Fè yon nouvo nan Cloudflare epi lanse dcubby reconfigure."
     }
   },
   "backups": {
