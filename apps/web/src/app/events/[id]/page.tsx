@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
-import { useParams, useRouter, useSearchParams } from 'next/navigation'
+import { notFound, useParams, useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ChevronLeftIcon, EllipsisHorizontalIcon, LockClosedIcon, PencilIcon, TrashIcon } from '@heroicons/react/24/outline'
 
@@ -19,6 +19,7 @@ import { PageHeader, Panel } from '@/components/ui/Panel'
 import PageSpinner from '@/components/ui/PageSpinner'
 import SegmentedControl from '@/components/ui/SegmentedControl'
 import { LoadingBlock } from '@/components/ui/Spinner'
+import { useAppConfig } from '@/hooks/useAppConfig'
 import { useRequireAuth } from '@/hooks/useRequireAuth'
 import { apiErrorMessage } from '@/lib/api'
 import { canWrite, isAdmin } from '@/lib/auth/permissions'
@@ -30,6 +31,8 @@ const REFRESH_MS = 30_000
 
 export default function EventPage() {
   const { ready, user } = useRequireAuth()
+  const { config } = useAppConfig()
+  if (config && !config.features.events) notFound()
   const { id } = useParams<{ id: string }>()
   const params = useSearchParams()
   const router = useRouter()

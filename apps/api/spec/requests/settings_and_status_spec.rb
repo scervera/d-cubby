@@ -41,7 +41,7 @@ RSpec.describe "Organization, config and system status", type: :request do
   it "tells signed-out clients whether desktop sync is available" do
     get "/api/v1/config"
 
-    expect(json["features"]).to eq("desktop_sync" => Gem.loaded_specs.key?("dam-sync"))
+    expect(json["features"]).to include("desktop_sync" => Gem.loaded_specs.key?("dam-sync"))
   end
 
   it "identifies the library with a server id that doesn't depend on the address" do

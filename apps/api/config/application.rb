@@ -22,6 +22,12 @@ module DCubby
   # Set by the release build (docker build --build-arg APP_VERSION=...).
   VERSION = ENV.fetch("APP_VERSION", "0.1.0-dev")
 
+  # Events (guests send photos and videos to be reviewed) are still being finished: off
+  # unless EVENTS_ENABLED=true. Off, their routes don't exist and the web app hides them.
+  def self.events_enabled?
+    ENV["EVENTS_ENABLED"].to_s.strip.downcase == "true"
+  end
+
   class Application < Rails::Application
     # Initialize configuration defaults for originally generated Rails version.
     config.load_defaults 8.1

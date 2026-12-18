@@ -2,7 +2,8 @@ module EventHelpers
   TELNYX = { "SMS_PROVIDER" => "telnyx", "SMS_FROM" => "+15550001111", "SMS_API_SECRET" => "telnyx-key",
              "SMS_COUNTRY_CODES" => nil }.freeze
   NO_SMS = { "SMS_PROVIDER" => nil }.freeze
-  PUBLIC = { "APP_URL" => "https://dam.example.org", "CADDY_TLS" => nil, "SMTP_HOST" => "smtp.example.org" }.freeze
+  PUBLIC = { "APP_URL" => "https://dam.example.org", "CADDY_TLS" => nil, "SMTP_HOST" => "smtp.example.org",
+             "EVENTS_ENABLED" => "true" }.freeze
   TELNYX_URL = "https://api.telnyx.com/v2/messages".freeze
 
   def create_event(published: true, **attrs)

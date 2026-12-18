@@ -38,33 +38,36 @@ Rails.application.routes.draw do
     patch "backups/schedule", to: "backups#schedule"
 
     # Events: guests without an account send photos and videos, which are reviewed here.
-    resources :events, only: %i[index show create update destroy] do
-      member do
-        post :publish
-        post :close
-        post :invitations
+    # Only with EVENTS_ENABLED=true (DCubby.events_enabled?); when off, these paths answer 404.
+    constraints(->(_request) { DCubby.events_enabled? }) do
+      resources :events, only: %i[index show create update destroy] do
+        member do
+          post :publish
+          post :close
+          post :invitations
+        end
+        resources :guests, only: %i[index update], controller: "event_guests"
+        resources :submissions, only: :index, controller: "event_submissions"
       end
-      resources :guests, only: %i[index update], controller: "event_guests"
-      resources :submissions, only: :index, controller: "event_submissions"
-    end
-    resources :event_submissions, only: :show do
-      member do
-        post :approve
-        post :reject
-        post :restore
+      resources :event_submissions, only: :show do
+        member do
+          post :approve
+          post :reject
+          post :restore
+        end
       end
-    end
-    get "assets/:asset_id/submitter", to: "event_submissions#submitter"
+      get "assets/:asset_id/submitter", to: "event_submissions#submitter"
 
-    # What guests' devices call. Signing up is public; the rest needs the device's token.
-    namespace :guest do
-      get "events/:token", to: "signups#event"
-      get "events/:token/qr", to: "signups#qr"
-      post "events/:token/signups", to: "signups#create"
-      post "signups/:uid/code", to: "signups#resend"
-      post "signups/:uid/confirm", to: "signups#confirm"
-      resources :submissions, only: %i[index show create] do
-        put :chunk, on: :member
+      # What guests' devices call. Signing up is public; the rest needs the device's token.
+      namespace :guest do
+        get "events/:token", to: "signups#event"
+        get "events/:token/qr", to: "signups#qr"
+        post "events/:token/signups", to: "signups#create"
+        post "signups/:uid/code", to: "signups#resend"
+        post "signups/:uid/confirm", to: "signups#confirm"
+        resources :submissions, only: %i[index show create] do
+          put :chunk, on: :member
+        end
       end
     end
   end
