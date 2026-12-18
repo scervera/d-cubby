@@ -5,7 +5,7 @@
 # Statuses never include secrets: only whether something is configured, plus a provider
 # or host name.
 module Integrations
-  NAMES = %w[storage smtp sms ai faces backups offsite].freeze
+  NAMES = %w[storage smtp sms ai faces backups offsite cloudflare].freeze
 
   Result = Struct.new(:ok, :message, keyword_init: true) do
     def as_json(*) = { ok: ok, message: message }
@@ -21,7 +21,8 @@ module Integrations
       ai: ai_status,
       faces: faces_status,
       backups: backups_status,
-      offsite: offsite_status
+      offsite: offsite_status,
+      cloudflare: cloudflare_status
     }
   end
 
@@ -74,6 +75,17 @@ module Integrations
   # Where off-site copies go: host, bucket and prefix, never the keys.
   def offsite_status
     { configured: Backups::Offsite.configured?, location: Backups::Offsite.location }
+  end
+
+  # Behind Cloudflare's proxy: the domain, the drop folder address and when the certificate
+  # ends (warning: true within CloudflareOrigin::WARN_DAYS of that).
+  def cloudflare_status
+    return { configured: false } unless CloudflareOrigin.enabled?
+
+    days = CloudflareOrigin.days_left
+    { configured: true, domain: CloudflareOrigin.domain, drop_address: CloudflareOrigin.drop_address,
+      certificate_ends: CloudflareOrigin.ends_at&.to_date&.iso8601,
+      certificate_warning: days.nil? || days <= CloudflareOrigin::WARN_DAYS }
   end
 
   def faces_status

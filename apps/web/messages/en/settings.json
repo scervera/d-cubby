@@ -177,7 +177,10 @@
       "model": "Model",
       "error": "Problem",
       "folder": "Folder",
-      "location": "Location"
+      "location": "Location",
+      "domain": "Domain",
+      "drop_address": "Drop folder address",
+      "certificate_ends": "Certificate ends"
     },
     "backups": {
       "title": "Backups",
@@ -186,6 +189,11 @@
     "offsite": {
       "title": "Off-site copy",
       "description": "Each backup is also copied to a bucket somewhere else. Recommended."
+    },
+    "cloudflare": {
+      "title": "Cloudflare proxy",
+      "description": "Visitors reach this server through Cloudflare, which needs its Origin Certificate.",
+      "certificateWarning": "The Origin Certificate ends within 30 days. Make a new one in Cloudflare and run dcubby reconfigure."
     }
   },
   "backups": {

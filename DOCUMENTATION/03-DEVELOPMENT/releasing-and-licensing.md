@@ -55,7 +55,10 @@ bin/release 0.3.1
 ```
 
 It runs the whole release and tells you what it's doing:
-1. **Checks:** `main` is checked out, clean, pushed, and green in CI.
+1. **Checks:** `main` is checked out, clean, pushed, and green in CI, and
+   `docker/Caddyfile` trusts Cloudflare's current address ranges (`bin/cloudflare-ranges`).
+   Servers behind Cloudflare's proxy use that list to find each visitor's address. If
+   Cloudflare changed it, the script prints the line to paste: merge that to `main` first.
 2. **Tag:** it shows the commit, asks for confirmation, then tags `v0.3.1` and pushes the
    tag. Version numbers come only from the tag.
 3. **Waits for the Release workflow:** the public images, the GitHub release with the

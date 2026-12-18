@@ -5,6 +5,7 @@
 #   bin/rails d_cubby:check:ai
 #   bin/rails d_cubby:check:faces
 #   bin/rails d_cubby:check:backups      (defined in backup.rake)
+#   bin/rails d_cubby:check:cloudflare   # behind Cloudflare's proxy
 #   bin/rails d_cubby:check:all          # skips integrations that are not configured
 # Exit status is non-zero when a check fails.
 namespace :d_cubby do
@@ -33,6 +34,10 @@ namespace :d_cubby do
 
     task faces: :environment do
       exit 1 unless run.call("faces")
+    end
+
+    task cloudflare: :environment do
+      exit 1 unless run.call("cloudflare")
     end
 
     task all: :environment do

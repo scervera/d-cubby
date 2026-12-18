@@ -23,6 +23,10 @@ default: &default
   asset_upload_housekeeping:
     class: Dam::AssetUploadHousekeepingJob
     schedule: every day at 3:45am
+  # Behind Cloudflare: emails admins as the Origin Certificate's end comes near.
+  origin_certificate:
+    class: OriginCertificateJob
+    schedule: every day at 9am
   clear_solid_queue_finished_jobs:
     command: "SolidQueue::Job.clear_finished_in_batches(sleep_between_batches: 0.3)"
     schedule: every hour at minute 12

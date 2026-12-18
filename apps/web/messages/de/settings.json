@@ -177,7 +177,10 @@
       "model": "Modell",
       "error": "Problem",
       "folder": "Ordner",
-      "location": "Ort"
+      "location": "Ort",
+      "domain": "Domain",
+      "drop_address": "Adresse für Ablageordner",
+      "certificate_ends": "Zertifikat gültig bis"
     },
     "backups": {
       "title": "Backups",
@@ -186,6 +189,11 @@
     "offsite": {
       "title": "Externe Kopie",
       "description": "Jedes Backup wird zusätzlich in einen Bucket an einem anderen Ort kopiert. Empfohlen."
+    },
+    "cloudflare": {
+      "title": "Cloudflare-Proxy",
+      "description": "Besucher erreichen diesen Server über Cloudflare, das dafür sein Origin-Zertifikat braucht.",
+      "certificateWarning": "Das Origin-Zertifikat läuft in weniger als 30 Tagen ab. Erstellen Sie in Cloudflare ein neues und führen Sie dcubby reconfigure aus."
     }
   },
   "backups": {

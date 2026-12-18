@@ -177,7 +177,10 @@
       "model": "Modèle",
       "error": "Problème",
       "folder": "Dossier",
-      "location": "Emplacement"
+      "location": "Emplacement",
+      "domain": "Domaine",
+      "drop_address": "Adresse des dossiers de dépôt",
+      "certificate_ends": "Fin du certificat"
     },
     "backups": {
       "title": "Sauvegardes",
@@ -186,6 +189,11 @@
     "offsite": {
       "title": "Copie externe",
       "description": "Chaque sauvegarde est aussi copiée dans un bucket ailleurs. Recommandé."
+    },
+    "cloudflare": {
+      "title": "Proxy Cloudflare",
+      "description": "Les visiteurs atteignent ce serveur via Cloudflare, qui a besoin de son certificat d'origine.",
+      "certificateWarning": "Le certificat d'origine expire dans moins de 30 jours. Créez-en un nouveau dans Cloudflare, puis lancez dcubby reconfigure."
     }
   },
   "backups": {

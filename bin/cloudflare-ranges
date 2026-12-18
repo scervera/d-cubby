@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Compares Cloudflare's published address ranges with the ones docker/Caddyfile trusts
+# (the proxies_cloudflare snippet). Run it before each release; it exits 1 when they differ
+# and prints the line to paste.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+live="$(curl -fsS https://www.cloudflare.com/ips-v4; echo; curl -fsS https://www.cloudflare.com/ips-v6)"
+live="$(printf '%s\n' "$live" | grep -v '^$' | tr '\n' ' ' | sed 's/ $//')"
+ours="$(sed -n 's/^[[:space:]]*trusted_proxies static //p' docker/Caddyfile | head -1)"
+
+sorted() { printf '%s' "$1" | tr ' ' '\n' | sort; }
+if [ "$(sorted "$live")" = "$(sorted "$ours")" ]; then
+    echo "OK: docker/Caddyfile has Cloudflare's current ranges."
+    exit 0
+fi
+echo "Cloudflare's ranges changed. In docker/Caddyfile (proxies_cloudflare), use:"
+echo "	trusted_proxies static $live"
+exit 1

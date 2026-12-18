@@ -177,7 +177,10 @@
       "model": "Modello",
       "error": "Problema",
       "folder": "Cartella",
-      "location": "Posizione"
+      "location": "Posizione",
+      "domain": "Dominio",
+      "drop_address": "Indirizzo delle cartelle di deposito",
+      "certificate_ends": "Scadenza del certificato"
     },
     "backups": {
       "title": "Backup",
@@ -186,6 +189,11 @@
     "offsite": {
       "title": "Copia esterna",
       "description": "Ogni backup viene copiato anche in un bucket in un altro posto. Consigliato."
+    },
+    "cloudflare": {
+      "title": "Proxy Cloudflare",
+      "description": "I visitatori raggiungono questo server tramite Cloudflare, che richiede il suo certificato di origine.",
+      "certificateWarning": "Il certificato di origine scade tra meno di 30 giorni. Creane uno nuovo in Cloudflare ed esegui dcubby reconfigure."
     }
   },
   "backups": {

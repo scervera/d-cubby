@@ -177,7 +177,10 @@
       "model": "Modelo",
       "error": "Problema",
       "folder": "Carpeta",
-      "location": "Ubicación"
+      "location": "Ubicación",
+      "domain": "Dominio",
+      "drop_address": "Dirección de las carpetas de entrega",
+      "certificate_ends": "El certificado vence"
     },
     "backups": {
       "title": "Copias de seguridad",
@@ -186,6 +189,11 @@
     "offsite": {
       "title": "Copia externa",
       "description": "Cada copia de seguridad se copia también a un bucket en otro lugar. Recomendado."
+    },
+    "cloudflare": {
+      "title": "Proxy de Cloudflare",
+      "description": "Los visitantes llegan a este servidor a través de Cloudflare, que necesita su certificado de origen.",
+      "certificateWarning": "El certificado de origen vence en menos de 30 días. Cree uno nuevo en Cloudflare y ejecute dcubby reconfigure."
     }
   },
   "backups": {

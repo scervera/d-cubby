@@ -45,6 +45,10 @@
 #   --test-email ADDR address for the SMTP test email (--check / --non-interactive)
 #   --ca-cert FILE    LAN HTTPS: save the root certificate that computers must trust to FILE,
 #                     and print its fingerprint
+#   --origin-cert FILE, --origin-key FILE
+#                     behind Cloudflare's proxy: the Cloudflare Origin Certificate and its
+#                     private key (PEM files). With --reconfigure, they replace the current
+#                     ones without asking for them
 #   --reset           delete this server's D-cubby data (database, uploaded files in the
 #                     Docker volume, certificates) and install fresh; asks before deleting
 #   --yes             with --reset --non-interactive: delete without asking; with
@@ -61,6 +65,10 @@
 # plus APP_DOMAIN (domain for HTTPS) or APP_HOST (address for plain HTTP; add
 # CADDY_TLS=internal for LAN HTTPS). Example:
 #   APP_DOMAIN=dam.example.org STORAGE_PROVIDER=local ./install.sh --non-interactive
+# Behind Cloudflare's proxy, add CADDY_TLS=cloudflare and the certificate files, and
+# DROP_ADDRESS for the drop folder address (or leave it out for none):
+#   APP_DOMAIN=dam.example.org CADDY_TLS=cloudflare DROP_ADDRESS=drop.example.org \
+#     ./install.sh --non-interactive --origin-cert origin.pem --origin-key origin.key
 #
 # Requires: bash, openssl, Docker with Compose v2 (on Linux the installer can install Docker). Compatible with macOS bash 3.2.
 
@@ -73,7 +81,15 @@ set -Eeo pipefail
 trap 'echo -e "\033[0;31m✗ install.sh stopped unexpectedly (line $LINENO). Please report this at https://github.com/scervera/d-cubby/issues\033[0m" >&2' ERR
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# Where the command was typed (dcubby passes it on), for file names given relative to it.
+CALLER_DIR="${DCUBBY_CALLER_DIR:-$PWD}"
 cd "$ROOT"
+
+# caller_path PATH: PATH with ~ expanded, and relative to where the command was typed.
+caller_path() {
+    local path="${1/#\~/$HOME}"
+    case "$path" in /*) printf '%s' "$path" ;; *) printf '%s/%s' "$CALLER_DIR" "$path" ;; esac
+}
 ENV_FILE="$ROOT/.env"
 PENDING_FILE="$ROOT/.env.pending"
 OVERRIDE_FILE="$ROOT/docker-compose.override.yml"
@@ -168,7 +184,7 @@ trap 'rm -f "$PENDING_FILE" "$PROBE_FILE"; [ -z "$WORK_DIR" ] || rm -rf "$WORK_D
 # Options
 # ---------------------------------------------------------------------------------------
 MODE=install; INTERACTIVE=true; BUILD=false; START=true; RUN_TESTS=true; TEST_EMAIL=""; VERSION_OPT=""
-SPECIFY=false; CA_FILE_OPT=""; KEEP_LOCAL_CA=""; RESET=false; ASSUME_YES=false; LICENSE_OPT=""; FROM_OPT=""; BACKUP_ID_OPT=""; WITH_SETTINGS=false; OFFSITE=false
+SPECIFY=false; CA_FILE_OPT=""; ORIGIN_CERT_OPT=""; ORIGIN_KEY_OPT=""; REMOVE_ORIGIN=false; KEEP_LOCAL_CA=""; RESET=false; ASSUME_YES=false; LICENSE_OPT=""; FROM_OPT=""; BACKUP_ID_OPT=""; WITH_SETTINGS=false; OFFSITE=false
 # Kept when .env is loaded, so OPTIONAL_GEMS=sync ./install.sh --build still means the private build.
 SHELL_OPTIONAL_GEMS="${OPTIONAL_GEMS:-}"
 INSTALL_DOCKER=false
@@ -179,7 +195,9 @@ while [ $# -gt 0 ]; do
         --specify) SPECIFY=true ;;
         --watchers) MODE=watchers ;;
         --check) MODE=check ;;
-        --ca-cert) [ -n "${2:-}" ] || die "--ca-cert needs a file name"; MODE="ca-cert"; CA_FILE_OPT="$2"; shift ;;
+        --ca-cert) [ -n "${2:-}" ] || die "--ca-cert needs a file name"; MODE="ca-cert"; CA_FILE_OPT="$(caller_path "$2")"; shift ;;
+        --origin-cert) [ -n "${2:-}" ] || die "--origin-cert needs a file"; ORIGIN_CERT_OPT="$(caller_path "$2")"; shift ;;
+        --origin-key) [ -n "${2:-}" ] || die "--origin-key needs a file"; ORIGIN_KEY_OPT="$(caller_path "$2")"; shift ;;
         --non-interactive) INTERACTIVE=false ;;
         --version) [ -n "${2:-}" ] || die "--version needs a tag"; VERSION_OPT="$2"; shift ;;
         --build) BUILD=true ;;
@@ -198,7 +216,7 @@ while [ $# -gt 0 ]; do
         --offsite) OFFSITE=true ;;
         --list-backups) MODE=list-backups ;;
         --restore) MODE=restore ;;
-        --from) [ -n "${2:-}" ] || die "--from needs a folder"; FROM_OPT="$2"; shift ;;
+        --from) [ -n "${2:-}" ] || die "--from needs a folder"; FROM_OPT="$(caller_path "$2")"; shift ;;
         --backup-id) [ -n "${2:-}" ] || die "--backup-id needs a backup (see --list-backups)"; BACKUP_ID_OPT="$2"; shift ;;
         --with-settings) WITH_SETTINGS=true ;;
         -h|--help) sed -n '2,/^$/p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
@@ -222,6 +240,7 @@ case "$MODE" in upgrade|license|backup|list-backups|ca-cert) INTERACTIVE=false ;
 # ---------------------------------------------------------------------------------------
 KEYS="APP_VERSION APP_URL CADDY_SITE_ADDRESS CADDY_TLS CADDY_LOCAL_CA CADDY_LOCAL_CA_FINGERPRINT CADDY_EXTRA_NAMES
 CADDY_DEFAULT_SNI RAILS_DISABLE_SSL HTTP_PORT HTTPS_PORT BONJOUR BONJOUR_NAME BONJOUR_INSTANCE COMPOSE_PROFILES
+CLOUDFLARE_ORIGIN_CERT CLOUDFLARE_ORIGIN_KEY DROP_ADDRESS DROP_SITE
 SECRET_KEY_BASE JWT_SECRET_KEY POSTGRES_PASSWORD SETUP_TOKEN
 STORAGE_PROVIDER STORAGE_HOST_PATH S3_ENDPOINT S3_REGION S3_BUCKET S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY S3_FORCE_PATH_STYLE
 S3_PUBLIC_ENDPOINT S3_DIRECT_UPLOADS
@@ -234,7 +253,7 @@ DAM_AI_PROVIDER DAM_AI_API_KEY DAM_AI_MODEL DAM_AI_BASE_URL
 DAM_FACE_DETECTION_ENABLED AWS_REGION AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY
 DAM_SYNC_LICENSE OPTIONAL_GEMS
 WEB_CONCURRENCY RAILS_MAX_THREADS JOB_CONCURRENCY"
-SECRET_KEYS=" CADDY_LOCAL_CA SECRET_KEY_BASE JWT_SECRET_KEY POSTGRES_PASSWORD SETUP_TOKEN S3_SECRET_ACCESS_KEY SMTP_PASSWORD DAM_AI_API_KEY AWS_SECRET_ACCESS_KEY DAM_SYNC_LICENSE BACKUP_PASSPHRASE BACKUP_OFFSITE_SECRET_ACCESS_KEY "
+SECRET_KEYS=" CADDY_LOCAL_CA CLOUDFLARE_ORIGIN_KEY SECRET_KEY_BASE JWT_SECRET_KEY POSTGRES_PASSWORD SETUP_TOKEN S3_SECRET_ACCESS_KEY SMTP_PASSWORD DAM_AI_API_KEY AWS_SECRET_ACCESS_KEY DAM_SYNC_LICENSE BACKUP_PASSPHRASE BACKUP_OFFSITE_SECRET_ACCESS_KEY "
 
 is_secret() { case "$SECRET_KEYS" in *" $1 "*) return 0 ;; esac; return 1; }
 
@@ -270,6 +289,9 @@ derive_settings() {
     # On a Mac, a LaunchAgent announces instead (bonjour_agent).
     COMPOSE_PROFILES=""
     if [ "${BONJOUR:-}" = on ] && ! is_macos; then COMPOSE_PROFILES=bonjour; fi
+    # Caddy adds the drop folder site only behind Cloudflare, and only with an address.
+    DROP_SITE=off
+    if [ "${CADDY_TLS:-}" = cloudflare ] && [ -n "${DROP_ADDRESS:-}" ]; then DROP_SITE=on; fi
 }
 
 write_env_file() {
@@ -1098,6 +1120,168 @@ configure_lan_https() {
     fi
 }
 
+# ---------------------------------------------------------------------------------------
+# Behind Cloudflare's proxy (CADDY_TLS=cloudflare). Caddy serves a Cloudflare Origin
+# Certificate, which only Cloudflare trusts. .env keeps the certificate and its key
+# (CLOUDFLARE_ORIGIN_CERT and _KEY, base64 PEM), so backups include them (encrypted);
+# start_stack copies them into the caddy_data volume, where the Caddyfile reads them.
+# ---------------------------------------------------------------------------------------
+ORIGIN_DIR=/data/dcubby
+
+origin_cert_pem() { printf '%s' "${CLOUDFLARE_ORIGIN_CERT:-}" | openssl base64 -d -A; }
+
+# The DNS names a certificate (PEM in $1) is for, one per line.
+cert_names() {
+    printf '%s\n' "$1" | openssl x509 -noout -text 2>/dev/null |
+        awk '/Subject Alternative Name/ { getline; print }' | tr ',' '\n' |
+        sed -n 's/^[[:space:]]*DNS:\(.*\)$/\1/p'
+}
+
+# cert_covers NAMES DOMAIN: whether one of the names (one per line) is DOMAIN, or a wildcard
+# for it (*.example.org covers dam.example.org, not example.org or a.b.example.org).
+cert_covers() {
+    local name
+    while IFS= read -r name; do
+        [ "$name" = "$2" ] && return 0
+        case "$name" in '*.'*) [ "${2#*.}" = "${name#\*.}" ] && return 0 ;; esac
+    done <<< "$1"
+    return 1
+}
+
+# The certificate's names and end date, for the review.
+origin_cert_summary() {
+    local pem end
+    pem="$(origin_cert_pem 2>/dev/null || true)"
+    end="$(printf '%s\n' "$pem" | openssl x509 -noout -enddate 2>/dev/null | sed 's/^notAfter=//')"
+    if [ -z "$end" ]; then echo "(unreadable)"; return; fi
+    echo "Origin Certificate for $(cert_names "$pem" | tr '\n' ' ')(ends $end)"
+}
+
+# origin_problem CERT KEY DOMAIN: why this certificate and key (PEM) can't serve DOMAIN
+# behind Cloudflare, or nothing when they can.
+origin_problem() {
+    local cert="$1" key="$2" domain="$3" names cert_pub key_pub
+    if ! printf '%s\n' "$cert" | openssl x509 -noout >/dev/null 2>&1; then
+        echo "the certificate isn't a PEM certificate"; return
+    fi
+    if ! printf '%s\n' "$cert" | openssl x509 -noout -issuer 2>/dev/null | grep -qi "CloudFlare Origin"; then
+        echo "it isn't a Cloudflare Origin Certificate"; return
+    fi
+    cert_pub="$(printf '%s\n' "$cert" | openssl x509 -noout -pubkey 2>/dev/null)"
+    key_pub="$(printf '%s\n' "$key" | openssl pkey -pubout -passin pass: 2>/dev/null || true)"
+    if [ -z "$key_pub" ]; then echo "the private key isn't a PEM private key (without a password)"; return; fi
+    if [ "$cert_pub" != "$key_pub" ]; then echo "the private key doesn't belong to the certificate"; return; fi
+    names="$(cert_names "$cert")"
+    if ! cert_covers "$names" "$domain"; then
+        echo "it is for $(printf '%s' "$names" | tr '\n' ' ' | sed 's/ $//'), not $domain"; return
+    fi
+    if ! printf '%s\n' "$cert" | openssl x509 -noout -checkend 0 >/dev/null 2>&1; then
+        echo "it has expired"; return
+    fi
+}
+
+# Puts the Origin Certificate and key for DOMAIN in CLOUDFLARE_ORIGIN_CERT and _KEY. The files
+# come from --origin-cert/--origin-key (or CLOUDFLARE_ORIGIN_CERT_FILE/_KEY_FILE), else from
+# a question; the current pair is kept when it still fits and no files were given.
+configure_origin_cert() {
+    local domain="$1" problem cert key
+    local cert_file="${ORIGIN_CERT_OPT:-${CLOUDFLARE_ORIGIN_CERT_FILE:-}}"
+    local key_file="${ORIGIN_KEY_OPT:-${CLOUDFLARE_ORIGIN_KEY_FILE:-}}"
+    if [ -z "$cert_file$key_file" ] && [ -n "${CLOUDFLARE_ORIGIN_CERT:-}" ] && [ -n "${CLOUDFLARE_ORIGIN_KEY:-}" ]; then
+        cert="$(origin_cert_pem 2>/dev/null || true)"
+        key="$(printf '%s' "$CLOUDFLARE_ORIGIN_KEY" | openssl base64 -d -A 2>/dev/null || true)"
+        problem="$(origin_problem "$cert" "$key" "$domain")"
+        if [ -n "$problem" ]; then
+            warn "The current Origin Certificate can't be used: $problem."
+        elif [ "$INTERACTIVE" != true ] || yes_no "Keep the current $(origin_cert_summary)?" y; then
+            ok "Keeping the current Origin Certificate."
+            return 0
+        fi
+    fi
+    if [ "$INTERACTIVE" = true ] && [ -z "$cert_file$key_file" ]; then
+        echo ""
+        echo "In Cloudflare, open SSL/TLS > Origin Server > Create Certificate. Keep the suggested"
+        echo "names ($domain's domain and its wildcard, or add $domain) and the PEM format. Save"
+        echo "the certificate and the private key as two files on this server."
+    fi
+    while true; do
+        if [ "$INTERACTIVE" = true ]; then
+            [ -n "$cert_file" ] || ask cert_file "Origin Certificate file"
+            [ -n "$key_file" ] || ask key_file "Its private key file"
+        fi
+        [ -n "$cert_file" ] && [ -n "$key_file" ] ||
+            die "Behind Cloudflare, give the Origin Certificate and its key: --origin-cert FILE --origin-key FILE"
+        cert_file="$(caller_path "$cert_file")"; key_file="$(caller_path "$key_file")"
+        problem=""
+        if [ ! -r "$cert_file" ]; then problem="can't read $cert_file"
+        elif [ ! -r "$key_file" ]; then problem="can't read $key_file"
+        else
+            cert="$(cat "$cert_file")"; key="$(cat "$key_file")"
+            problem="$(origin_problem "$cert" "$key" "$domain")"
+        fi
+        [ -z "$problem" ] && break
+        [ "$INTERACTIVE" = true ] || die "The Origin Certificate can't be used: $problem."
+        warn "That can't be used: $problem."
+        cert_file=""; key_file=""
+    done
+    CLOUDFLARE_ORIGIN_CERT="$(printf '%s\n' "$cert" | openssl base64 -A)"
+    CLOUDFLARE_ORIGIN_KEY="$(printf '%s\n' "$key" | openssl base64 -A)"
+    ok "$(origin_cert_summary)"
+    info "D-cubby keeps a copy in .env (and in backups, encrypted), so you can delete $key_file."
+}
+
+# DROP_ADDRESS: the DNS-only name for network drop folders, or empty for none.
+configure_drop_address() {
+    local domain="$1" drop="${DROP_ADDRESS:-}" resolved problem
+    echo ""
+    echo "Network drop folders (Finder, Windows Explorer) send each file whole, and Cloudflare's"
+    echo "proxy refuses anything over 100 MB. A second name for drop folders, set to DNS only in"
+    echo "Cloudflare, sends them straight to this server. That name shows this server's IP"
+    echo "address, which the proxy otherwise hides. Without it, drops work up to 100 MB a file."
+    if [ "$INTERACTIVE" = true ]; then
+        if ! yes_no "Give drop folders their own address?" y; then
+            DROP_ADDRESS=""
+            return 0
+        fi
+        [ -n "$drop" ] || drop="drop.$domain"
+    fi
+    while true; do
+        [ "$INTERACTIVE" = true ] && ask drop "Drop folder address" "$drop"
+        drop="$(printf '%s' "$drop" | tr '[:upper:]' '[:lower:]' | sed -e 's#^https\{0,1\}://##' -e 's#/.*##')"
+        [ -n "$drop" ] || break
+        if [ "$drop" = "$domain" ]; then problem="it must differ from $domain"
+        else case "$drop" in *.*) break ;; esac; problem="enter a full name like drop.$domain"; fi
+        [ "$INTERACTIVE" = true ] || die "DROP_ADDRESS: $problem"
+        warn "That can't be used: $problem."
+        drop="drop.$domain"
+    done
+    DROP_ADDRESS="$drop"
+    [ -n "$drop" ] || return 0
+    resolved="$(resolve_names "$drop")"
+    if [ -n "$resolved" ]; then ok "$drop points to: $resolved— make sure that's this server, not Cloudflare."
+    else warn "$drop doesn't resolve yet. Add its DNS record (DNS only) pointing at this server."; fi
+}
+
+# The addresses a name resolves to, separated by spaces (empty when it doesn't resolve).
+resolve_names() {
+    if command -v getent >/dev/null 2>&1; then getent hosts "$1" 2>/dev/null | awk '{print $1}' | sort -u | tr '\n' ' ' || true
+    elif command -v host >/dev/null 2>&1; then host "$1" 2>/dev/null | awk '/has (IPv6 )?address/ {print $NF}' | tr '\n' ' ' || true; fi
+}
+
+# What to set in Cloudflare's dashboard. Printed after the address step and the install.
+cloudflare_steps() {
+    [ "${CADDY_TLS:-}" = cloudflare ] || return 0
+    echo ""
+    echo "  In Cloudflare's dashboard for ${CADDY_SITE_ADDRESS}:"
+    echo "  - DNS: the record for ${CADDY_SITE_ADDRESS} points at this server and is Proxied (orange cloud)."
+    if [ -n "${DROP_ADDRESS:-}" ]; then
+        echo "  - DNS: the record for ${DROP_ADDRESS} points at this server and is DNS only (grey"
+        echo "    cloud). Ports 80 and 443 must stay open to everyone, for its Let's Encrypt certificate."
+    fi
+    echo "  - SSL/TLS: encryption mode Full (strict). With Flexible, pages redirect in a loop."
+    echo -e "  Then check it with: ${BOLD}$(cli_hint check)${NC}"
+}
+
 configure_address() {
     step "Address"
     echo "With a domain name pointing at this server, D-cubby gets a free HTTPS certificate"
@@ -1105,22 +1289,27 @@ configure_address() {
     echo "On a private network without a domain, D-cubby can make its own HTTPS certificates:"
     echo "each computer then trusts D-cubby's certificate authority once. The Mac app and"
     echo "network drops (Finder, Windows Explorer) need HTTPS. Plain HTTP works in a browser only."
-    local mode domain host port
+    echo "Behind Cloudflare's proxy, D-cubby uses a Cloudflare Origin Certificate instead."
+    local mode domain host port prev_tls="${CADDY_TLS:-}"
     # Default to HTTPS (recommended) unless the current settings use plain HTTP or LAN HTTPS.
     case "${CADDY_SITE_ADDRESS:-}" in :*) mode=http ;; *) mode=https ;; esac
     [ "${CADDY_TLS:-}" = internal ] && mode=lan
-    [ -n "${APP_DOMAIN:-}" ] && mode=https
+    [ "${CADDY_TLS:-}" = cloudflare ] && mode=cloudflare
+    if [ -n "${APP_DOMAIN:-}" ]; then
+        if [ "${CADDY_TLS:-}" = cloudflare ]; then mode=cloudflare; else mode=https; fi
+    fi
     if [ -n "${APP_HOST:-}" ]; then
         if [ "${CADDY_TLS:-}" = internal ]; then mode=lan; else mode=http; fi
     fi
     choose mode "How will people reach D-cubby?" \
         "https|A domain name, with HTTPS (recommended)" \
+        "cloudflare|A domain name behind Cloudflare's proxy (Cloudflare Origin Certificate)" \
         "lan|An address on this network, with HTTPS from D-cubby's own certificate authority" \
         "http|An IP address or local name, plain HTTP (browsers only)"
 
     if [ "$mode" = lan ]; then
         configure_lan_https
-    elif [ "$mode" = https ]; then
+    elif [ "$mode" = https ] || [ "$mode" = cloudflare ]; then
         domain="${APP_DOMAIN:-${CADDY_SITE_ADDRESS:-}}"
         while true; do
             ask domain "Domain name (e.g. dam.example.org)" "$domain"
@@ -1129,19 +1318,24 @@ configure_address() {
             [ "$INTERACTIVE" = true ] || die "APP_DOMAIN must be a domain name"
             echo "Enter a full domain name like dam.example.org."
         done
-        local resolved=""
-        # Lookups fail (non-zero) when the name doesn't resolve yet; that's reported below.
-        if command -v getent >/dev/null 2>&1; then resolved="$(getent hosts "$domain" 2>/dev/null | awk '{print $1}' | sort -u | tr '\n' ' ' || true)"
-        elif command -v host >/dev/null 2>&1; then resolved="$(host "$domain" 2>/dev/null | awk '/has (IPv6 )?address/ {print $NF}' | tr '\n' ' ' || true)"; fi
-        if [ -n "$resolved" ]; then
-            ok "$domain points to: $resolved— make sure that's this server."
-        else
+        local resolved
+        resolved="$(resolve_names "$domain")"
+        if [ -z "$resolved" ]; then
             warn "$domain doesn't resolve yet. Create a DNS A/AAAA record pointing at this server; HTTPS starts working once it does."
+        elif [ "$mode" = cloudflare ]; then
+            ok "$domain points to: $resolved(with the record Proxied, these are Cloudflare's addresses)."
+        else
+            ok "$domain points to: $resolved— make sure that's this server."
         fi
         HTTP_PORT=80; HTTPS_PORT=443
         CADDY_SITE_ADDRESS="$domain"
         CADDY_EXTRA_NAMES=""; CADDY_DEFAULT_SNI=""
         CADDY_TLS=auto
+        if [ "$mode" = cloudflare ]; then
+            CADDY_TLS=cloudflare
+            configure_origin_cert "$domain"
+            configure_drop_address "$domain"
+        fi
         APP_URL="https://$domain"
         RAILS_DISABLE_SSL=false
         # A server with a public domain is found by its name; nothing to announce.
@@ -1197,7 +1391,13 @@ configure_address() {
         port_in_use "$HTTP_PORT" && warn "Port $HTTP_PORT is already in use on this server; D-cubby can't start until it's free."
         [ "$mode" != http ] && port_in_use "$HTTPS_PORT" && warn "Port $HTTPS_PORT is already in use on this server."
     fi
+    if [ "$CADDY_TLS" != cloudflare ]; then
+        CLOUDFLARE_ORIGIN_CERT=""; CLOUDFLARE_ORIGIN_KEY=""; DROP_ADDRESS=""
+        # start_stack takes the certificate and key out of Caddy's data.
+        [ "$prev_tls" = cloudflare ] && REMOVE_ORIGIN=true
+    fi
     ok "D-cubby will be at $APP_URL"
+    cloudflare_steps
 }
 
 configure_storage() {
@@ -1445,6 +1645,7 @@ MIN_PASSPHRASE=12
 # server's own (its address, ports, folders, database password and tuning, and its backups:
 # the folder, passphrase and off-site bucket it was set up with).
 SERVER_KEYS="APP_VERSION APP_URL CADDY_SITE_ADDRESS CADDY_EXTRA_NAMES CADDY_DEFAULT_SNI CADDY_TLS RAILS_DISABLE_SSL HTTP_PORT HTTPS_PORT
+CLOUDFLARE_ORIGIN_CERT CLOUDFLARE_ORIGIN_KEY DROP_ADDRESS DROP_SITE
 BONJOUR BONJOUR_NAME BONJOUR_INSTANCE COMPOSE_PROFILES POSTGRES_PASSWORD
 STORAGE_HOST_PATH WATCHED_MOUNTS WATCHED_FOLDER_KEEP_ORIGINALS BACKUP_HOST_PATH BACKUP_PASSPHRASE
 BACKUP_OFFSITE_ENDPOINT BACKUP_OFFSITE_REGION BACKUP_OFFSITE_BUCKET BACKUP_OFFSITE_PREFIX
@@ -2121,6 +2322,7 @@ review() {
         value="${!key:-}"
         [ -z "$value" ] && continue
         if is_secret "$key"; then value="$(mask "$value")"; fi
+        [ "$key" = CLOUDFLARE_ORIGIN_CERT ] && value="$(origin_cert_summary)"
         printf "  %-26s %s\n" "$key" "$value"
     done
     local question="Save these settings?"
@@ -2224,6 +2426,32 @@ save_local_ca() {
     dc "$ENV_FILE" up -d --remove-orphans 2> >(drop_compose_noise)
 }
 
+# Before the stack starts, behind Cloudflare: put the Origin Certificate and key from .env
+# into the caddy_data volume when they differ. Returns 0 when Caddy must restart to use them.
+# After a switch away from Cloudflare, deletes them from the volume instead.
+sync_origin_cert() {
+    local out
+    if [ "${CADDY_TLS:-}" != cloudflare ]; then
+        [ "$REMOVE_ORIGIN" = true ] && caddy_sh "rm -f $ORIGIN_DIR/origin.crt $ORIGIN_DIR/origin.key" >/dev/null
+        return 1
+    fi
+    [ -n "${CLOUDFLARE_ORIGIN_CERT:-}" ] && [ -n "${CLOUDFLARE_ORIGIN_KEY:-}" ] ||
+        die "Behind Cloudflare, .env needs the Origin Certificate and its key: run $(cli_hint reconfigure)."
+    out="$(printf '%s\n%s\n' "$CLOUDFLARE_ORIGIN_CERT" "$CLOUDFLARE_ORIGIN_KEY" | caddy_sh "
+        set -e
+        read -r cert; read -r key
+        t=\$(mktemp -d)
+        printf '%s' \"\$cert\" | base64 -d > \"\$t/origin.crt\"
+        printf '%s' \"\$key\" | base64 -d > \"\$t/origin.key\"
+        if cmp -s \"\$t/origin.crt\" $ORIGIN_DIR/origin.crt && cmp -s \"\$t/origin.key\" $ORIGIN_DIR/origin.key; then exit 0; fi
+        mkdir -p $ORIGIN_DIR
+        chmod 700 $ORIGIN_DIR
+        cp \"\$t/origin.crt\" \"\$t/origin.key\" $ORIGIN_DIR/
+        chmod 600 $ORIGIN_DIR/origin.key
+        echo replaced")" || die "Couldn't put the Origin Certificate into Caddy's data."
+    [ "$out" = replaced ]
+}
+
 # How to trust the authority: printed after installs that use LAN HTTPS.
 ca_cert_hint() {
     [ "${CADDY_TLS:-}" = internal ] || return 0
@@ -2243,6 +2471,7 @@ start_stack() {
     prepare_images
     local restart_caddy=false
     sync_local_ca && restart_caddy=true
+    sync_origin_cert && restart_caddy=true
     dc "$ENV_FILE" up -d --remove-orphans
     [ "$restart_caddy" = true ] && dc "$ENV_FILE" restart caddy 2> >(drop_compose_noise)
     info "Waiting for the app to be ready (first start creates the database)…"
@@ -2591,6 +2820,7 @@ if [ "$MODE" = check ]; then
             echo "FAIL https: Caddy has no certificate authority yet (is D-cubby running?)"; status=1
         fi
     fi
+    [ "${CADDY_TLS:-}" = cloudflare ] && { run_check cloudflare || status=1; }
     if [ "${BONJOUR:-}" = on ]; then
         name="${BONJOUR_NAME:-dcubby.local}"
         is_macos && name="$(mac_local_name)"
@@ -2838,6 +3068,7 @@ start_stack
 echo ""
 ok "D-cubby is running at ${BOLD}${APP_URL}${NC}"
 ca_cert_hint
+cloudflare_steps
 if [ "$RAILS_DISABLE_SSL" = true ]; then
     echo "  Open it by typing the whole address, http:// included, then bookmark it."
 fi
