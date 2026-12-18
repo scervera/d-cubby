@@ -1,6 +1,6 @@
 La entrega por red permite copiar archivos a D-cubby desde tu propia computadora, directamente desde **Finder** (Mac), el **Explorador de archivos de Windows** o **Cyberduck**, sin abrir D-cubby. La carpeta de entrega aparece como una unidad de red. D-cubby importa cada archivo y se lo atribuye a la persona que lo dejó.
 
-Por detrás se usa WebDAV, una forma estándar de compartir carpetas por la web, en la misma dirección segura (HTTPS) que D-cubby.
+Por detrás se usa WebDAV, una forma estándar de compartir carpetas por la web, en una dirección segura (HTTPS): normalmente la del propio D-cubby, o una dirección aparte para las carpetas de entrega que haya configurado tu administrador. Usa siempre la dirección que aparece en **Cómo conectarse**.
 
 ## Qué necesitas
 
@@ -45,6 +45,7 @@ Copia los archivos a la carpeta como en cualquier otra carpeta. Puedes crear sub
 - Los archivos mayores que el **Tamaño máximo** de la carpeta se rechazan antes de subirse.
 - D-cubby rechaza una entrega que dejaría menos de 2 GB libres en el servidor.
 - Tras 10 contraseñas incorrectas para un mismo correo en 15 minutos, o 20 desde una misma computadora en 5 minutos, se rechazan los inicios de sesión desde ella durante unos minutos.
+- Si D-cubby está detrás del proxy de Cloudflare sin una dirección aparte para las carpetas de entrega, se rechazan los archivos de más de 100 MB.
 
 ## Si algo no funciona
 
@@ -53,3 +54,4 @@ Copia los archivos a la carpeta como en cualquier otra carpeta. Puedes crear sub
 - **"Network drops need HTTPS" al marcar la casilla:** el servidor usa HTTP simple; consulta Qué necesitas.
 - **Windows no puede conectar la unidad:** el servicio **Cliente web** (WebClient) debe estar en ejecución (Servicios → Cliente web → Iniciar, tipo de inicio Automático).
 - **Windows rechaza archivos de más de unos 50 MB:** es un límite del propio Windows. Un administrador puede aumentar `FileSizeLimitInBytes` en `HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\WebClient\Parameters` (hasta `4294967295`) y reiniciar el servicio Cliente web. Cyberduck no tiene ese límite.
+- **Fallan los archivos de más de 100 MB (error 413):** D-cubby está detrás del proxy de Cloudflare, que rechaza archivos más grandes. Un administrador puede dar a las carpetas de entrega su propia dirección con `dcubby reconfigure` en el servidor. Después, vuelve a conectarte con la nueva dirección de **Cómo conectarse**.

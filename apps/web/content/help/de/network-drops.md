@@ -1,6 +1,6 @@
 Mit der Netzwerkablage kopieren Personen Dateien von ihrem eigenen Computer in D-cubby, direkt aus dem **Finder** (Mac), dem **Windows Explorer** oder **Cyberduck**, ohne D-cubby zu öffnen. Der Ablageordner erscheint wie ein Netzlaufwerk. D-cubby importiert jede Datei und schreibt sie der Person gut, die sie abgelegt hat.
 
-Im Hintergrund wird dafür WebDAV verwendet, ein Standardverfahren, um Ordner über das Web freizugeben, und zwar über dieselbe sichere (HTTPS-)Adresse wie D-cubby.
+Im Hintergrund wird dafür WebDAV verwendet, ein Standardverfahren, um Ordner über das Web freizugeben, und zwar über eine sichere (HTTPS-)Adresse: meist die von D-cubby selbst oder eine eigene Adresse für Ablageordner, die deine Administration eingerichtet hat. Verwende immer die Adresse aus **So verbindest du dich**.
 
 ## Was du brauchst
 
@@ -45,6 +45,7 @@ Kopiere Dateien in den Ordner, wie du es mit jedem anderen Ordner tun würdest. 
 - Dateien, die größer als die **Max. Dateigröße** des Ordners sind, werden vor dem Hochladen abgelehnt.
 - D-cubby lehnt eine Ablage ab, nach der auf dem Server weniger als 2 GB frei wären.
 - Nach 10 falschen Passwörtern für dieselbe E-Mail-Adresse innerhalb von 15 Minuten oder 20 von einem Computer innerhalb von 5 Minuten werden Anmeldungen von dort einige Minuten lang abgelehnt.
+- Läuft D-cubby hinter dem Proxy von Cloudflare ohne eigene Adresse für Ablageordner, werden Dateien über 100 MB abgelehnt.
 
 ## Wenn etwas nicht funktioniert
 
@@ -53,3 +54,4 @@ Kopiere Dateien in den Ordner, wie du es mit jedem anderen Ordner tun würdest. 
 - **„Network drops need HTTPS“ beim Anhaken des Kästchens:** Der Server verwendet reines HTTP; siehe „Was du brauchst“.
 - **Windows kann das Laufwerk nicht verbinden:** Der Dienst **WebClient** muss laufen (Dienste → WebClient → Starten, Starttyp Automatisch).
 - **Windows lehnt Dateien über etwa 50 MB ab:** Das ist die eigene Grenze von Windows. Eine Administration kann `FileSizeLimitInBytes` unter `HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\WebClient\Parameters` erhöhen (bis zu `4294967295`) und den Dienst WebClient neu starten. Cyberduck hat keine solche Grenze.
+- **Dateien über 100 MB schlagen fehl (Fehler 413):** D-cubby läuft hinter dem Proxy von Cloudflare, der größere Dateien ablehnt. Eine Administration kann den Ablageordnern mit `dcubby reconfigure` auf dem Server eine eigene Adresse geben. Verbinde dich danach erneut mit der neuen Adresse aus **So verbindest du dich**.

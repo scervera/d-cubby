@@ -2,8 +2,8 @@
 
 Network drops let people copy files into a watched folder from their own computer, with
 Finder, Windows File Explorer or Cyberduck. D-cubby imports each file and credits it to the
-person who dropped it. Drops use WebDAV over HTTPS at your D-cubby address, so no extra port
-is opened.
+person who dropped it. Drops use WebDAV over HTTPS at your D-cubby address (or, behind
+Cloudflare's proxy, a separate drop folder address), so no extra port is opened.
 
 ## Before you start
 
@@ -16,6 +16,11 @@ is opened.
   `dcubby ca-cert`. Finder and Windows refuse to connect until it does. With a `.local`
   address such as `https://dcubby.local/dav/photo-inbox/`, the drop address keeps working
   when the server's IP address changes.
+- **Behind Cloudflare's proxy,** files over 100 MB need a drop folder address set to DNS only:
+  Cloudflare refuses larger requests, and Finder and Windows send each file whole. The
+  installer asks for one; see
+  [Drop folder address](../01-INSTALL/README.md#drop-folder-address). Without it, drops work
+  on the main address up to 100 MB a file.
 - **The folder must already be a watched folder** (Settings → Watched folders).
 
 ## Turn drops on for a folder (owners and admins)
@@ -85,6 +90,7 @@ disables their account.
   computer in 5 minutes, D-cubby stops accepting sign-ins from that email or computer for a
   few minutes.
 - **Your folder only:** moving or copying a file out of your drop folder is refused.
+- **Behind Cloudflare without a drop folder address:** 100 MB a file.
 
 ## Troubleshooting
 
@@ -94,6 +100,9 @@ disables their account.
   HTTPS):** the computer doesn't trust D-cubby's certificate authority yet, or you're using
   another address than the one chosen at install. See
   [LAN HTTPS](../01-INSTALL/README.md#lan-https).
+- **Behind Cloudflare, files over 100 MB fail (error 413):** the drop goes through
+  Cloudflare's proxy. Set up a [drop folder address](../01-INSTALL/README.md#drop-folder-address),
+  then reconnect with the address the How to connect panel shows.
 - **The password is refused:**
   - Use an app password, not your account password, with the email you sign in with.
   - Check that the app password hasn't been revoked. A password change revokes them all.

@@ -12,6 +12,7 @@ D-cubby is built on the [`dam`](https://github.com/scervera/dam) Rails engine an
 
 - [Install](#install)
 - [LAN HTTPS](#lan-https)
+- [Behind Cloudflare](#behind-cloudflare)
 - [Network drops](#network-drops)
 - [S3 storage](#s3-storage)
 - [Everyday commands](#everyday-commands)
@@ -41,7 +42,8 @@ D-cubby runs as a few Docker containers on one server.
   automatically. On a private network without a domain, choose **LAN HTTPS**: D-cubby makes
   its own certificates, and each computer trusts it once (see [LAN HTTPS](#lan-https)).
   Plain HTTP over the server's IP address also works, but only in a browser: the Mac app
-  and network drops need HTTPS.
+  and network drops need HTTPS. Behind Cloudflare's proxy, D-cubby uses a Cloudflare Origin
+  Certificate instead (see [Behind Cloudflare](#behind-cloudflare)).
 
 ### Run the installer
 
@@ -103,7 +105,7 @@ The installer asks a few questions and tests each answer live before saving:
 
 | Step | What it asks |
 |------|--------------|
-| Address | Domain name (HTTPS), an address on your network with LAN HTTPS, or IP address (plain HTTP) |
+| Address | Domain name (HTTPS), a domain behind Cloudflare's proxy, an address on your network with LAN HTTPS, or IP address (plain HTTP) |
 | Upload size | Largest file people may upload |
 | File storage | This server's disk (a Docker volume or a folder you choose), or S3-compatible storage (AWS S3, Cloudflare R2, Backblaze B2, Wasabi, your own MinIO/Garage) |
 | Watched folders | Optional folders on this server (local disks, USB drives, mounted NAS shares) to import files from |
@@ -166,6 +168,20 @@ the certificate and the Mac app reports an App Transport Security error.
 The authority stays the same through a reset or a restore: `.env` and backups keep a copy.
 Step-by-step instructions for each kind of computer are in the
 [install guide](DOCUMENTATION/01-INSTALL/README.md#lan-https).
+
+## Behind Cloudflare
+
+If your domain's DNS is on Cloudflare, D-cubby can sit behind its proxy (the orange cloud).
+Create an Origin Certificate in Cloudflare (**SSL/TLS → Origin Server**), save the
+certificate and key as two files on the server, set the DNS record to **Proxied** and the
+encryption mode to **Full (strict)**. Then choose *A domain name behind Cloudflare's proxy*
+at the installer's address step. D-cubby serves that certificate, takes each visitor's
+address from Cloudflare, and `dcubby check` tests the setup.
+
+Cloudflare refuses requests over 100 MB, so the web app uploads in pieces. Finder and
+Windows send drops whole: give drop folders their own **DNS only** address (the installer
+asks) for larger files. Details in the
+[install guide](DOCUMENTATION/01-INSTALL/README.md#behind-cloudflare).
 
 ## Network drops
 
@@ -439,6 +455,9 @@ export OPTIONAL_GEMS=sync DAM_SYNC_GITHUB_TOKEN="$(gh auth token)"   # your gh l
 - **LAN HTTPS: "not secure", or an App Transport Security error in the Mac app:** the
   computer doesn't trust D-cubby's certificate authority yet, or you opened another address
   than the one chosen at install. See [LAN HTTPS](#lan-https).
+- **Behind Cloudflare: too many redirects, or error 413, 521, 522, 524, 525 or 526:** see the
+  [install guide's troubleshooting](DOCUMENTATION/01-INSTALL/README.md#troubleshooting).
+  Most often: set the encryption mode to **Full (strict)**, and run `dcubby check`.
 - **Uploads fail with a folder you chose for files:** the app runs as user id 1000 —
   `sudo chown -R 1000:1000 /your/folder`.
 - **With S3 storage, uploads go through the server:** run `dcubby check`, which says why

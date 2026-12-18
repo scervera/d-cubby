@@ -20,6 +20,8 @@ few Docker containers on one server.
   its own certificates, and each computer trusts it once (see [LAN HTTPS](#lan-https)).
   Plain HTTP over the server's IP address also works, but only in a browser: the Mac app
   and network drops need HTTPS.
+- **Using Cloudflare's proxy?** D-cubby can sit behind it with a Cloudflare Origin
+  Certificate (see [Behind Cloudflare](#behind-cloudflare)).
 
 ## Install
 
@@ -81,7 +83,7 @@ The installer asks a few questions and tests each answer live before saving:
 
 | Step | What it asks |
 |------|--------------|
-| Address | Domain name (HTTPS), an address on your network with LAN HTTPS, or IP address (plain HTTP) |
+| Address | Domain name (HTTPS), a domain behind Cloudflare's proxy, an address on your network with LAN HTTPS, or IP address (plain HTTP) |
 | Upload size | Largest file people may upload |
 | File storage | This server's disk (a Docker volume or a folder you choose), or S3-compatible storage (AWS S3, Cloudflare R2, Backblaze B2, Wasabi, your own MinIO/Garage). For a folder, the installer lists this server's disks, then the folders at the top of the one you pick; you can create a new folder there or type a full path |
 | Watched folders | Optional folders on this server (local disks, USB drives, mounted NAS shares) to import files from, picked the same way |
@@ -209,6 +211,108 @@ covers if you kept it.
 Settings in `.env`: `BONJOUR` (`on`/`off`), `BONJOUR_NAME`, `BONJOUR_INSTANCE` (the name shown
 in lists, `D-cubby` by default) and `CADDY_EXTRA_NAMES` (more addresses on the certificate).
 
+## Behind Cloudflare
+
+If your domain's DNS is on Cloudflare, D-cubby can sit behind Cloudflare's proxy (the orange
+cloud). Visitors then connect to Cloudflare, which hides the server's IP address and filters
+attacks, and Cloudflare connects to D-cubby. D-cubby uses a **Cloudflare Origin Certificate**
+instead of one from Let's Encrypt. Only Cloudflare trusts it, so the site then works only
+through the proxy.
+
+Choose this only if you want the proxy. Without Cloudflare, or with the record set to
+DNS only, the usual choice (*A domain name, with HTTPS*) is simpler.
+
+### Before you install
+
+In Cloudflare's dashboard for your domain:
+
+1. **Create the certificate:** open **SSL/TLS → Origin Server → Create Certificate**. Keep
+   the suggested names (`*.example.org` and `example.org`), or enter your D-cubby name, and
+   keep the **PEM** format. Copy the certificate and the private key into two files on the
+   server, for example `origin.pem` and `origin.key`. Cloudflare shows the key only once.
+2. **Point the name at the server:** an `A` (or `AAAA`) record for `dam.example.org` with the
+   server's IP address, set to **Proxied**.
+3. **Set the encryption mode:** **SSL/TLS → Overview → Full (strict)**. With *Flexible*,
+   Cloudflare talks to D-cubby over plain HTTP, D-cubby sends it back to HTTPS, and pages
+   redirect in a loop.
+
+On the server, port 443 must be open to Cloudflare's addresses. With a drop folder address
+(below), ports 80 and 443 must be open to everyone.
+
+### Choosing it in the installer
+
+Run `dcubby install` and choose *A domain name behind Cloudflare's proxy (Cloudflare Origin
+Certificate)* at the address step. The installer:
+
+- asks for the two files, and checks that the certificate comes from Cloudflare's Origin CA,
+  that the key belongs to it, that it covers your domain and that it hasn't ended. It says why
+  when it can't use them, and asks again.
+- offers a separate address for network drop folders (see below).
+- lists what to set in Cloudflare.
+
+To move a running server behind the proxy, run `dcubby reconfigure --specify` and choose
+**Address and HTTPS**. Relative file names are read from the folder you run the command in.
+For an unattended install, see [Automating the install](#automating-the-install).
+
+`.env` keeps a copy of the certificate and key, so you can delete the key file afterwards.
+Each backup saves them with the settings, encrypted with the backup passphrase. Restoring a
+backup onto another server keeps that server's own certificate, as it keeps its address.
+
+### What changes behind the proxy
+
+- **Visitors' addresses:** requests reach D-cubby from Cloudflare's addresses. D-cubby takes
+  each visitor's real address from Cloudflare's `CF-Connecting-IP` header, but only when the
+  request comes from Cloudflare, so the sign-in limits and the drop log see visitors, not
+  Cloudflare. Each release ships Cloudflare's current list of addresses: keep D-cubby
+  upgraded.
+- **100 MB per request:** Cloudflare refuses any single request over 100 MB (on the Free and
+  Pro plans). The upload window and drop zones send files in pieces, or straight to the
+  bucket with [S3 storage](#s3-storage), so they upload files of any allowed size. Things that
+  send a whole file in one request are limited to 100 MB: older versions of the Mac app,
+  scripts that use `POST /api/v1/assets`, and network drops without a drop folder address.
+- **100 seconds per answer:** Cloudflare gives up (error 524) when D-cubby takes longer to
+  answer. Uploads finish in the background, so they don't hit it.
+
+### Drop folder address
+
+Finder and Windows File Explorer send each dropped file whole, so behind the proxy
+[network drops](../04-USING/network-drops.md) are limited to 100 MB a file. A second name
+for drop folders, set to **DNS only** (the grey cloud), sends them straight to the server.
+The installer suggests `drop.` followed by your D-cubby name, for example
+`drop.dam.example.org`.
+
+- Add an `A` (or `AAAA`) record for that name with the server's IP address, set to
+  **DNS only**.
+- D-cubby gets a Let's Encrypt certificate for it, so ports 80 and 443 must stay open to
+  everyone, not only to Cloudflare.
+- It serves only the drop folders (`/dav`). Any other page redirects to the main address.
+- Each folder's **How to connect** panel, the Mac app and the drop folder instructions use
+  it.
+
+The drop address shows the server's real IP address, which the proxy otherwise hides.
+Without it, drops still work on the main address, up to 100 MB a file.
+
+### Checking it
+
+`dcubby check`, and the **Cloudflare proxy** test in **Settings → System status**, check
+that:
+
+- the certificate is a Cloudflare Origin Certificate for your domain, and when it ends
+- the site answers through Cloudflare (the record is Proxied)
+- the encryption mode isn't Flexible
+- the drop folder address is DNS only and reaches this server
+
+From 30 days before the certificate ends, System status shows a warning. With email
+set up, D-cubby also emails the owner and admins 30, 14, 7, 3 and 1 days
+before, and every day after it has ended. Origin Certificates last up to 15 years; to replace
+one, create a new certificate in Cloudflare, then run:
+
+```bash
+dcubby reconfigure --origin-cert new-origin.pem --origin-key new-origin.key
+```
+
+and press Enter to keep each of the other answers.
+
 ## S3 storage
 
 With S3-compatible storage, browsers upload files straight into the bucket, in 16 MB parts,
@@ -246,7 +350,7 @@ anyway, set `S3_DIRECT_UPLOADS=false` in `.env` and run `dcubby restart`.
 | Task | Command |
 |------|---------|
 | Change settings | `dcubby reconfigure` (all of them, in order) · `dcubby reconfigure --specify` (pick one group, such as email or backups) |
-| Test storage, email, AI and faces | `dcubby check --test-email you@example.org` |
+| Test storage, email, AI and faces (and, behind Cloudflare, the proxy and certificate) | `dcubby check --test-email you@example.org` |
 | LAN HTTPS: save the certificate computers must trust | `dcubby ca-cert` (or `http://<address>/trust` on each computer) |
 | Upgrade | `dcubby upgrade` |
 | Status / logs | `dcubby status` · `dcubby logs` |
@@ -458,10 +562,44 @@ DAM_AI_PROVIDER=anthropic DAM_AI_API_KEY=sk-ant-… \
 ./install.sh --non-interactive
 ```
 
+Behind Cloudflare's proxy, add `CADDY_TLS=cloudflare`, the certificate files and, for a drop
+folder address, `DROP_ADDRESS` (leave it out for none):
+
+```bash
+APP_DOMAIN=dam.example.org CADDY_TLS=cloudflare DROP_ADDRESS=drop.dam.example.org \
+./install.sh --non-interactive --origin-cert origin.pem --origin-key origin.key
+```
+
 ## Troubleshooting
 
 - **The site doesn't load over HTTPS:** check that the domain's DNS points at the server
   and that ports 80 and 443 are open; `docker compose logs caddy` shows certificate errors.
+- **Behind Cloudflare: "Too many redirects" (`ERR_TOO_MANY_REDIRECTS`):** Cloudflare's
+  encryption mode is *Flexible*. Set **SSL/TLS → Overview** to **Full (strict)**.
+- **Behind Cloudflare: error 526 (invalid SSL certificate):** Cloudflare doesn't accept
+  D-cubby's certificate. Run `dcubby check`: it says whether the certificate has ended or is
+  for another name. Replace it as in [Checking it](#checking-it).
+- **Behind Cloudflare: error 525 (SSL handshake failed):** Cloudflare reached the server but
+  couldn't start HTTPS with it. Check that D-cubby runs (`dcubby status`) and look for
+  certificate errors in `dcubby logs caddy`. If the certificate is missing from Caddy's data,
+  `dcubby reconfigure` puts it back from `.env` (press Enter to keep each answer).
+- **Behind Cloudflare: error 521 or 522:** Cloudflare can't reach the server. Check that
+  D-cubby runs and that the firewall lets Cloudflare's addresses reach port 443.
+- **Behind Cloudflare: error 413 (Request Entity Too Large):** something sent more than
+  100 MB in one request, which Cloudflare refuses. Update the Mac app. Give network drops a
+  [drop folder address](#drop-folder-address). Scripts should use the upload API, which sends
+  files in pieces, instead of `POST /api/v1/assets`. A file over D-cubby's own size limit gets
+  D-cubby's message instead, which names the limit.
+- **Behind Cloudflare: error 524 (a timeout occurred):** D-cubby took more than 100 seconds to
+  answer. Uploads finish in the background and don't cause it. If it happens elsewhere, check
+  that the server isn't overloaded (`dcubby status`, `dcubby logs api`).
+- **Behind Cloudflare: the drop folder address has no certificate:** its record must be
+  **DNS only**, and ports 80 and 443 open to everyone, for Let's Encrypt. `dcubby check` says
+  which.
+- **The proxy is on, but D-cubby was installed with *A domain name, with HTTPS*:** it works,
+  but D-cubby sees Cloudflare's addresses instead of visitors', and drops over 100 MB fail.
+  Run `dcubby reconfigure --specify`, choose **Address and HTTPS**, then *behind Cloudflare's
+  proxy*.
 - **LAN HTTPS: "not secure", or an App Transport Security error in the Mac app:** the
   computer doesn't trust D-cubby's certificate authority yet, or you opened another address
   than the one chosen at install (the certificate is only valid for that one). See

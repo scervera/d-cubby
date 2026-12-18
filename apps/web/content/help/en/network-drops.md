@@ -1,6 +1,6 @@
 Network drops let people copy files into D-cubby from their own computer, straight from **Finder** (Mac), **Windows File Explorer** or **Cyberduck**, without opening D-cubby. The drop folder appears like a network drive. D-cubby imports each file and credits it to the person who dropped it.
 
-Behind the scenes this uses WebDAV, a standard way to share folders over the web, on the same secure (HTTPS) address as D-cubby.
+Behind the scenes this uses WebDAV, a standard way to share folders over the web, on a secure (HTTPS) address: usually D-cubby's own, or a separate drop folder address your administrator set up. Always use the address shown in **How to connect**.
 
 ## What you need
 
@@ -45,6 +45,7 @@ Copy files into the folder as you would into any folder. You can make subfolders
 - Files larger than the folder's **Max file size** are refused before they upload.
 - D-cubby refuses a drop that would leave less than 2 GB free on the server.
 - After 10 wrong passwords for one email within 15 minutes, or 20 from one computer within 5 minutes, sign-ins from it are refused for a few minutes.
+- If D-cubby is behind Cloudflare's proxy without a separate drop folder address, files over 100 MB are refused.
 
 ## If something doesn't work
 
@@ -53,3 +54,4 @@ Copy files into the folder as you would into any folder. You can make subfolders
 - **"Network drops need HTTPS" when ticking the box:** the server uses plain HTTP; see What you need.
 - **Windows can't map the drive:** the **WebClient** service must be running (Services → WebClient → Start, startup type Automatic).
 - **Windows refuses files over about 50 MB:** that's Windows' own limit. An administrator can raise `FileSizeLimitInBytes` under `HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\WebClient\Parameters` (up to `4294967295`) and restart the WebClient service. Cyberduck has no such limit.
+- **Files over 100 MB fail (error 413):** D-cubby is behind Cloudflare's proxy, which refuses larger files. An administrator can give drop folders their own address with `dcubby reconfigure` on the server. Then connect again with the new address from **How to connect**.
