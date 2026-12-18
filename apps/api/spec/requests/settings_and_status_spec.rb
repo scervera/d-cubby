@@ -61,6 +61,20 @@ RSpec.describe "Organization, config and system status", type: :request do
     expect(json["ca_trust_url"]).to be_nil
   end
 
+  it "gives the address that lists every drop folder, on the drop folder address behind Cloudflare" do
+    allow(Dam.config).to receive(:drop_root).and_return("/drops")
+    with_env("APP_URL" => "https://dam.example.org", "CADDY_TLS" => "auto") { get "/api/v1/config", headers: auth_headers(viewer) }
+    expect(json["network_drops"]).to include("available" => true, "url" => "https://dam.example.org/dav/")
+
+    with_env("APP_URL" => "https://dam.example.org", "CADDY_TLS" => "cloudflare", "DROP_ADDRESS" => "drop.example.org") do
+      get "/api/v1/config", headers: auth_headers(viewer)
+    end
+    expect(json["network_drops"]["url"]).to eq("https://drop.example.org/dav/")
+
+    with_env("APP_URL" => "http://10.0.0.5") { get "/api/v1/config", headers: auth_headers(viewer) }
+    expect(json["network_drops"]).to include("available" => false, "url" => nil)
+  end
+
   it "adds feature flags for signed-in users" do
     with_env(SECRETS.merge("DAM_MAX_FILE_SIZE_GB" => "5")) { get "/api/v1/config", headers: auth_headers(viewer) }
 

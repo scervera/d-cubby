@@ -33,9 +33,10 @@ module Api
             # Public beta: false until the organization acknowledged the beta notice (setup
             # asks for it; older workspaces see a notice until an admin acknowledges it).
             beta_acknowledged: org&.beta_acknowledged? == true,
-            # Whether watched folders can take drops over WebDAV, and if not, why.
-            network_drops: { available: NetworkDrops.root.present? && NetworkDrops.unavailable_reason.nil?,
-                             reason: NetworkDrops.root.present? ? NetworkDrops.unavailable_reason : "Network drops aren't set up on this server." }
+            # Whether watched folders can take drops over WebDAV, and if not, why. `url` lists
+            # every folder the user may drop into; behind Cloudflare it's on the drop folder
+            # address, so clients take it from here rather than from the server's address.
+            network_drops: network_drops_config
           )
         end
         render_success(config)
@@ -50,6 +51,13 @@ module Api
         "http://#{host}/trust" if host.present?
       rescue URI::InvalidURIError
         nil
+      end
+
+      def network_drops_config
+        available = NetworkDrops.root.present? && NetworkDrops.unavailable_reason.nil?
+        { available: available,
+          reason: NetworkDrops.root.present? ? NetworkDrops.unavailable_reason : "Network drops aren't set up on this server.",
+          url: (NetworkDrops.dav_root_url if available) }
       end
     end
   end
