@@ -13,6 +13,7 @@ D-cubby is built on the [`dam`](https://github.com/scervera/dam) Rails engine an
 - [Install](#install)
 - [LAN HTTPS](#lan-https)
 - [Network drops](#network-drops)
+- [S3 storage](#s3-storage)
 - [Everyday commands](#everyday-commands)
 - [Upgrading](#upgrading)
 - [Backups](#backups)
@@ -173,6 +174,15 @@ Cyberduck, signing in with their email and an app password. D-cubby imports each
 as the person who dropped it. Owners and admins turn drops on per folder in **Settings →
 Watched folders**, and choose who may drop. It needs HTTPS (a domain or LAN HTTPS). See
 [DOCUMENTATION/04-USING/network-drops.md](DOCUMENTATION/04-USING/network-drops.md).
+
+## S3 storage
+
+With S3-compatible storage, browsers upload files straight into the bucket in 16 MB parts,
+instead of through the server. That needs a CORS rule on the bucket that lets your
+D-cubby address `PUT` and exposes the `ETag` header, and an https bucket address for
+browsers (`S3_PUBLIC_ENDPOINT` for your own MinIO or Garage on plain http). Until then,
+uploads go through the server. `dcubby check` says which way they go, and shows the rule to
+add. See the [install guide](DOCUMENTATION/01-INSTALL/README.md#s3-storage).
 
 ## Everyday commands
 
@@ -431,6 +441,8 @@ export OPTIONAL_GEMS=sync DAM_SYNC_GITHUB_TOKEN="$(gh auth token)"   # your gh l
   than the one chosen at install. See [LAN HTTPS](#lan-https).
 - **Uploads fail with a folder you chose for files:** the app runs as user id 1000 —
   `sudo chown -R 1000:1000 /your/folder`.
+- **With S3 storage, uploads go through the server:** run `dcubby check`, which says why
+  and shows the bucket's CORS rule to add. See [S3 storage](#s3-storage).
 - **A local AI model can't be reached:** use the server's network address, not
   `localhost` (inside a container that means the container itself).
 - **"dependency failed to start: container d-cubby-api-1 is unhealthy" with
