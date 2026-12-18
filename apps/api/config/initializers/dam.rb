@@ -55,6 +55,10 @@ Dam.configure do |config|
   config.drop_root = ENV["DROP_ROOT"].presence || (Rails.root.join("tmp/drops").to_s unless Rails.env.production?)
   config.network_drops_unavailable_reason = ->(_org) { NetworkDrops.unavailable_reason }
   config.dav_url_for = ->(folder) { NetworkDrops.dav_url(folder) }
+  # Uploads in pieces (POST /uploads): pieces wait in the storage volume, which the api and
+  # worker containers share, and leave the same free space as network drops.
+  config.upload_root = ENV.fetch("ASSET_UPLOADS_PATH") { Rails.root.join("storage/asset_uploads").to_s }
+  config.upload_reserve_bytes = -> { NetworkDrops.reserve_bytes }
 
   # AI auto-tagging is configured in .env: DAM_AI_PROVIDER (openai, anthropic or
   # openai_compatible), DAM_AI_MODEL, DAM_AI_API_KEY, DAM_AI_BASE_URL.

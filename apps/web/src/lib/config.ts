@@ -152,7 +152,6 @@ export const API_ENDPOINTS = {
     SUBSCRIBE: (id: string | number) => `/drop_zones/${id}/subscribe`,
     UNSUBSCRIBE: (id: string | number) => `/drop_zones/${id}/unsubscribe`,
     FILES: (id: string | number) => `/drop_zones/${id}/files`,
-    UPLOAD: (id: string | number) => `/drop_zones/${id}/upload`,
   },
 } as const
 

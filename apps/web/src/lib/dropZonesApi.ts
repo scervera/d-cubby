@@ -1,7 +1,7 @@
-import type { AxiosProgressEvent } from 'axios'
 
 import { api } from './api'
 import { API_ENDPOINTS } from './config'
+import { UploadError, uploadInPieces } from './uploads'
 
 export type DropZoneFileType = 'image' | 'video' | 'audio' | 'document'
 export const DROP_ZONE_FILE_TYPES: DropZoneFileType[] = ['image', 'video', 'audio', 'document']
@@ -49,11 +49,6 @@ export interface DropZoneInput {
 export interface DropZoneFilesPage {
   files: DropZoneFile[]
   meta: { total: number; page: number; per_page: number; total_pages: number }
-}
-
-export interface DropZoneUploadResult {
-  uploaded_files: DropZoneFile[]
-  errors: string[]
 }
 
 /** API errors for drop zones come as `{ errors: [...] }` or `{ error: "..." }`. */
@@ -110,28 +105,11 @@ export const dropZonesApi = {
     })
     return data
   },
-
-  /**
-   * Uploads one file. The API answers 200 when at least one file was stored and 422 when
-   * none was (e.g. a file type the drop zone does not accept).
-   */
-  upload: async (
-    id: number | string,
-    file: File,
-    onProgress?: (event: AxiosProgressEvent) => void,
-  ): Promise<DropZoneUploadResult> => {
-    const form = new FormData()
-    form.append('file', file)
-    const { data } = await api.post<DropZoneUploadResult>(API_ENDPOINTS.DROP_ZONES.UPLOAD(id), form, {
-      onUploadProgress: onProgress,
-    })
-    return { uploaded_files: data.uploaded_files ?? [], errors: data.errors ?? [] }
-  },
 }
 
 /**
- * Uploads files one after another, reporting overall progress (0-100). Returns how many
- * were stored and the error messages for those that were not.
+ * Uploads files one after another, in pieces (see uploadInPieces), reporting overall progress
+ * (0-100). Returns how many were stored and the error messages for those that were not.
  */
 export async function uploadToDropZone(
   id: number | string,
@@ -143,14 +121,14 @@ export async function uploadToDropZone(
   const errors: string[] = []
   for (const [index, file] of files.entries()) {
     try {
-      const result = await dropZonesApi.upload(id, file, (event) => {
-        if (!event.total) return
-        onProgress(Math.round(((index + event.loaded / event.total) / files.length) * 100))
+      await uploadInPieces(file, { dropZoneId: id }, {
+        onProgress: (sent) => onProgress(Math.round(((index + (file.size ? sent / file.size : 1)) / files.length) * 100)),
       })
-      uploaded += result.uploaded_files.length
-      errors.push(...result.errors)
+      uploaded += 1
     } catch (error) {
-      errors.push(...dropZoneErrors(error, `${file.name}: ${fallbackError}`))
+      // The server's reason (a file type the drop zone doesn't take, no space), or the generic one.
+      const reason = error instanceof UploadError && error.code !== 'network' && error.code !== 'timeout' ? error.message : fallbackError
+      errors.push(`${file.name}: ${reason}`)
     }
     onProgress(Math.round(((index + 1) / files.length) * 100))
   }

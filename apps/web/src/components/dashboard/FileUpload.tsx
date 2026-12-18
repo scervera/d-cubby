@@ -4,12 +4,10 @@ import React, { useState, useRef } from 'react'
 import { XMarkIcon, CloudArrowUpIcon, DocumentIcon, PhotoIcon, VideoCameraIcon, MusicalNoteIcon } from '@heroicons/react/24/outline'
 import { toast } from '@/lib/toast'
 import { useTranslations } from 'next-intl'
-import { api } from '@/lib/api'
-import { API_ENDPOINTS } from '@/lib/config'
+import { UploadError, uploadInPieces, type UploadDetails, type UploadState } from '@/lib/uploads'
 import { useExifExtraction } from '@/hooks/useExifExtraction'
 import { formatDamMaxFileSizeLabel, isDamFileTooLarge } from '@/lib/damUploadLimits'
 import { useAppConfig } from '@/hooks/useAppConfig'
-import { apiErrorMessage } from '@/lib/api'
 import TagAutocompleteInput from '@/components/shared/TagAutocompleteInput'
 import Modal from '@/components/ui/Modal'
 import { Button, IconButton } from '@/components/ui/Button'
@@ -33,6 +31,7 @@ export default function FileUpload({ onUploadSuccess, onUploadComplete, onClose 
   const [uploadTags, setUploadTags] = useState<string[]>([])
   const [uploading, setUploading] = useState(false)
   const [uploadProgress, setUploadProgress] = useState<number[]>([])
+  const [uploadStates, setUploadStates] = useState<UploadState[]>([])
   const [dragOver, setDragOver] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const { extractExifData, extracting } = useExifExtraction()
@@ -226,6 +225,7 @@ export default function FileUpload({ onUploadSuccess, onUploadComplete, onClose 
     }
     setFiles(prev => prev.filter((_, i) => i !== index))
     setUploadProgress(prev => prev.filter((_, i) => i !== index)) // Remove progress for deleted file
+    setUploadStates(prev => prev.filter((_, i) => i !== index))
   }
 
   const handleUpload = async () => {
@@ -234,48 +234,29 @@ export default function FileUpload({ onUploadSuccess, onUploadComplete, onClose 
     setUploading(true)
     // Initialize true upload progress at start of upload only
     setUploadProgress(Array(files.length).fill(0))
+    setUploadStates(Array(files.length).fill('sending'))
     const uploadSingleFile = async (file: FileWithPreview, index: number) => {
-      const formData = new FormData()
-      formData.append('asset[file]', file)
       // Safari bug fix: Use original filename if available
       // If originalFilename is set and not a tempImage name, use it
       // Otherwise, if current file.name is not tempImage, use it
-      // Otherwise, we'll need to rely on the backend to handle it
+      // Otherwise, keep the tempImage name; the backend uses the name we send
       const originalFilename = (file as FileWithPreview).originalFilename
-      let displayName: string
-      
-      if (originalFilename && !isSafariTempImage(originalFilename)) {
-        // We have a valid original filename
-        displayName = originalFilename
-      } else if (!isSafariTempImage(file.name)) {
-        // Current filename is not tempImage, use it
-        displayName = file.name
-      } else {
-        // Both are tempImage - this means extraction failed
-        // For now, keep the tempImage name and log a warning
-        // In a future improvement, we could prompt the user for the filename
-        displayName = file.name
-      }
-      
-      formData.append('asset[name]', displayName)
-      formData.append('asset[description]', `Uploaded ${displayName}`)
+      const displayName =
+        originalFilename && !isSafariTempImage(originalFilename) ? originalFilename : file.name
 
-      uploadTags.forEach((tag) => {
-        formData.append('asset[tag_names][]', tag)
-      })
-      
-      // Extract EXIF data for images
+      const details: UploadDetails = {
+        name: displayName,
+        description: `Uploaded ${displayName}`,
+        tagNames: uploadTags,
+      }
+
+      // Image dimensions, read here so the grid can lay the photo out before its thumbnail exists.
       if (file.type.startsWith('image/')) {
         try {
-          const { exifData, dimensions } = await extractExifData(file)
-          
+          const { dimensions } = await extractExifData(file)
           if (dimensions) {
-            formData.append('asset[image_width]', dimensions.width.toString())
-            formData.append('asset[image_height]', dimensions.height.toString())
-          }
-          
-          if (exifData) {
-            formData.append('asset[exif_data]', JSON.stringify(exifData))
+            details.imageWidth = dimensions.width
+            details.imageHeight = dimensions.height
           }
         } catch (error) {
           console.error('EXIF extraction error:', error)
@@ -283,31 +264,38 @@ export default function FileUpload({ onUploadSuccess, onUploadComplete, onClose 
         }
       }
 
+      const setFileState = (state: UploadState) =>
+        setUploadStates((prev) => {
+          if (prev[index] === state) return prev
+          const copy = [...prev]
+          copy[index] = state
+          return copy
+        })
+
       try {
-        const response = await api.post(
-          API_ENDPOINTS.ASSETS.CREATE,
-          formData,
-          {
-            onUploadProgress: (event) => {
-              if (event.total) {
-                const percent = Math.round((event.loaded * 100) / event.total)
-                setUploadProgress(prev => {
-                  const copy = [...prev]
-                  copy[index] = percent // Update progress for specific file
-                  return copy
-                })
-              }
-            }
-          }
-        )
-        
-        const assetId = response.data?.data?.id || response.data?.id
-        return { success: true, file: file.name, data: response.data, assetId: assetId ? String(assetId) : null }
+        const assetId = await uploadInPieces(file, details, {
+          onProgress: (sent) => {
+            const percent = file.size ? Math.round((sent * 100) / file.size) : 100
+            setUploadProgress((prev) => {
+              if (prev[index] === percent) return prev
+              const copy = [...prev]
+              copy[index] = percent
+              return copy
+            })
+          },
+          onState: setFileState,
+        })
+        return { success: true, file: file.name, assetId: String(assetId) }
       } catch (error: unknown) {
-        const errorMessage = apiErrorMessage(error, tAssets('upload.uploadFailed'))
-        return { 
-          success: false, 
-          file: file.name, 
+        const errorMessage =
+          error instanceof UploadError
+            ? error.code === 'network' || error.code === 'timeout'
+              ? tAssets('upload.connectionLost')
+              : error.message
+            : tAssets('upload.uploadFailed')
+        return {
+          success: false,
+          file: file.name,
           error: errorMessage,
           assetId: null
         }
@@ -339,6 +327,7 @@ export default function FileUpload({ onUploadSuccess, onUploadComplete, onClose 
         // Clear files and close modal first
         setFiles([])
         setUploadProgress([])
+        setUploadStates([])
         onClose()
         
         // Delay refresh to allow thumbnails to be generated in background
@@ -360,6 +349,8 @@ export default function FileUpload({ onUploadSuccess, onUploadComplete, onClose 
         if (successful.length === 0) {
           setFiles([])
           setUploadProgress([])
+          setUploadStates([])
+        setUploadStates([])
           onClose()
         }
       }
@@ -501,6 +492,12 @@ export default function FileUpload({ onUploadSuccess, onUploadComplete, onClose 
                     <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-line">
                       <div className="h-full rounded-full bg-accent" style={{ width: `${uploadProgress[index]}%` }} />
                     </div>
+                  )}
+                  {uploading && uploadStates[index] === 'waiting' && (
+                    <p className="text-meta mt-1" role="status">{tAssets('upload.waitingForConnection')}</p>
+                  )}
+                  {uploading && uploadStates[index] === 'finishing' && (
+                    <p className="text-meta mt-1" role="status">{tAssets('upload.finishing')}</p>
                   )}
                 </div>
                 <IconButton aria-label={tAssets('upload.removeFile')} size="sm" onClick={() => removeFile(index)} disabled={uploading}>
