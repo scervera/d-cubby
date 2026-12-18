@@ -57,5 +57,9 @@
   },
   "copy": "Kopye",
   "copied": "Kopye",
-  "copyFailed": "Nou pa rive kopye l. Chwazi tèks la epi kopye l."
+  "copyFailed": "Nou pa rive kopye l. Chwazi tèks la epi kopye l.",
+  "language": {
+    "menuLabel": "Chanje lang",
+    "saveFailed": "Nou pa rive anrejistre lang ou a. Eseye ankò."
+  }
 }

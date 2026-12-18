@@ -40,3 +40,5 @@ Deleting a file moves it to the **Recycle bin** (in the sidebar). It stays there
 ## Your account
 
 **My account** (at the bottom of the sidebar) changes your name, email, password and language. Changing your password signs you out of the Mac app and revokes your [app passwords](/help/app-passwords), so you'll set those up again.
+
+To switch language quickly, use the language button (the translate icon) at the top right, next to the light and dark mode switch. It's also on the sign-in page. When you're signed in, your choice is saved to your account, so it follows you to other browsers.

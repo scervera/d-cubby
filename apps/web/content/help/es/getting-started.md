@@ -40,3 +40,5 @@ Al eliminar un archivo, este pasa a la **Papelera** (en la barra lateral). Perma
 ## Tu cuenta
 
 **Mi cuenta** (al final de la barra lateral) permite cambiar tu nombre, correo electrónico, contraseña e idioma. Al cambiar tu contraseña se cierra tu sesión en la app para Mac y se revocan tus [contraseñas de apps](/help/app-passwords), así que tendrás que volver a crearlas.
+
+Para cambiar de idioma rápidamente, usa el botón de idioma (el icono de traducir) arriba a la derecha, junto al interruptor de modo claro y oscuro. También está en la página de inicio de sesión. Si has iniciado sesión, tu elección se guarda en tu cuenta y te acompaña en otros navegadores.

@@ -40,3 +40,5 @@ Eliminando un file lo sposti nel **Cestino** (nella barra laterale). Ci resta pe
 ## Il tuo account
 
 **Il mio account** (in fondo alla barra laterale) modifica nome, email, password e lingua. Cambiando la password esci dall'app per Mac e vengono revocate le tue [password per app](/help/app-passwords), quindi dovrai crearle di nuovo.
+
+Per cambiare lingua al volo, usa il pulsante della lingua (l'icona di traduzione) in alto a destra, accanto al pulsante per la modalità chiara e scura. Lo trovi anche nella pagina di accesso. Quando hai effettuato l'accesso, la scelta viene salvata nel tuo account e ti segue anche negli altri browser.

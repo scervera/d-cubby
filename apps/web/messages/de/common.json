@@ -57,5 +57,9 @@
   },
   "copy": "Kopieren",
   "copied": "Kopiert",
-  "copyFailed": "Kopieren fehlgeschlagen. Markiere den Text und kopiere ihn."
+  "copyFailed": "Kopieren fehlgeschlagen. Markiere den Text und kopiere ihn.",
+  "language": {
+    "menuLabel": "Sprache ändern",
+    "saveFailed": "Deine Sprache konnte nicht gespeichert werden. Versuche es erneut."
+  }
 }

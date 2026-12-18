@@ -40,3 +40,5 @@ Lè ou efase yon fichye, li ale nan **Poubèl** (nan ba bò a). Li rete la panda
 ## Kont ou
 
 **Kont mwen** (anba ba bò a) chanje non ou, imèl ou, modpas ou ak lang ou. Lè ou chanje modpas ou, sa dekonekte w nan aplikasyon Mac la epi revoke [modpas aplikasyon](/help/app-passwords) ou yo, kidonk ou pral bezwen konfigire yo ankò.
+
+Pou chanje lang rapidman, sèvi ak bouton lang lan (ikòn tradiksyon an) anlè adwat, bò kote bouton mòd klè ak mòd fènwa a. Li la tou sou paj koneksyon an. Lè ou konekte, chwa ou anrejistre nan kont ou, kidonk li swiv ou nan lòt navigatè.

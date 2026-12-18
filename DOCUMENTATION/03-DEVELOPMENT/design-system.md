@@ -70,6 +70,7 @@ Both fonts are bundled (`src/fonts/`, SIL Open Font License); the app makes no f
 | `Panel`, `PageHeader`, `EmptyState`, `Stat` | `ui/Panel.tsx` | Every page starts with `PageHeader`. |
 | `Badge` | `ui/Badge.tsx` | Tags, statuses, counts. Tones `neutral`, `accent`, `success`, `warning`, `danger`. |
 | `Menu`, `MenuItem` | `ui/Menu.tsx` | Action dropdowns; keyboard navigable. |
+| `LanguageMenu` | `ui/LanguageMenu.tsx` | The language switcher in the top bar and on signed-out pages (`AuthCard`; `languageMenu={false}` hides it). Saves to the profile when signed in, otherwise to the `NEXT_LOCALE` cookie. |
 | `SegmentedControl` | `ui/SegmentedControl.tsx` | A choice that applies immediately (view mode, thumbnail size). |
 | `Spinner`, `LoadingBlock`, `PageSpinner` | `ui/Spinner.tsx`, `ui/PageSpinner.tsx` | |
 | `TABLE` | `ui/table.ts` | Class names for tables. |

@@ -40,3 +40,5 @@ Beim Löschen wandert eine Datei in den **Papierkorb** (in der Seitenleiste). Do
 ## Dein Konto
 
 Unter **Mein Konto** (unten in der Seitenleiste) änderst du deinen Namen, deine E-Mail-Adresse, dein Passwort und deine Sprache. Wenn du dein Passwort änderst, wirst du in der Mac-App abgemeldet und deine [App-Passwörter](/help/app-passwords) werden widerrufen, du musst sie also neu einrichten.
+
+Um die Sprache schnell zu wechseln, nutze die Sprachschaltfläche (das Übersetzen-Symbol) oben rechts neben dem Schalter für den hellen und dunklen Modus. Sie ist auch auf der Anmeldeseite. Wenn du angemeldet bist, wird deine Wahl in deinem Konto gespeichert und gilt auch in anderen Browsern.

@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl'
 import { PublicBetaLabel } from '@/components/shared/PublicBeta'
 import { BrandWordmark } from '@/components/ui/Brand'
 import { ButtonLink, IconButton } from '@/components/ui/Button'
+import LanguageMenu from '@/components/ui/LanguageMenu'
 import ThemeToggle from '@/components/ui/ThemeToggle'
 import { useAppConfig } from '@/hooks/useAppConfig'
 import { useAuth } from '@/hooks/useAuth'
@@ -46,6 +47,7 @@ export default function AppHeader() {
               </ButtonLink>
             </div>
           )}
+          <LanguageMenu />
           <ThemeToggle />
         </div>
       </div>

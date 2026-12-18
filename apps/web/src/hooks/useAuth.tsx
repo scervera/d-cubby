@@ -1,11 +1,12 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 
 import { api, getToken, setToken } from '@/lib/api'
 import { API_ENDPOINTS } from '@/lib/config'
 import { LOCALE_COOKIE } from '@/i18n/config'
-import { setCookie } from '@/lib/cookies'
+import { getCookie, setCookie } from '@/lib/cookies'
 
 export type Role = 'owner' | 'admin' | 'editor' | 'viewer'
 
@@ -38,18 +39,27 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined)
 
-function applyLocale(user: User | null) {
-  if (user?.locale) setCookie(LOCALE_COOKIE, user.locale)
+/** Stores the user's own language in the cookie; true when that changes the page's language. */
+function applyLocale(user: User | null): boolean {
+  if (!user?.locale || getCookie(LOCALE_COOKIE) === user.locale) return false
+  setCookie(LOCALE_COOKIE, user.locale)
+  return true
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const router = useRouter()
   const [user, setUserState] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
 
-  const setUser = useCallback((next: User) => {
-    setUserState(next)
-    applyLocale(next)
-  }, [])
+  const setUser = useCallback(
+    (next: User) => {
+      setUserState(next)
+      // The server renders the messages: after signing in as someone with another language,
+      // render the page again so it switches without a reload.
+      if (applyLocale(next)) router.refresh()
+    },
+    [router],
+  )
 
   const refresh = useCallback(async () => {
     if (!getToken()) {
