@@ -114,7 +114,7 @@ export default function IntegrationStatusList() {
                     ) : (
                       <XCircleIcon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
                     )}
-                    <span className="break-words">{result.message}</span>
+                    <span className="whitespace-pre-line break-words">{result.message}</span>
                   </p>
                 )}
               </div>

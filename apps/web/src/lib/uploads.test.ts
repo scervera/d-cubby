@@ -1,12 +1,23 @@
 import { describe, expect, it } from 'vitest'
 
-import { FIRST_PIECE, nextPieceSize, UploadError, uploadInPieces, type ServerUpload, type UploadsApi, type UploadState } from './uploads'
+import { FIRST_PIECE, nextPieceSize, UploadError, uploadInPieces, type ServerUpload, type UploadPart, type UploadsApi, type UploadState } from './uploads'
 
 const MB = 1024 * 1024
 
-/** The /uploads API, in memory. `failNext` is thrown once by the next piece, after `arrives` bytes of it. */
+type FakeUpload = ServerUpload & { clientId: string; data: Uint8Array; body: Record<string, unknown>; bucketParts: Map<number, Uint8Array> }
+
+/**
+ * The /uploads API, in memory, and for destination "bucket" the bucket too. `failNext` is
+ * thrown once by the next piece or part, after `arrives` bytes of it.
+ */
 class FakeServer implements UploadsApi {
-  uploads: (ServerUpload & { clientId: string; data: Uint8Array; body: Record<string, unknown> })[] = []
+  constructor(readonly destination: 'server' | 'bucket' = 'server') {}
+
+  uploads: FakeUpload[] = []
+  /** Part links handed out, and parts PUT, in order. */
+  links: string[] = []
+  putParts: number[] = []
+  finishedWith: UploadPart[][] = []
   failNext: { error: UploadError; arrives: number } | null = null
   announceError: UploadError | null = null
   finishesAfterPolls = 1
@@ -24,7 +35,8 @@ class FakeServer implements UploadsApi {
     if (!upload) {
       const byteSize = body.byte_size as number
       upload = { id: this.uploads.length + 1, clientId: body.client_id as string, body, data: new Uint8Array(byteSize), status: 'receiving',
-                 destination: 'server', piece_size: 8 * MB, byte_size: byteSize, received_bytes: 0, asset_id: null, error: null }
+                 destination: this.destination, piece_size: this.destination === 'bucket' ? 2 * MB : 8 * MB, byte_size: byteSize,
+                 received_bytes: 0, asset_id: null, error: null, bucketParts: new Map() }
       this.uploads.push(upload)
     }
     return this.view(upload)
@@ -46,9 +58,36 @@ class FakeServer implements UploadsApi {
     return this.view(upload)
   }
 
-  finish = async (id: number) => {
+  partUrl = async (id: number, partNumber: number) => {
+    const url = `https://bucket.example/${id}/${partNumber}?link=${this.links.length + 1}`
+    this.links.push(url)
+    return { url }
+  }
+
+  putPart = async (url: string, part: Blob, onProgress: (loaded: number) => void) => {
+    const [, id, partNumber] = new URL(url).pathname.split('/').map(Number)
     const upload = this.uploads[id - 1]
-    if (upload.received_bytes < upload.byte_size) throw new UploadError('incomplete', 'incomplete', 409, upload.received_bytes)
+    this.putParts.push(partNumber)
+    const bytes = new Uint8Array(await part.arrayBuffer())
+    const fail = this.failNext
+    this.failNext = null
+    onProgress(fail ? fail.arrives : bytes.length)
+    // A part the bucket didn't get whole isn't there at all.
+    if (fail) throw fail.error
+    upload.bucketParts.set(partNumber, bytes)
+    return `"etag-${partNumber}"`
+  }
+
+  finish = async (id: number, parts?: UploadPart[]) => {
+    const upload = this.uploads[id - 1]
+    if (upload.destination === 'bucket') {
+      this.finishedWith.push(parts ?? [])
+      const count = Math.ceil(upload.byte_size / upload.piece_size)
+      if ((parts ?? []).length !== count) throw new UploadError('incomplete', 'incomplete', 409)
+      parts!.forEach(({ part_number }) => upload.data.set(upload.bucketParts.get(part_number)!, (part_number - 1) * upload.piece_size))
+    } else if (upload.received_bytes < upload.byte_size) {
+      throw new UploadError('incomplete', 'incomplete', 409, upload.received_bytes)
+    }
     upload.status = 'finishing'
     return this.view(upload)
   }
@@ -62,9 +101,12 @@ class FakeServer implements UploadsApi {
     return this.view(upload)
   }
 
-  private view(upload: FakeServer['uploads'][number]): ServerUpload {
+  private view(upload: FakeUpload): ServerUpload {
     const { id, status, destination, piece_size, byte_size, received_bytes, asset_id, error } = upload
-    return { id, status, destination, piece_size, byte_size, received_bytes, asset_id, error }
+    if (destination !== 'bucket' || status !== 'receiving') return { id, status, destination, piece_size, byte_size, received_bytes, asset_id, error }
+
+    const parts = [...upload.bucketParts.entries()].map(([part_number, bytes]) => ({ part_number, etag: `"etag-${part_number}"`, size: bytes.length }))
+    return { id, status, destination, piece_size, byte_size, asset_id, error, parts, received_bytes: parts.reduce((total, part) => total + part.size, 0) }
   }
 }
 
@@ -148,6 +190,57 @@ describe('uploadInPieces', () => {
       message: "The file's contents don't match its type. It may be damaged.",
     })
     expect(server.polls).toBe(3)
+  })
+})
+
+describe('uploadInPieces to the bucket', () => {
+  it('sends each part to its own link and finishes with the ETags', async () => {
+    const server = new FakeServer('bucket')
+    const data = contents(5 * MB + 7)
+    const progress: number[] = []
+    expect(await uploadInPieces(file(data), {}, { ...fast, api: server, onProgress: (sent) => progress.push(sent) })).toBe(42)
+
+    expect(sameBytes(server.uploads[0].data, data)).toBe(true)
+    expect(server.putParts).toEqual([1, 2, 3])
+    expect(server.finishedWith).toEqual([[1, 2, 3].map((n) => ({ part_number: n, etag: `"etag-${n}"` }))])
+    expect(progress.at(-1)).toBe(data.length)
+  })
+
+  it('sends a lost part again with a new link', async () => {
+    const server = new FakeServer('bucket')
+    const data = contents(3 * MB)
+    server.failNext = { error: new UploadError('The upload link expired.', 'link_expired', 403), arrives: 1000 }
+    await uploadInPieces(file(data), {}, { ...fast, api: server })
+
+    expect(server.putParts).toEqual([1, 1, 2])
+    expect(new Set(server.links).size).toBe(3)
+    expect(sameBytes(server.uploads[0].data, data)).toBe(true)
+  })
+
+  it('resumes after a reload, sending only the parts the bucket lacks', async () => {
+    const server = new FakeServer('bucket')
+    const data = contents(5 * MB)
+    // The first try stops for good at part 2.
+    const putPart = server.putPart
+    server.putPart = async (url: string, part: Blob, onProgress: (loaded: number) => void) => {
+      if (url.includes('/2?')) throw new UploadError('Forbidden', 'forbidden', 400)
+      return putPart(url, part, onProgress)
+    }
+    await expect(uploadInPieces(file(data), {}, { ...fast, api: server })).rejects.toThrow('Forbidden')
+
+    server.putPart = putPart
+    server.putParts = []
+    await uploadInPieces(file(data), {}, { ...fast, api: server })
+    expect(server.putParts).toEqual([2, 3])
+    expect(sameBytes(server.uploads[0].data, data)).toBe(true)
+  })
+
+  it("stops when the bucket doesn't say what it received", async () => {
+    const server = new FakeServer('bucket')
+    server.putPart = async () => {
+      throw new UploadError("The storage bucket didn't say what it received (its CORS rule must expose ETag).", 'no_etag')
+    }
+    await expect(uploadInPieces(file(contents(10)), {}, { ...fast, api: server })).rejects.toMatchObject({ code: 'no_etag' })
   })
 })
 

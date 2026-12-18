@@ -1,13 +1,15 @@
-import { isAxiosError } from 'axios'
+import axios, { isAxiosError } from 'axios'
 
 import { api } from './api'
 import { fingerprint, retryDelay } from './guest/uploads'
 
 /**
  * Uploads to the library in pieces (the API's /uploads), so no request is larger than the
- * server's piece_size: Cloudflare's proxy refuses requests over 100 MB. A lost connection or
- * a busy server is retried from what the server already has; the server then adds the file
- * in the background, and this waits until the asset exists.
+ * server's piece_size: Cloudflare's proxy refuses requests over 100 MB. The server picks the
+ * destination: "server" takes pieces itself; "bucket" (S3 storage) hands out a signed link
+ * per part, and the parts go straight into the bucket. A lost connection or a busy server is
+ * retried from what has arrived; the server then adds the file in the background, and this
+ * waits until the asset exists.
  */
 
 export interface UploadDetails {
@@ -20,15 +22,24 @@ export interface UploadDetails {
   dropZoneId?: number | string
 }
 
+export interface UploadPart {
+  part_number: number
+  etag: string
+  size?: number
+}
+
 export interface ServerUpload {
   id: number
   status: 'receiving' | 'finishing' | 'done' | 'failed'
-  destination: 'server'
+  destination: 'server' | 'bucket'
+  /** server: the largest piece. bucket: the size of every part but the last. */
   piece_size: number
   byte_size: number
   received_bytes: number
   asset_id: number | null
   error: string | null
+  /** bucket, while receiving: the parts the bucket has. */
+  parts?: UploadPart[]
 }
 
 /** Busy, restarting or not reached; 520-524 are Cloudflare's. Not 507: the disk is full. */
@@ -48,14 +59,17 @@ export class UploadError extends Error {
 
   /** Worth trying again: no answer, the server or the proxy in front of it is busy or restarting. */
   get temporary() {
-    return this.code === 'network' || this.code === 'timeout' || TEMPORARY_STATUSES.includes(this.status)
+    return this.code === 'network' || this.code === 'timeout' || this.code === 'link_expired' || TEMPORARY_STATUSES.includes(this.status)
   }
 }
 
 export interface UploadsApi {
   announce(body: Record<string, unknown>): Promise<ServerUpload>
   sendPiece(id: number, offset: number, piece: Blob, onProgress: (loaded: number) => void, signal: AbortSignal): Promise<ServerUpload>
-  finish(id: number): Promise<ServerUpload>
+  partUrl(id: number, partNumber: number): Promise<{ url: string }>
+  /** PUTs a part to its signed link and returns the bucket's ETag for it. */
+  putPart(url: string, part: Blob, onProgress: (loaded: number) => void, signal: AbortSignal): Promise<string>
+  finish(id: number, parts?: UploadPart[]): Promise<ServerUpload>
   get(id: number): Promise<ServerUpload>
 }
 
@@ -90,7 +104,21 @@ export const uploadsApi: UploadsApi = {
         signal,
       }),
     ),
-  finish: (id) => call(() => api.post<ServerUpload>(`/uploads/${id}/finish`)),
+  partUrl: (id, partNumber) => call(() => api.post<{ url: string }>(`/uploads/${id}/part_url`, { part_number: partNumber })),
+  putPart: async (url, part, onProgress, signal) => {
+    try {
+      // Not through `api`: the link carries its own signature, and the bucket refuses a second one.
+      const response = await axios.put(url, part, { onUploadProgress: (event) => onProgress(event.loaded), signal })
+      const etag = response.headers['etag'] as string | undefined
+      if (!etag) throw new UploadError("The storage bucket didn't say what it received (its CORS rule must expose ETag).", 'no_etag')
+      return etag
+    } catch (error) {
+      // An expired link, or a clock out of step: ask for a new one.
+      if (isAxiosError(error) && error.response?.status === 403) throw new UploadError('The upload link expired.', 'link_expired', 403)
+      throw toUploadError(error)
+    }
+  },
+  finish: (id, parts) => call(() => api.post<ServerUpload>(`/uploads/${id}/finish`, parts ? { parts } : undefined)),
   get: (id) => call(() => api.get<ServerUpload>(`/uploads/${id}`)),
 }
 
@@ -100,6 +128,8 @@ export const FIRST_PIECE = 1 * MB
 const MIN_PIECE = 256 * KB
 /** A piece that hasn't arrived after this long is given up and sent again (Cloudflare waits 100 s). */
 const PIECE_TIMEOUT = 120_000
+/** A bucket part is larger and doesn't pass Cloudflare; its link lasts 15 minutes. */
+const PART_TIMEOUT = 600_000
 
 /** Pieces that take one to four seconds, up to the server's piece_size. */
 export function nextPieceSize(current: number, elapsedMs: number, max: number): number {
@@ -187,23 +217,75 @@ export async function uploadInPieces(file: File, details: UploadDetails, options
     }
   }
 
-  while (upload.status === 'receiving') {
-    if (upload.received_bytes < upload.byte_size) {
-      const offset = upload.received_bytes
-      options.onProgress?.(offset)
-      upload = await keepTrying(() => sendPiece(offset))
-      continue
-    }
-    options.onProgress?.(file.size)
-    options.onState?.('finishing')
-    try {
-      upload = await keepTrying(() => client.finish(id), 'finishing')
-    } catch (error) {
-      if (toUploadError(error).code !== 'incomplete') throw error
-      options.onState?.('sending')
-      upload = await keepTrying(() => client.get(id))
+  /** Sends the pieces to the server, then finishes. */
+  const sendToServer = async () => {
+    while (upload.status === 'receiving') {
+      if (upload.received_bytes < upload.byte_size) {
+        const offset = upload.received_bytes
+        options.onProgress?.(offset)
+        upload = await keepTrying(() => sendPiece(offset))
+        continue
+      }
+      options.onProgress?.(file.size)
+      options.onState?.('finishing')
+      try {
+        upload = await keepTrying(() => client.finish(id), 'finishing')
+      } catch (error) {
+        if (toUploadError(error).code !== 'incomplete') throw error
+        options.onState?.('sending')
+        upload = await keepTrying(() => client.get(id))
+      }
     }
   }
+
+  /** Sends each part the bucket doesn't have yet to its own signed link, then finishes. */
+  const sendToBucket = async () => {
+    const partSize = upload.piece_size
+    const count = Math.ceil(file.size / partSize)
+    const sizeOf = (n: number) => Math.min(partSize, file.size - (n - 1) * partSize)
+    const etags = new Map<number, string>()
+    const remember = (parts: UploadPart[] = []) => {
+      etags.clear()
+      for (const part of parts) if (part.size === undefined || part.size === sizeOf(part.part_number)) etags.set(part.part_number, part.etag)
+    }
+    remember(upload.parts)
+
+    const sendPart = async (n: number, sentBefore: number): Promise<string> => {
+      const { url } = await client.partUrl(id, n)
+      const start = (n - 1) * partSize
+      const timeout = new AbortController()
+      const timer = setTimeout(() => timeout.abort(), PART_TIMEOUT)
+      try {
+        return await client.putPart(url, file.slice(start, start + sizeOf(n)), (loaded) => options.onProgress?.(sentBefore + loaded), timeout.signal)
+      } finally {
+        clearTimeout(timer)
+      }
+    }
+
+    while (upload.status === 'receiving') {
+      for (let n = 1; n <= count; n++) {
+        if (etags.has(n)) continue
+        const sent = [...etags.keys()].reduce((total, k) => total + sizeOf(k), 0)
+        options.onProgress?.(sent)
+        etags.set(n, await keepTrying(() => sendPart(n, sent)))
+      }
+      options.onProgress?.(file.size)
+      options.onState?.('finishing')
+      const parts = [...etags.entries()].sort(([a], [b]) => a - b).map(([part_number, etag]) => ({ part_number, etag }))
+      try {
+        upload = await keepTrying(() => client.finish(id, parts), 'finishing')
+      } catch (error) {
+        if (toUploadError(error).code !== 'incomplete') throw error
+        // Go on from the parts the bucket has.
+        options.onState?.('sending')
+        upload = await keepTrying(() => client.get(id))
+        remember(upload.parts)
+      }
+    }
+  }
+
+  if (upload.destination === 'bucket') await sendToBucket()
+  else await sendToServer()
 
   options.onState?.('finishing')
   while (upload.status === 'finishing') {

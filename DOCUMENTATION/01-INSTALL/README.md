@@ -209,6 +209,38 @@ covers if you kept it.
 Settings in `.env`: `BONJOUR` (`on`/`off`), `BONJOUR_NAME`, `BONJOUR_INSTANCE` (the name shown
 in lists, `D-cubby` by default) and `CADDY_EXTRA_NAMES` (more addresses on the certificate).
 
+## S3 storage
+
+With S3-compatible storage, browsers upload files straight into the bucket, in 16 MB parts,
+instead of through this server. Large files then don't use the server's bandwidth or disk,
+and a proxy in front of the server, such as Cloudflare's, doesn't limit their size. The
+server only hands out a signed link for each part, then checks the finished file (its size,
+and that its contents match its type) before adding it to the library.
+
+This needs two things. Until both are in place, uploads go through the server, which works
+for any size but uses its bandwidth and disk on the way.
+
+- **A CORS rule on the bucket** that lets your D-cubby address upload and read the `ETag`
+  header. Add it in your provider's bucket settings (on Cloudflare R2: the bucket's
+  Settings → CORS policy), with your own address:
+
+  ```json
+  [{ "AllowedOrigins": ["https://dam.example.org"], "AllowedMethods": ["PUT"],
+     "AllowedHeaders": ["*"], "ExposeHeaders": ["ETag"], "MaxAgeSeconds": 3600 }]
+  ```
+
+- **A bucket address browsers can use.** AWS S3, R2, Backblaze B2 and Wasabi have https
+  addresses, so nothing is needed. An https site can't send files to a plain http address,
+  such as your own MinIO or Garage at `http://192.168.1.20:9000`: give it an https address
+  (for example through a reverse proxy) and enter that when the installer asks for the
+  bucket address for browsers (`S3_PUBLIC_ENDPOINT` in `.env`).
+
+`dcubby check` and **Settings → System status** say which way uploads go. When the CORS rule
+is missing, they show the rule to add, with your address filled in. D-cubby tests the rule
+by uploading a small file the way a browser would, and tests it again every 10 minutes, so a
+rule you add takes effect without a restart. To send every upload through the server
+anyway, set `S3_DIRECT_UPLOADS=false` in `.env` and run `dcubby restart`.
+
 ## Everyday commands
 
 | Task | Command |
@@ -439,6 +471,11 @@ DAM_AI_PROVIDER=anthropic DAM_AI_API_KEY=sk-ant-… \
   computer must be on the same network: Bonjour doesn't cross routers or most VPNs.
 - **Uploads fail with a folder you chose for files:** the app runs as user id 1000 —
   `sudo chown -R 1000:1000 /your/folder`.
+- **With S3 storage, uploads go through the server:** run `dcubby check`. It says why, and
+  when the bucket's CORS rule is the reason, shows the rule to add. See
+  [S3 storage](#s3-storage).
+- **Uploads to S3 stop with "The storage bucket didn't say what it received":** the bucket's
+  CORS rule doesn't expose the `ETag` header. Add `"ExposeHeaders": ["ETag"]` to it.
 - **A local AI model can't be reached:** use the server's network address, not
   `localhost` (inside a container that means the container itself).
 - **"dependency failed to start: container d-cubby-api-1 is unhealthy" with

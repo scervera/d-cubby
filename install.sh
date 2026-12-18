@@ -224,6 +224,7 @@ KEYS="APP_VERSION APP_URL CADDY_SITE_ADDRESS CADDY_TLS CADDY_LOCAL_CA CADDY_LOCA
 CADDY_DEFAULT_SNI RAILS_DISABLE_SSL HTTP_PORT HTTPS_PORT BONJOUR BONJOUR_NAME BONJOUR_INSTANCE COMPOSE_PROFILES
 SECRET_KEY_BASE JWT_SECRET_KEY POSTGRES_PASSWORD SETUP_TOKEN
 STORAGE_PROVIDER STORAGE_HOST_PATH S3_ENDPOINT S3_REGION S3_BUCKET S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY S3_FORCE_PATH_STYLE
+S3_PUBLIC_ENDPOINT S3_DIRECT_UPLOADS
 MAX_UPLOAD_SIZE_GB DAM_MAX_FILE_SIZE_GB WATCHED_MOUNTS WATCHED_FOLDER_KEEP_ORIGINALS
 BACKUP_HOST_PATH BACKUP_PASSPHRASE
 BACKUP_OFFSITE_ENDPOINT BACKUP_OFFSITE_REGION BACKUP_OFFSITE_BUCKET BACKUP_OFFSITE_PREFIX
@@ -1233,7 +1234,7 @@ configure_storage() {
                         warn "Couldn't hand $STORAGE_HOST_PATH to uid 1000. If uploads fail, run: sudo chown -R 1000:1000 $STORAGE_HOST_PATH"
                 fi
             fi
-            S3_ENDPOINT=""; S3_BUCKET=""; S3_ACCESS_KEY_ID=""; S3_SECRET_ACCESS_KEY=""; S3_FORCE_PATH_STYLE=""
+            S3_ENDPOINT=""; S3_BUCKET=""; S3_ACCESS_KEY_ID=""; S3_SECRET_ACCESS_KEY=""; S3_FORCE_PATH_STYLE=""; S3_PUBLIC_ENDPOINT=""
         else
             STORAGE_HOST_PATH=""
             ask S3_ENDPOINT "Endpoint URL (empty for AWS S3)" "${S3_ENDPOINT:-}"
@@ -1243,6 +1244,22 @@ configure_storage() {
             ask_secret S3_SECRET_ACCESS_KEY "Secret access key"
             [ -n "$S3_BUCKET" ] && [ -n "$S3_ACCESS_KEY_ID" ] && [ -n "$S3_SECRET_ACCESS_KEY" ] || die "S3 needs a bucket, access key ID and secret access key"
             if [ -n "$S3_ENDPOINT" ]; then S3_FORCE_PATH_STYLE="${S3_FORCE_PATH_STYLE:-true}"; else S3_FORCE_PATH_STYLE=false; fi
+            # Browsers upload straight to the bucket, which an https site can only do over https.
+            case "$S3_ENDPOINT" in
+                http://*)
+                    if [ "$INTERACTIVE" = true ]; then
+                        echo "Browsers upload files straight to the bucket when they can reach it over https."
+                        echo "If it has an https address for browsers (for example through a reverse proxy), enter it;"
+                        echo "otherwise leave this empty and uploads go through this server."
+                    fi
+                    ask S3_PUBLIC_ENDPOINT "Bucket address for browsers (https, optional)" "${S3_PUBLIC_ENDPOINT:-}"
+                    case "$S3_PUBLIC_ENDPOINT" in
+                        ''|https://*) ;;
+                        *) die "the bucket address for browsers must start with https://" ;;
+                    esac
+                    ;;
+                *) S3_PUBLIC_ENDPOINT="" ;;
+            esac
         fi
         test_integration storage && break
     done
