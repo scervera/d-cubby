@@ -587,7 +587,11 @@ prepare_images() {
     write_env_file "$PENDING_FILE"
     if [ "$BUILD" = true ]; then
         info "Building images from this checkout (first build takes a few minutes)…"
-        dc "$PENDING_FILE" build api web dav
+        if ! dc "$PENDING_FILE" build api web dav; then
+            warn "The usual causes: a dropped connection (try again), or a Docker Hub sign-in"
+            warn "Docker can't use (sign out with: docker logout, or in Docker Desktop)."
+            die "couldn't build the images (see Docker's messages above)"
+        fi
     else
         local pull="api web dav"
         if is_private; then
@@ -870,7 +874,24 @@ https_only_tld() {
 # On Linux the bonjour service does it (docker/dav/bonjour, host network); on a Mac, a
 # LaunchAgent running dns-sd under the Mac's own .local name.
 # ---------------------------------------------------------------------------------------
-BONJOUR_AGENT_LABEL=org.dcubby.bonjour
+# One LaunchAgent per install: a second install on the same Mac (COMPOSE_PROJECT_NAME, e.g.
+# a test) gets its own, so it never replaces the first one's announcement.
+if [ "$PROJECT" = d-cubby ]; then
+    BONJOUR_AGENT_LABEL=org.dcubby.bonjour
+else
+    BONJOUR_AGENT_LABEL="org.dcubby.bonjour.$(printf '%s' "$PROJECT" | tr -c 'A-Za-z0-9.-' '-')"
+fi
+
+# BONJOUR is on or off; true/false, yes/no and 1/0 mean the same. Anything else stops the
+# installer rather than guessing.
+normalize_bonjour() {
+    case "$(printf '%s' "${BONJOUR:-}" | tr '[:upper:]' '[:lower:]')" in
+        '') ;;
+        on|true|yes|1) BONJOUR=on ;;
+        off|false|no|0) BONJOUR=off ;;
+        *) die "BONJOUR must be on or off (it is '$BONJOUR')" ;;
+    esac
+}
 
 # This Mac's own .local name, which macOS announces itself (like studio-mac.local).
 mac_local_name() {
@@ -922,6 +943,7 @@ free_local_name() {
 # Asks whether to announce D-cubby on this network; sets BONJOUR (on|off).
 ask_bonjour() {
     local def=y
+    normalize_bonjour
     [ "${BONJOUR:-}" = off ] && def=n
     echo "D-cubby can announce itself on this network (Bonjour): the Mac app then lists it when"
     echo "you sign in, and a .local name reaches it even after the router changes its IP address."
@@ -990,6 +1012,7 @@ apply_bonjour() {
 bonjour_agent() {
     local plist="$HOME/Library/LaunchAgents/$BONJOUR_AGENT_LABEL.plist" domain new
     domain="gui/$(id -u)"
+    normalize_bonjour
     if [ "${BONJOUR:-}" != on ]; then
         [ -f "$plist" ] || return 0
         launchctl bootout "$domain/$BONJOUR_AGENT_LABEL" >/dev/null 2>&1 || true
@@ -3005,6 +3028,7 @@ if [ -n "$LICENSE_OPT" ]; then
     license_format_ok "$LICENSE_OPT" || die "That doesn't look like a license key (it starts with DCUBBY1.)."
     DAM_SYNC_LICENSE="$LICENSE_OPT"; OPTIONAL_GEMS=sync
 fi
+normalize_bonjour
 
 # Non-interactive: environment variables win over .env values. They're already exported
 # into this shell, so only fill in defaults here.
