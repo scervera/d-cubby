@@ -197,7 +197,9 @@ announcing and logs why (`dcubby logs bonjour`), because the certificate is for 
 
 **On a Mac,** a LaunchAgent (`~/Library/LaunchAgents/org.dcubby.bonjour.plist`) announces
 D-cubby under the Mac's own name, while you're logged in. Change the name in System
-Settings → General → Sharing *before* you choose it: the certificate is made for it.
+Settings → General → Sharing *before* you choose it: the certificate is made for it. A
+second install on the same Mac (with its own `COMPOSE_PROJECT_NAME`, for testing) gets its
+own LaunchAgent, `org.dcubby.bonjour.<project>.plist`, so it doesn't replace the first one's.
 
 **Moving from an IP address:** run `dcubby reconfigure`, choose the `.local` name, and keep
 the old address when asked. The certificate then covers both, so computers and the Mac app

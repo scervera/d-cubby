@@ -81,6 +81,8 @@ jobs:
         run: test/installer/cloudflare_origin_test.sh
       - name: Release channel tests (get-dcubby.sh and dcubby upgrade with pre-releases)
         run: test/installer/release_channels_test.sh
+      - name: Bonjour and build tests (one LaunchAgent per install; a failed build says why)
+        run: test/installer/bonjour_and_build_test.sh
 
   download-worker:
     name: Download Worker (node --test)
