@@ -178,7 +178,7 @@ PROBE_FILE="$ROOT/.env.probe"
 PROJECT="${COMPOSE_PROJECT_NAME:-d-cubby}"
 
 WORK_DIR=""
-trap 'rm -f "$PENDING_FILE" "$PROBE_FILE"; [ -z "$WORK_DIR" ] || rm -rf "$WORK_DIR"' EXIT
+trap 'rm -f "$PENDING_FILE" "$PROBE_FILE"; [ -z "$WORK_DIR" ] || rm -rf "$WORK_DIR"; [ -z "${STTY_HIDDEN:-}" ] || stty echo' EXIT
 
 # ---------------------------------------------------------------------------------------
 # Options
@@ -1203,9 +1203,32 @@ origin_problem() {
     fi
 }
 
-# Puts the Origin Certificate and key for DOMAIN in CLOUDFLARE_ORIGIN_CERT and _KEY. The files
-# come from --origin-cert/--origin-key (or CLOUDFLARE_ORIGIN_CERT_FILE/_KEY_FILE), else from
-# a question; the current pair is kept when it still fits and no files were given.
+# read_pem VAR "what" [hidden] — reads a pasted PEM block (BEGIN line to END line) into VAR.
+# Hidden doesn't show the text, for a private key. Stray carriage returns and the terminal's
+# paste markers are dropped; text before the BEGIN line is ignored.
+read_pem() {
+    local var="$1" what="$2" hidden="${3:-}" line pem="" count=0 started=false
+    echo -e "${BOLD}Paste the ${what}${NC}, from its -----BEGIN line to its -----END line:"
+    # Echo stays off for the whole paste (read -s per line would show lines between reads).
+    if [ -n "$hidden" ] && [ -t 0 ]; then stty -echo; STTY_HIDDEN=true; fi
+    while true; do
+        IFS= read -r line || break
+        line="${line//$'\r'/}"; line="${line//$'\e[200~'/}"; line="${line//$'\e[201~'/}"
+        line="$(printf '%s' "$line" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+        case "$line" in -----BEGIN*) started=true ;; esac
+        [ "$started" = true ] || continue
+        pem="${pem}${line}"$'\n'
+        count=$((count + 1))
+        case "$line" in -----END*-----) break ;; esac
+        [ "$count" -lt 500 ] || break
+    done
+    if [ "${STTY_HIDDEN:-}" = true ]; then stty echo; STTY_HIDDEN=""; echo ""; fi
+    printf -v "$var" '%s' "${pem%$'\n'}"
+}
+
+# Puts the Origin Certificate and key for DOMAIN in CLOUDFLARE_ORIGIN_CERT and _KEY. They
+# come from files (--origin-cert/--origin-key, or CLOUDFLARE_ORIGIN_CERT_FILE/_KEY_FILE), else
+# are pasted in; the current pair is kept when it still fits and nothing new was given.
 configure_origin_cert() {
     local domain="$1" problem cert key
     local cert_file="${ORIGIN_CERT_OPT:-${CLOUDFLARE_ORIGIN_CERT_FILE:-}}"
@@ -1221,36 +1244,40 @@ configure_origin_cert() {
             return 0
         fi
     fi
-    if [ "$INTERACTIVE" = true ] && [ -z "$cert_file$key_file" ]; then
-        echo ""
-        echo "In Cloudflare, open SSL/TLS > Origin Server > Create Certificate. Keep the suggested"
-        echo "names ($domain's domain and its wildcard, or add $domain) and the PEM format. Save"
-        echo "the certificate and the private key as two files on this server."
-    fi
-    while true; do
-        if [ "$INTERACTIVE" = true ]; then
-            [ -n "$cert_file" ] || ask cert_file "Origin Certificate file"
-            [ -n "$key_file" ] || ask key_file "Its private key file"
-        fi
+    if [ -n "$cert_file$key_file" ] || [ "$INTERACTIVE" != true ]; then
         [ -n "$cert_file" ] && [ -n "$key_file" ] ||
             die "Behind Cloudflare, give the Origin Certificate and its key: --origin-cert FILE --origin-key FILE"
         cert_file="$(caller_path "$cert_file")"; key_file="$(caller_path "$key_file")"
-        problem=""
-        if [ ! -r "$cert_file" ]; then problem="can't read $cert_file"
-        elif [ ! -r "$key_file" ]; then problem="can't read $key_file"
-        else
-            cert="$(cat "$cert_file")"; key="$(cat "$key_file")"
+        [ -r "$cert_file" ] || die "Can't read $cert_file."
+        [ -r "$key_file" ] || die "Can't read $key_file."
+        cert="$(cat "$cert_file")"; key="$(cat "$key_file")"
+        problem="$(origin_problem "$cert" "$key" "$domain")"
+        [ -z "$problem" ] || die "The Origin Certificate can't be used: $problem."
+    else
+        echo ""
+        echo "In Cloudflare, open SSL/TLS > Origin Server > Create Certificate. Keep the suggested"
+        echo "names ($domain's domain and its wildcard, or add $domain) and the PEM format,"
+        echo "then click Create. Cloudflare shows the certificate and its private key: copy each"
+        echo "into this window when asked. Cloudflare shows the private key only once."
+        while true; do
+            echo ""
+            read_pem cert "Origin Certificate"
+            read_pem key "private key (it won't show as you paste)" hidden
+            [ -n "$key" ] && ok "Private key received."
             problem="$(origin_problem "$cert" "$key" "$domain")"
-        fi
-        [ -z "$problem" ] && break
-        [ "$INTERACTIVE" = true ] || die "The Origin Certificate can't be used: $problem."
-        warn "That can't be used: $problem."
-        cert_file=""; key_file=""
-    done
+            [ -z "$problem" ] && break
+            warn "That can't be used: $problem."
+            yes_no "Paste them again?" y || die "Nothing saved. Run the installer again with the certificate and key at hand."
+        done
+    fi
     CLOUDFLARE_ORIGIN_CERT="$(printf '%s\n' "$cert" | openssl base64 -A)"
     CLOUDFLARE_ORIGIN_KEY="$(printf '%s\n' "$key" | openssl base64 -A)"
     ok "$(origin_cert_summary)"
-    info "D-cubby keeps a copy in .env (and in backups, encrypted), so you can delete $key_file."
+    if [ -n "$key_file" ]; then
+        info "D-cubby keeps a copy in .env (and in backups, encrypted), so you can delete $key_file."
+    else
+        info "D-cubby keeps them in .env (and in backups, encrypted), and writes the files Caddy reads when it starts."
+    fi
 }
 
 # DROP_ADDRESS: the DNS-only name for network drop folders, or empty for none.

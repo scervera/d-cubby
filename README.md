@@ -172,10 +172,10 @@ Step-by-step instructions for each kind of computer are in the
 ## Behind Cloudflare
 
 If your domain's DNS is on Cloudflare, D-cubby can sit behind its proxy (the orange cloud).
-Create an Origin Certificate in Cloudflare (**SSL/TLS → Origin Server**), save the
-certificate and key as two files on the server, set the DNS record to **Proxied** and the
-encryption mode to **Full (strict)**. Then choose *A domain name behind Cloudflare's proxy*
-at the installer's address step. D-cubby serves that certificate, takes each visitor's
+Create an Origin Certificate in Cloudflare (**SSL/TLS → Origin Server**), set the DNS record
+to **Proxied** and the encryption mode to **Full (strict)**. Then choose *A domain name behind
+Cloudflare's proxy* at the installer's address step, and paste the certificate and its key
+when it asks. D-cubby serves that certificate, takes each visitor's
 address from Cloudflare, and `dcubby check` tests the setup.
 
 Cloudflare refuses requests over 100 MB, so the web app uploads in pieces. Finder and
