@@ -305,6 +305,13 @@ that:
 - the encryption mode isn't Flexible
 - the drop folder address is DNS only and reaches this server
 
+The test reaches the site from the server itself, through Cloudflare. Cloudflare's bot
+protection often blocks requests from datacenter addresses, so on a cloud server the test
+may say Cloudflare's security settings refused it, with the error code and Ray ID. Browsers
+usually still get through. To let the test through, add a WAF custom rule (**Security → WAF
+→ Custom rules**) that matches the server's IP address with the action **Skip**, or turn off
+Bot Fight Mode (**Security → Bots**). **Security → Events** shows which rule blocked it.
+
 From 30 days before the certificate ends, System status shows a warning. With email
 set up, D-cubby also emails the owner and admins 30, 14, 7, 3 and 1 days
 before, and every day after it has ended. Origin Certificates last up to 15 years; to replace

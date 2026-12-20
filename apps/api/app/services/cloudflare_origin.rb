@@ -96,11 +96,38 @@ module CloudflareOrigin
       [ false, "Cloudflare can't reach this server (error #{code}). Check that port 443 is open to Cloudflare's addresses." ]
     elsif code == 200
       [ true, "#{domain} answers through Cloudflare." ]
+    elsif !from_d_cubby?(response)
+      [ false, blocked_line(response) ]
     else
       [ false, "#{url} answered #{code} through Cloudflare." ]
     end
   rescue StandardError => e
     [ false, "Couldn't open #{url} from this server: #{e.message}" ]
+  end
+
+  # D-cubby answers /health with its own JSON; anything else came from Cloudflare.
+  def from_d_cubby?(response) = response.body.to_s.include?('"status":"ok"')
+
+  # Cloudflare answered the check itself (403, 429…): a security setting stopped this
+  # server's own request, as it often does for datacenter addresses. Says which, and how to
+  # let it through.
+  def blocked_line(response)
+    error = response.body.to_s[/(?:error code:?|cf-error-code">)\s*(\d{4})/i, 1]
+    details = [ "HTTP #{response.code}", ("Cloudflare error #{error}" if error), ("Ray ID #{response['cf-ray']}" if response["cf-ray"]) ].compact
+    address = server_address
+    "Cloudflare's security settings refused this server's own test (#{details.join(', ')}), so it can't " \
+      "confirm the site from here. Browsers may still get through. In Cloudflare, Security > Events " \
+      "shows which rule it was. To let the test through, add a WAF custom rule that skips " \
+      "security for #{address ? "this server's address, #{address}" : "this server's address"}, or turn off " \
+      "Bot Fight Mode (Security > Bots)."
+  end
+
+  # This server's public address, as Cloudflare sees it (from its trace page), or nil.
+  def server_address
+    response = fetch("https://#{domain}/cdn-cgi/trace", timeout: 5)
+    response.body.to_s[/^ip=(\S+)$/, 1] if response.code == "200"
+  rescue StandardError
+    nil
   end
 
   # The drop address must reach this server directly: no Cloudflare, and the redirect that

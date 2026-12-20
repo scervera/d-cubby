@@ -24,8 +24,8 @@ RSpec.describe CloudflareOrigin do
              "CLOUDFLARE_ORIGIN_CERT" => cert, "DROP_ADDRESS" => drop, &)
   end
 
-  def stub_site(status: 200, headers: { "cf-ray" => "8f1-IAD" })
-    stub_request(:get, "https://dam.example.org/health").to_return(status: status, headers: headers)
+  def stub_site(status: 200, headers: { "cf-ray" => "8f1-IAD" }, body: %({"status":"ok"}))
+    stub_request(:get, "https://dam.example.org/health").to_return(status: status, headers: headers, body: body)
   end
 
   describe ".certificate_problem" do
@@ -92,6 +92,27 @@ RSpec.describe CloudflareOrigin do
     it "explains error 526" do
       stub_site(status: 526, headers: { "cf-ray" => "1" })
       behind_cloudflare { expect(described_class.check.lines.last).to include("error 526") }
+    end
+
+    it "explains when Cloudflare's security settings block the server's own test" do
+      stub_site(status: 403, headers: { "cf-ray" => "a6d1-MIA" }, body: "error code: 1006")
+      stub_request(:get, "https://dam.example.org/cdn-cgi/trace").to_return(body: "fl=1\nip=203.0.113.9\nts=1\n")
+      behind_cloudflare do
+        result = described_class.check
+        expect(result.ok).to be(false)
+        expect(result.lines.last).to include("refused this server's own test (HTTP 403, Cloudflare error 1006, Ray ID a6d1-MIA)")
+        expect(result.lines.last).to include("this server's address, 203.0.113.9")
+      end
+    end
+
+    it "reads the error code from Cloudflare's HTML block page, without the address when the trace fails" do
+      stub_site(status: 403, headers: { "cf-ray" => "1" }, body: %(<span class="cf-error-code">1020</span>))
+      stub_request(:get, "https://dam.example.org/cdn-cgi/trace").to_return(status: 403)
+      behind_cloudflare do
+        line = described_class.check.lines.last
+        expect(line).to include("Cloudflare error 1020")
+        expect(line).to include("skips security for this server's address, or turn off Bot Fight Mode")
+      end
     end
 
     it "fails when the site can't be reached" do
