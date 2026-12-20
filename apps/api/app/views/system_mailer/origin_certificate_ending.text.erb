@@ -6,11 +6,13 @@ The Cloudflare Origin Certificate of <%= @org_name %>'s D-cubby server (<%= @dom
 
 To replace it:
 
-1. In Cloudflare's dashboard for <%= @domain %>, open SSL/TLS > Origin Server > Create Certificate.
-   Keep the PEM format, and save the certificate and its private key as two files on the server.
+1. In Cloudflare's dashboard for <%= @domain %>, open SSL/TLS > Origin Server > Create Certificate,
+   and keep the PEM format.
 2. On the server, run:
 
-   dcubby reconfigure --origin-cert CERTIFICATE_FILE --origin-key KEY_FILE
+   dcubby reconfigure
 
-   and press Enter to keep each of the other answers.
+   Answer n when it asks whether to keep the current Origin Certificate, then paste the new
+   certificate and its private key from Cloudflare's page. Press Enter to keep each of the
+   other answers.
 3. Check it with `dcubby check`.

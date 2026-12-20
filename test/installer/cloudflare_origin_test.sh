@@ -6,11 +6,12 @@
 #   test/installer/cloudflare_origin_test.sh
 #
 # Checks: a matching pair is accepted; a wrong key, another domain, another authority, an
-# expired certificate and a non-certificate are refused with the reason; unattended installs
-# take the files from --origin-cert/--origin-key and stop without them.
+# expired certificate and a non-certificate are refused with the reason; interactive installs
+# take the certificate and key pasted in; unattended installs take the files from
+# --origin-cert/--origin-key and stop without them.
 
 # The installer's functions read the settings set here, which ShellCheck can't see:
-# shellcheck disable=SC2034
+# shellcheck disable=SC2034,SC2030,SC2031  # each test sets its settings in its own subshell
 
 set -Eeuo pipefail
 
@@ -115,6 +116,45 @@ if [ "$status" -ne 0 ] && printf '%s' "$out" | grep -q "doesn't belong"; then
 else
     fail "unattended: stops on a key that doesn't match" "exit=$status $out"
 fi
+
+# Interactive: the certificate and key are pasted in. Text around them, Windows line
+# endings and the terminal's paste markers are dropped.
+pasted() {  # pasted CERT KEY — what someone pastes, as the installer reads it
+    printf 'oops, not this\n'
+    printf '\033[200~'; sed 's/$/\r/' "$1"; printf '\033[201~\n'
+    printf '  '; cat "$2"
+}
+out="$( (INTERACTIVE=true; CLOUDFLARE_ORIGIN_CERT=""; CLOUDFLARE_ORIGIN_KEY=""
+         configure_origin_cert dam.example.org >/dev/null 2>&1
+         printf '%s' "$CLOUDFLARE_ORIGIN_CERT" | openssl base64 -d -A | cmp -s - "$WORK/origin.crt" &&
+         printf '%s' "$CLOUDFLARE_ORIGIN_KEY" | openssl base64 -d -A | cmp -s - "$WORK/origin.key" && echo same
+       ) < <(pasted "$WORK/origin.crt" "$WORK/origin.key") )"
+if [ "$out" = same ]; then pass "interactive: a pasted certificate and key are kept"; else fail "interactive: a pasted certificate and key are kept" "$out"; fi
+
+# A wrong key is refused with the reason, and pasting again fixes it.
+out="$( (INTERACTIVE=true; CLOUDFLARE_ORIGIN_CERT=""; CLOUDFLARE_ORIGIN_KEY=""
+         configure_origin_cert dam.example.org 2>&1 >/dev/null
+         printf '%s' "$CLOUDFLARE_ORIGIN_KEY" | openssl base64 -d -A | cmp -s - "$WORK/origin.key" && echo kept
+       ) < <(pasted "$WORK/origin.crt" "$WORK/other.key"; echo y; pasted "$WORK/origin.crt" "$WORK/origin.key") )"
+if printf '%s' "$out" | grep -q "doesn't belong" && printf '%s' "$out" | grep -q kept; then
+    pass "interactive: a wrong key is refused, then pasted again"
+else
+    fail "interactive: a wrong key is refused, then pasted again" "$out"
+fi
+
+# Declining to paste again stops without saving anything.
+out="$( (INTERACTIVE=true; CLOUDFLARE_ORIGIN_CERT=""; CLOUDFLARE_ORIGIN_KEY=""
+         configure_origin_cert dam.example.org) 2>&1 < <(pasted "$WORK/self.crt" "$WORK/self.key"; echo n) )" && status=0 || status=$?
+if [ "$status" -ne 0 ] && printf '%s' "$out" | grep -q "Nothing saved"; then
+    pass "interactive: declining to paste again stops"
+else
+    fail "interactive: declining to paste again stops" "exit=$status $out"
+fi
+
+# Files given as options are still read in an interactive install, without pasting.
+out="$( (INTERACTIVE=true; ORIGIN_CERT_OPT="$WORK/origin.crt"; ORIGIN_KEY_OPT="$WORK/origin.key"
+         configure_origin_cert dam.example.org >/dev/null 2>&1 && [ -n "$CLOUDFLARE_ORIGIN_KEY" ] && echo read) < /dev/null )"
+if [ "$out" = read ]; then pass "interactive: --origin-cert/--origin-key skip the paste"; else fail "interactive: --origin-cert/--origin-key skip the paste" "$out"; fi
 
 # Leaving Cloudflare mode clears the certificate, the key and the drop address.
 drop_site_test() {  # drop_site_test NAME CADDY_TLS EXPECTED

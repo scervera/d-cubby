@@ -230,8 +230,8 @@ In Cloudflare's dashboard for your domain:
 
 1. **Create the certificate:** open **SSL/TLS → Origin Server → Create Certificate**. Keep
    the suggested names (`*.example.org` and `example.org`), or enter your D-cubby name, and
-   keep the **PEM** format. Copy the certificate and the private key into two files on the
-   server, for example `origin.pem` and `origin.key`. Cloudflare shows the key only once.
+   keep the **PEM** format. Leave the page open: the installer asks you to paste the
+   certificate and its private key, and Cloudflare shows the key only once.
 2. **Point the name at the server:** an `A` (or `AAAA`) record for `dam.example.org` with the
    server's IP address, set to **Proxied**.
 3. **Set the encryption mode:** **SSL/TLS → Overview → Full (strict)**. With *Flexible*,
@@ -246,7 +246,8 @@ On the server, port 443 must be open to Cloudflare's addresses. With a drop fold
 Run `dcubby install` and choose *A domain name behind Cloudflare's proxy (Cloudflare Origin
 Certificate)* at the address step. The installer:
 
-- asks for the two files, and checks that the certificate comes from Cloudflare's Origin CA,
+- asks you to paste the certificate, then the private key (which doesn't show as you paste),
+  and keeps them in `.env`. It checks that the certificate comes from Cloudflare's Origin CA,
   that the key belongs to it, that it covers your domain and that it hasn't ended. It says why
   when it can't use them, and asks again.
 - offers a separate address for network drop folders (see below).
@@ -307,13 +308,13 @@ that:
 From 30 days before the certificate ends, System status shows a warning. With email
 set up, D-cubby also emails the owner and admins 30, 14, 7, 3 and 1 days
 before, and every day after it has ended. Origin Certificates last up to 15 years; to replace
-one, create a new certificate in Cloudflare, then run:
+one, create a new certificate in Cloudflare, then run `dcubby reconfigure`. Answer **n** when
+it asks whether to keep the current Origin Certificate, paste the new certificate and key, and
+press Enter to keep each of the other answers. With the two saved as files instead:
 
 ```bash
 dcubby reconfigure --origin-cert new-origin.pem --origin-key new-origin.key
 ```
-
-and press Enter to keep each of the other answers.
 
 ## S3 storage
 
