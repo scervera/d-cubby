@@ -5,7 +5,6 @@
   "errorLoadingAssets": "Error al cargar recursos",
   "tryAgain": "Reintentar",
   "uploadFiles": "Subir archivos",
-  "bulkDelete": "Eliminación masiva",
   "filters": {
     "context": {
       "all": "Filtrar recursos",
@@ -78,14 +77,12 @@
     "tooltips": {
       "tapToViewDetails": "Toca para ver detalles",
       "doubleClickToViewDetails": "Doble clic para ver detalles",
-      "doubleClickToViewFullSize": "Doble clic para ver tamaño completo"
+      "doubleClickToViewFullSize": "Doble clic para ver tamaño completo",
+      "clickToSelect": "Clic para seleccionar, doble clic para ver detalles",
+      "tapToSelect": "Toca para seleccionar"
     },
     "bulk": {
-      "selected": "{count, plural, one {# recurso seleccionado} other {# recursos seleccionados}}",
-      "selectAll": "Seleccionar todo",
-      "clearSelection": "Limpiar selección",
       "deleting": "Eliminando...",
-      "deleteCount": "Eliminar {count}",
       "confirmBulkDelete": "¿Mover {count, plural, one {# recurso} other {# recursos}} a la papelera? Puedes restaurarlos desde la papelera hasta que se eliminen definitivamente.",
       "deletedSuccess": "Se eliminaron {count, plural, one {# recurso} other {# recursos}} correctamente",
       "deleteFailed": "No se pudieron eliminar algunos recursos",
@@ -93,7 +90,29 @@
     },
     "confirmDeleteTitle": "¿Mover a la papelera?",
     "actionsMenu": "Acciones para {name}",
-    "deleteFailed": "No se pudo eliminar el recurso"
+    "deleteFailed": "No se pudo eliminar el recurso",
+    "select": "Seleccionar",
+    "doneSelecting": "Listo",
+    "selectAsset": "Seleccionar {name}",
+    "selection": {
+      "label": "Selección",
+      "count": "{count, plural, one {# seleccionado} other {# seleccionados}}",
+      "selectAll": "Seleccionar todo",
+      "clear": "Borrar selección",
+      "download": "Descargar",
+      "addTags": "Añadir etiquetas",
+      "delete": "Eliminar",
+      "downloadFailed": "{count, plural, one {No se pudo descargar # archivo} other {No se pudieron descargar # archivos}}",
+      "multipleDownloadsHint": "¿Solo te llegó el primer archivo? Puede que el navegador esté reteniendo los demás: permite que este sitio descargue varios archivos desde el icono de la barra de direcciones y vuelve a descargar.",
+      "addTagsTitle": "Añadir etiquetas a {count, plural, one {# recurso} other {# recursos}}",
+      "addingTags": "Añadiendo…",
+      "tagsLabel": "Etiquetas",
+      "addTagsHint": "Cada etiqueta se añade a todos los recursos seleccionados. Las etiquetas que ya tienen se mantienen.",
+      "tagsAdded": "{tags, plural, one {# etiqueta añadida} other {# etiquetas añadidas}} a {count, plural, one {# recurso} other {# recursos}}",
+      "tagsFailed": "{count, plural, one {No se pudo etiquetar # recurso} other {No se pudieron etiquetar # recursos}}",
+      "deleteSkips": "{count, plural, one {# recurso seleccionado lo subió otra persona, así que se queda.} other {# recursos seleccionados los subieron otras personas, así que se quedan.}}",
+      "compare": "Comparar"
+    }
   },
   "details": {
     "fileType": "Tipo de archivo:",
@@ -255,5 +274,22 @@
     "tagged": "Rostro etiquetado",
     "tagFailed": "No se pudo etiquetar el rostro",
     "createFailed": "No se pudo crear la persona ni etiquetar el rostro"
+  },
+  "compare": {
+    "title": "Comparar",
+    "viewLabel": "Vista",
+    "slider": "Deslizador",
+    "sideBySide": "Lado a lado",
+    "zoomIn": "Acercar",
+    "zoomOut": "Alejar",
+    "fit": "Ajustar a la pantalla",
+    "swap": "Intercambiar lados",
+    "divider": "Divisor",
+    "details": "Detalles",
+    "detail": "Dato",
+    "open": "Abrir",
+    "differs": "diferente",
+    "keysSlider": "S cambia la vista · ← → mueven el divisor · + − 0 zoom · Esc cierra",
+    "keysSide": "S cambia la vista · + − 0 zoom · Esc cierra"
   }
 }

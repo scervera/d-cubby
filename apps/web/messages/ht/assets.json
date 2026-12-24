@@ -6,7 +6,6 @@
   "smartFolderWithAssets": "Dosye entelijan ak {assetCount} byen",
   "tags": "Etikèt",
   "uploadFiles": "Telechaje fichye",
-  "bulkDelete": "Efase an mas",
   "filters": {
     "context": {
       "all": "Filtre Byen",
@@ -36,8 +35,6 @@
       "deletedSuccess": "{count} byen efase avèk siksè",
       "deleteFailed": "Pa t reyisi efase kèk byen",
       "selectedAssets": "{count} byen chwazi",
-      "selectAll": "Chwazi tout",
-      "clearSelection": "Retire seleksyon",
       "cancel": "Anile",
       "delete": "Efase {count}",
       "confirmTitle": "Mete fichye yo nan poubèl la?"
@@ -94,7 +91,33 @@
     "confirmDeleteTitle": "Mete l nan poubèl la?",
     "confirmDeleteAsset": "Mete fichye sa a nan poubèl la? Ou ka retabli l nan poubèl la jiskaske yo efase l nèt.",
     "actionsMenu": "Aksyon pou {name}",
-    "deleteFailed": "Nou pa t kapab efase fichye a"
+    "deleteFailed": "Nou pa t kapab efase fichye a",
+    "select": "Chwazi",
+    "doneSelecting": "Fini",
+    "selectAsset": "Chwazi {name}",
+    "tooltips": {
+      "clickToSelect": "Klike pou chwazi, klike de fwa pou wè detay yo",
+      "tapToSelect": "Tape pou chwazi"
+    },
+    "selection": {
+      "label": "Seleksyon",
+      "count": "{count, plural, one {# chwazi} other {# chwazi}}",
+      "selectAll": "Chwazi tout",
+      "clear": "Retire seleksyon an",
+      "download": "Telechaje",
+      "addTags": "Ajoute etikèt",
+      "delete": "Efase",
+      "downloadFailed": "{count, plural, one {# fichye pa t ka telechaje} other {# fichye pa t ka telechaje}}",
+      "multipleDownloadsHint": "Se premye fichye a sèlman ou resevwa? Navigatè w la ka ap kenbe rès yo: pèmèt sit sa a telechaje plizyè fichye nan ikòn ki nan ba adrès la, epi telechaje ankò.",
+      "addTagsTitle": "Ajoute etikèt sou {count, plural, one {# fichye} other {# fichye}}",
+      "addingTags": "N ap ajoute…",
+      "tagsLabel": "Etikèt",
+      "addTagsHint": "Chak etikèt ajoute sou tout fichye ou chwazi yo. Etikèt yo te deja genyen yo rete.",
+      "tagsAdded": "{tags, plural, one {# etikèt ajoute} other {# etikèt ajoute}} sou {count, plural, one {# fichye} other {# fichye}}",
+      "tagsFailed": "{count, plural, one {# fichye pa t ka resevwa etikèt} other {# fichye pa t ka resevwa etikèt}}",
+      "deleteSkips": "{count, plural, one {# fichye ou chwazi se yon lòt moun ki te voye l, kidonk li rete.} other {# fichye ou chwazi se lòt moun ki te voye yo, kidonk yo rete.}}",
+      "compare": "Konpare"
+    }
   },
   "details": {
     "actions": {
@@ -251,5 +274,22 @@
     "tagged": "Figi a idantifye",
     "tagFailed": "Nou pa t kapab idantifye figi a",
     "createFailed": "Nou pa t kapab kreye moun nan oswa idantifye figi a"
+  },
+  "compare": {
+    "title": "Konpare",
+    "viewLabel": "Afichaj",
+    "slider": "Glisè",
+    "sideBySide": "Kòt a kòt",
+    "zoomIn": "Grandi",
+    "zoomOut": "Diminye",
+    "fit": "Mete l sou tout ekran an",
+    "swap": "Chanje bò",
+    "divider": "Liy separasyon",
+    "details": "Detay",
+    "detail": "Enfòmasyon",
+    "open": "Louvri",
+    "differs": "diferan",
+    "keysSlider": "S chanje afichaj · ← → deplase liy lan · + − 0 zoum · Esc fèmen",
+    "keysSide": "S chanje afichaj · + − 0 zoum · Esc fèmen"
   }
 }

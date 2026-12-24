@@ -4,7 +4,8 @@ D-cubby bewahrt die Fotos, Videos, Audiodateien und Dokumente deiner Organisatio
 
 - **Alle Dateien** in der Seitenleiste zeigt die ganze Bibliothek. **Bilder**, **Videos**, **Audio** und **Dokumente** zeigen jeweils eine Art von Dateien.
 - Mit dem Suchfeld und den Filtern über dem Raster grenzt du die Auswahl ein. Mit den Schaltflächen daneben wechselst du zwischen Raster und Liste und änderst die Größe der Vorschaubilder.
-- Klicke auf eine Datei, um ihre Details zu öffnen: eine größere Vorschau, Größe und Typ, Kameradaten bei Fotos (EXIF) und ihre Tags.
+- Doppelklicke auf eine Datei (tippe auf einem Smartphone oder Tablet darauf), um ihre Details zu öffnen: eine größere Vorschau, Größe und Typ, Kameradaten bei Fotos (EXIF) und ihre Tags.
+- Ein Klick wählt eine Datei aus. Wie du mehrere auswählst, gemeinsam herunterlädst oder taggst oder zwei Fotos vergleichst, steht unter [Dateien auswählen und vergleichen](/help/selecting-and-comparing).
 - [Smart-Ordner](/help/tags-and-smart-folders), die an die Seitenleiste angeheftet sind, öffnen gespeicherte Ansichten, zum Beispiel alle Dateien mit den Tags „events“ und „2026“.
 
 ## Dateien hochladen

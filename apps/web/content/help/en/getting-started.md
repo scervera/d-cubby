@@ -4,7 +4,8 @@ D-cubby keeps your organization's photos, videos, audio and documents in one lib
 
 - **All assets** in the sidebar shows the whole library. **Images**, **Videos**, **Audio** and **Documents** show one kind of file.
 - Use the search box and the filters above the grid to narrow it down. The buttons beside them switch between a grid and a list, and change the thumbnail size.
-- Click a file to open its details: a larger preview, its size and type, camera details for photos (EXIF), and its tags.
+- Double-click a file (tap it on a phone or tablet) to open its details: a larger preview, its size and type, camera details for photos (EXIF), and its tags.
+- A click selects a file. To select several, download or tag them together, or compare two photos, see [Selecting and comparing files](/help/selecting-and-comparing).
 - [Smart folders](/help/tags-and-smart-folders) pinned to the sidebar open saved views, such as every file tagged "events" and "2026".
 
 ## Upload files

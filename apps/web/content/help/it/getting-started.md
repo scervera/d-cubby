@@ -4,7 +4,8 @@ D-cubby conserva le foto, i video, l'audio e i documenti della tua organizzazion
 
 - **Tutte le risorse** nella barra laterale mostra l'intera libreria. **Immagini**, **Video**, **Audio** e **Documenti** mostrano un solo tipo di file.
 - Usa la casella di ricerca e i filtri sopra la griglia per restringere i risultati. I pulsanti accanto passano dalla griglia all'elenco e cambiano la dimensione delle miniature.
-- Fai clic su un file per aprirne i dettagli: un'anteprima più grande, dimensione e tipo, i dati della fotocamera per le foto (EXIF) e i suoi tag.
+- Fai doppio clic su un file (toccalo su un telefono o un tablet) per aprirne i dettagli: un'anteprima più grande, dimensione e tipo, i dati della fotocamera per le foto (EXIF) e i suoi tag.
+- Un clic seleziona un file. Per selezionarne più di uno, scaricarli o aggiungere tag insieme, o confrontare due foto, vedi [Selezionare e confrontare i file](/help/selecting-and-comparing).
 - Le [cartelle smart](/help/tags-and-smart-folders) fissate nella barra laterale aprono viste salvate, ad esempio tutti i file con i tag "eventi" e "2026".
 
 ## Caricare i file

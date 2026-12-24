@@ -5,7 +5,6 @@
   "errorLoadingAssets": "Erreur lors du chargement des ressources",
   "tryAgain": "Réessayer",
   "uploadFiles": "Télécharger des fichiers",
-  "bulkDelete": "Suppression en masse",
   "filters": {
     "context": {
       "all": "Filtrer les ressources",
@@ -78,14 +77,12 @@
     "tooltips": {
       "tapToViewDetails": "Appuyez pour voir les détails",
       "doubleClickToViewDetails": "Double-cliquez pour voir les détails",
-      "doubleClickToViewFullSize": "Double-cliquez pour voir en taille réelle"
+      "doubleClickToViewFullSize": "Double-cliquez pour voir en taille réelle",
+      "clickToSelect": "Cliquez pour sélectionner, double-cliquez pour voir les détails",
+      "tapToSelect": "Appuyez pour sélectionner"
     },
     "bulk": {
-      "selected": "{count, plural, one {# ressource sélectionnée} other {# ressources sélectionnées}}",
-      "selectAll": "Tout sélectionner",
-      "clearSelection": "Effacer la sélection",
       "deleting": "Suppression en cours...",
-      "deleteCount": "Supprimer {count}",
       "confirmBulkDelete": "Mettre {count, plural, one {# ressource} other {# ressources}} à la corbeille ? Vous pourrez les restaurer depuis la corbeille jusqu'à leur suppression définitive.",
       "deletedSuccess": "{count, plural, one {# ressource supprimée avec succès} other {# ressources supprimées avec succès}}",
       "deleteFailed": "Échec de la suppression de certaines ressources",
@@ -93,7 +90,29 @@
     },
     "confirmDeleteTitle": "Mettre à la corbeille ?",
     "actionsMenu": "Actions pour {name}",
-    "deleteFailed": "Impossible de supprimer la ressource"
+    "deleteFailed": "Impossible de supprimer la ressource",
+    "select": "Sélectionner",
+    "doneSelecting": "Terminé",
+    "selectAsset": "Sélectionner {name}",
+    "selection": {
+      "label": "Sélection",
+      "count": "{count, plural, one {# sélectionnée} other {# sélectionnées}}",
+      "selectAll": "Tout sélectionner",
+      "clear": "Désélectionner",
+      "download": "Télécharger",
+      "addTags": "Ajouter des tags",
+      "delete": "Supprimer",
+      "downloadFailed": "{count, plural, one {# fichier n'a pas pu être téléchargé} other {# fichiers n'ont pas pu être téléchargés}}",
+      "multipleDownloadsHint": "Vous n’avez reçu que le premier fichier ? Votre navigateur retient peut-être les autres : autorisez ce site à télécharger plusieurs fichiers depuis l’icône de la barre d’adresse, puis téléchargez à nouveau.",
+      "addTagsTitle": "Ajouter des tags à {count, plural, one {# ressource} other {# ressources}}",
+      "addingTags": "Ajout…",
+      "tagsLabel": "Tags",
+      "addTagsHint": "Chaque tag est ajouté à toutes les ressources sélectionnées. Leurs tags actuels restent.",
+      "tagsAdded": "{tags, plural, one {# tag ajouté} other {# tags ajoutés}} à {count, plural, one {# ressource} other {# ressources}}",
+      "tagsFailed": "{count, plural, one {# ressource n'a pas pu être taguée} other {# ressources n'ont pas pu être taguées}}",
+      "deleteSkips": "{count, plural, one {# ressource sélectionnée a été envoyée par quelqu'un d'autre : elle reste.} other {# ressources sélectionnées ont été envoyées par d'autres : elles restent.}}",
+      "compare": "Comparer"
+    }
   },
   "details": {
     "fileType": "Type de fichier :",
@@ -255,5 +274,22 @@
     "tagged": "Visage identifié",
     "tagFailed": "Impossible d'identifier le visage",
     "createFailed": "Impossible de créer la personne ou d'identifier le visage"
+  },
+  "compare": {
+    "title": "Comparer",
+    "viewLabel": "Affichage",
+    "slider": "Curseur",
+    "sideBySide": "Côte à côte",
+    "zoomIn": "Agrandir",
+    "zoomOut": "Réduire",
+    "fit": "Ajuster à l’écran",
+    "swap": "Inverser les côtés",
+    "divider": "Séparateur",
+    "details": "Détails",
+    "detail": "Information",
+    "open": "Ouvrir",
+    "differs": "différent",
+    "keysSlider": "S change d’affichage · ← → déplacent le séparateur · + − 0 zoom · Échap ferme",
+    "keysSide": "S change d’affichage · + − 0 zoom · Échap ferme"
   }
 }

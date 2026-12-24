@@ -14,6 +14,10 @@
       "title": "Erste Schritte",
       "summary": "Dateien in der Bibliothek hochladen, finden, herunterladen und löschen."
     },
+    "selecting-and-comparing": {
+      "title": "Dateien auswählen und vergleichen",
+      "summary": "Mehrere Dateien auswählen, um sie herunterzuladen, zu taggen oder zu löschen, und zwei Fotos vergleichen."
+    },
     "roles-and-groups": {
       "title": "Rollen und Gruppen",
       "summary": "Was Eigentümer, Administratoren, Bearbeiter und Betrachter tun können und wofür Gruppen da sind."

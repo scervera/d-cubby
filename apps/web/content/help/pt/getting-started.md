@@ -4,7 +4,8 @@ O D-cubby guarda as fotos, os vídeos, os áudios e os documentos da sua organiz
 
 - **Todos os arquivos**, na barra lateral, mostra a biblioteca inteira. **Imagens**, **Vídeos**, **Áudio** e **Documentos** mostram um tipo de arquivo cada.
 - Use a caixa de busca e os filtros acima da grade para refinar. Os botões ao lado deles alternam entre grade e lista e mudam o tamanho das miniaturas.
-- Clique em um arquivo para abrir os detalhes: uma visualização maior, o tamanho e o tipo, os dados da câmera nas fotos (EXIF) e as etiquetas.
+- Clique duas vezes em um arquivo (toque nele no celular ou tablet) para abrir os detalhes: uma visualização maior, o tamanho e o tipo, os dados da câmera nas fotos (EXIF) e as etiquetas.
+- Um clique seleciona um arquivo. Para selecionar vários, baixar ou etiquetar todos juntos, ou comparar duas fotos, veja [Selecionar e comparar arquivos](/help/selecting-and-comparing).
 - As [pastas inteligentes](/help/tags-and-smart-folders) fixadas na barra lateral abrem visões salvas, como todos os arquivos com as etiquetas "eventos" e "2026".
 
 ## Enviar arquivos
