@@ -69,6 +69,9 @@
 # DROP_ADDRESS for the drop folder address (or leave it out for none):
 #   APP_DOMAIN=dam.example.org CADDY_TLS=cloudflare DROP_ADDRESS=drop.example.org \
 #     ./install.sh --non-interactive --origin-cert origin.pem --origin-key origin.key
+# Through a Cloudflare Tunnel already on this server, add CADDY_TLS=tunnel, and HTTP_PORT
+# for the port on 127.0.0.1 that the tunnel sends requests to (80 if left out):
+#   APP_DOMAIN=dam.example.org CADDY_TLS=tunnel HTTP_PORT=8080 ./install.sh --non-interactive
 #
 # Requires: bash, openssl, Docker with Compose v2 (on Linux the installer can install Docker). Compatible with macOS bash 3.2.
 
@@ -1332,6 +1335,38 @@ cloudflare_steps() {
     echo -e "  Then check it with: ${BOLD}$(cli_hint check)${NC}"
 }
 
+# What to set in the Cloudflare Tunnel. Printed after the address step and the install.
+tunnel_steps() {
+    [ "${CADDY_TLS:-}" = tunnel ] || return 0
+    local domain="${APP_URL#https://}"
+    echo ""
+    echo "  In your Cloudflare Tunnel, send ${domain} to D-cubby:"
+    echo -e "    ${BOLD}${domain}  ->  http://localhost:${HTTP_PORT}${NC}"
+    echo "  - In Cloudflare's dashboard: Zero Trust > Networks > Tunnels > your tunnel > Edit, then"
+    echo "    add a public hostname (published application route) with that name and service."
+    echo "    Cloudflare adds the DNS record for it."
+    echo "  - Or, with a tunnel set up in cloudflared's config.yml, add these lines under ingress:,"
+    echo "    above the last rule, then restart cloudflared:"
+    echo "      - hostname: ${domain}"
+    echo "        service: http://localhost:${HTTP_PORT}"
+    echo "  If cloudflared runs in a Docker container, use host.docker.internal instead of localhost."
+    echo "  Network drops (Finder, Windows Explorer) are limited to 100 MB a file through the tunnel."
+    echo -e "  Then check it with: ${BOLD}$(cli_hint check)${NC}"
+}
+
+# Asks for the domain name into the variable named $1, lower case, without a scheme or path.
+ask_domain() {
+    local d="${!1}"
+    while true; do
+        ask d "Domain name (e.g. dam.example.org)" "$d"
+        d="$(echo "$d" | tr '[:upper:]' '[:lower:]' | sed -e 's#^https\{0,1\}://##' -e 's#/.*##')"
+        case "$d" in *.*) break ;; esac
+        [ "$INTERACTIVE" = true ] || die "APP_DOMAIN must be a domain name"
+        echo "Enter a full domain name like dam.example.org."
+    done
+    printf -v "$1" '%s' "$d"
+}
+
 configure_address() {
     step "Address"
     echo "With a domain name pointing at this server, D-cubby gets a free HTTPS certificate"
@@ -1340,13 +1375,19 @@ configure_address() {
     echo "each computer then trusts D-cubby's certificate authority once. The Mac app and"
     echo "network drops (Finder, Windows Explorer) need HTTPS. Plain HTTP works in a browser only."
     echo "Behind Cloudflare's proxy, D-cubby uses a Cloudflare Origin Certificate instead."
+    echo "Through a Cloudflare Tunnel (cloudflared) already on this server, no ports need to be"
+    echo "open: Cloudflare handles HTTPS, and the tunnel passes requests to D-cubby here."
     local mode domain host port prev_tls="${CADDY_TLS:-}"
     # Default to HTTPS (recommended) unless the current settings use plain HTTP or LAN HTTPS.
     case "${CADDY_SITE_ADDRESS:-}" in :*) mode=http ;; *) mode=https ;; esac
     [ "${CADDY_TLS:-}" = internal ] && mode=lan
     [ "${CADDY_TLS:-}" = cloudflare ] && mode=cloudflare
+    [ "${CADDY_TLS:-}" = tunnel ] && mode=tunnel
     if [ -n "${APP_DOMAIN:-}" ]; then
-        if [ "${CADDY_TLS:-}" = cloudflare ]; then mode=cloudflare; else mode=https; fi
+        case "${CADDY_TLS:-}" in
+            cloudflare|tunnel) mode="$CADDY_TLS" ;;
+            *) mode=https ;;
+        esac
     fi
     if [ -n "${APP_HOST:-}" ]; then
         if [ "${CADDY_TLS:-}" = internal ]; then mode=lan; else mode=http; fi
@@ -1354,20 +1395,17 @@ configure_address() {
     choose mode "How will people reach D-cubby?" \
         "https|A domain name, with HTTPS (recommended)" \
         "cloudflare|A domain name behind Cloudflare's proxy (Cloudflare Origin Certificate)" \
+        "tunnel|A domain name through a Cloudflare Tunnel already on this server (cloudflared)" \
         "lan|An address on this network, with HTTPS from D-cubby's own certificate authority" \
         "http|An IP address or local name, plain HTTP (browsers only)"
 
     if [ "$mode" = lan ]; then
         configure_lan_https
+    elif [ "$mode" = tunnel ]; then
+        configure_tunnel_address
     elif [ "$mode" = https ] || [ "$mode" = cloudflare ]; then
         domain="${APP_DOMAIN:-${CADDY_SITE_ADDRESS:-}}"
-        while true; do
-            ask domain "Domain name (e.g. dam.example.org)" "$domain"
-            domain="$(echo "$domain" | tr '[:upper:]' '[:lower:]' | sed -e 's#^https\{0,1\}://##' -e 's#/.*##')"
-            case "$domain" in *.*) break ;; esac
-            [ "$INTERACTIVE" = true ] || die "APP_DOMAIN must be a domain name"
-            echo "Enter a full domain name like dam.example.org."
-        done
+        ask_domain domain
         local resolved
         resolved="$(resolve_names "$domain")"
         if [ -z "$resolved" ]; then
@@ -1439,7 +1477,7 @@ configure_address() {
     fi
     if [ "$FRESH_INSTALL" = true ]; then
         port_in_use "$HTTP_PORT" && warn "Port $HTTP_PORT is already in use on this server; D-cubby can't start until it's free."
-        [ "$mode" != http ] && port_in_use "$HTTPS_PORT" && warn "Port $HTTPS_PORT is already in use on this server."
+        [ "$mode" != http ] && [ "$mode" != tunnel ] && port_in_use "$HTTPS_PORT" && warn "Port $HTTPS_PORT is already in use on this server."
     fi
     if [ "$CADDY_TLS" != cloudflare ]; then
         CLOUDFLARE_ORIGIN_CERT=""; CLOUDFLARE_ORIGIN_KEY=""; DROP_ADDRESS=""
@@ -1448,6 +1486,47 @@ configure_address() {
     fi
     ok "D-cubby will be at $APP_URL"
     cloudflare_steps
+    tunnel_steps
+}
+
+# Through a Cloudflare Tunnel already on this server: Caddy answers plain HTTP on a port that
+# only this server can reach (127.0.0.1; see write_override), and Cloudflare serves HTTPS.
+configure_tunnel_address() {
+    local domain port resolved
+    # The address of a domain install that isn't a tunnel yet is its domain name; a tunnel
+    # install's site address is :80, so its domain comes from APP_URL.
+    domain="${APP_DOMAIN:-}"
+    if [ -z "$domain" ]; then
+        case "${APP_URL:-}" in https://*) domain="${APP_URL#https://}" ;; esac
+        domain="${domain%%[:/]*}"
+    fi
+    ask_domain domain
+    resolved="$(resolve_names "$domain")"
+    if [ -z "$resolved" ]; then
+        warn "$domain doesn't resolve yet. Adding it to your tunnel creates its DNS record."
+    else
+        ok "$domain points to: $resolved(through a tunnel, these are Cloudflare's addresses)."
+    fi
+    echo "The tunnel sends requests to a port on this server, which only this server can reach."
+    while true; do
+        port="${HTTP_PORT:-80}"
+        ask port "Port for the tunnel to send requests to" "$port"
+        case "$port" in *[!0-9]*|'') ;; *) [ "$port" -ge 1 ] && [ "$port" -le 65535 ] && break ;; esac
+        [ "$INTERACTIVE" = true ] || die "HTTP_PORT must be a port number"
+        echo "Enter a number from 1 to 65535."
+        HTTP_PORT=""
+    done
+    HTTP_PORT="$port"; HTTPS_PORT="${HTTPS_PORT:-443}"
+    CADDY_SITE_ADDRESS=":80"
+    CADDY_EXTRA_NAMES=""; CADDY_DEFAULT_SNI=""
+    CADDY_TLS=tunnel
+    APP_URL="https://$domain"
+    RAILS_DISABLE_SSL=false
+    # A server with a public domain is found by its name; nothing to announce.
+    BONJOUR=off; BONJOUR_NAME=""
+    info "Network drops (Finder, Windows Explorer) are limited to 100 MB a file through a"
+    info "tunnel: Cloudflare refuses larger requests. The web app and the Mac app upload larger"
+    info "files in pieces."
 }
 
 configure_storage() {
@@ -1570,13 +1649,21 @@ configure_watched() {
 
 write_override() {
     local entry name path svc
-    if [ -z "${WATCHED_MOUNTS:-}" ] && [ -z "${BACKUP_HOST_PATH:-}" ]; then
+    if [ -z "${WATCHED_MOUNTS:-}" ] && [ -z "${BACKUP_HOST_PATH:-}" ] && [ "${CADDY_TLS:-}" != tunnel ]; then
         rm -f "$OVERRIDE_FILE"
         return
     fi
     {
-        echo "# Generated by install.sh from WATCHED_MOUNTS and BACKUP_HOST_PATH in .env — don't edit; rerun ./install.sh --reconfigure."
+        echo "# Generated by install.sh from WATCHED_MOUNTS, BACKUP_HOST_PATH and CADDY_TLS in .env — don't edit; rerun ./install.sh --reconfigure."
         echo "services:"
+        # Through a Cloudflare Tunnel, only this server (cloudflared) may reach Caddy, and
+        # only over plain HTTP: nothing on the network can get around Cloudflare.
+        if [ "${CADDY_TLS:-}" = tunnel ]; then
+            echo "  caddy:"
+            echo "    ports: !override"
+            echo "      - \"127.0.0.1:${HTTP_PORT:-80}:80\""
+        fi
+        [ -n "${WATCHED_MOUNTS:-}" ] || [ -n "${BACKUP_HOST_PATH:-}" ] || return 0
         for svc in api worker; do
             echo "  $svc:"
             if [ -n "${BACKUP_HOST_PATH:-}" ]; then
@@ -2537,6 +2624,9 @@ start_stack() {
     if [ "$RAILS_DISABLE_SSL" = true ]; then
         if curl -fsS -o /dev/null "http://127.0.0.1:${HTTP_PORT}/health" 2>/dev/null; then ok "Reachable through the proxy on port $HTTP_PORT"
         else warn "The proxy on port $HTTP_PORT didn't answer from this machine; check a firewall."; fi
+    elif [ "${CADDY_TLS:-}" = tunnel ]; then
+        if curl -fsS -o /dev/null "http://127.0.0.1:${HTTP_PORT}/health" 2>/dev/null; then ok "Ready for the tunnel at http://localhost:$HTTP_PORT"
+        else warn "D-cubby didn't answer at http://localhost:$HTTP_PORT, where the tunnel sends requests."; fi
     fi
 }
 
@@ -3120,6 +3210,7 @@ echo ""
 ok "D-cubby is running at ${BOLD}${APP_URL}${NC}"
 ca_cert_hint
 cloudflare_steps
+tunnel_steps
 if [ "$RAILS_DISABLE_SSL" = true ]; then
     echo "  Open it by typing the whole address, http:// included, then bookmark it."
 fi

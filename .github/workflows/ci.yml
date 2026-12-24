@@ -79,6 +79,8 @@ jobs:
         run: test/installer/install_docker_test.sh
       - name: Cloudflare Origin Certificate tests (the certificate and key are checked before they're kept)
         run: test/installer/cloudflare_origin_test.sh
+      - name: Cloudflare Tunnel tests (https:// outside, plain HTTP on 127.0.0.1 inside)
+        run: test/installer/cloudflare_tunnel_test.sh
       - name: Release channel tests (get-dcubby.sh and dcubby upgrade with pre-releases)
         run: test/installer/release_channels_test.sh
       - name: Bonjour and build tests (one LaunchAgent per install; a failed build says why)

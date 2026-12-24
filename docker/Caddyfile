@@ -16,7 +16,8 @@
 # CADDY_DEFAULT_SNI: the certificate offered when a client sends no name (it connected to an
 #   IP address). docker-compose.yml defaults it to CADDY_SITE_ADDRESS.
 #
-# CADDY_TLS picks one of the tls_* snippets below: auto (default), internal or cloudflare.
+# CADDY_TLS picks one of the tls_* snippets below: auto (default), internal, cloudflare or
+# tunnel.
 # install.sh keeps the internal authority's root in .env (CADDY_LOCAL_CA), so it survives a
 # reset or a restore and the computers that trust it keep working. With internal, the
 # authority's root certificate (never its key) is public at http://<address>/dcubby-ca.crt,
@@ -28,6 +29,12 @@
 # comes from Cloudflare. DROP_SITE=on (with DROP_ADDRESS) adds a second, DNS-only name for
 # network drop folders, with its own Let's Encrypt certificate: Finder and Windows Explorer
 # send each file whole, and the proxy refuses requests over 100 MB.
+#
+# tunnel: a Cloudflare Tunnel (cloudflared, already running on this server) passes requests
+# to Caddy over plain HTTP, with CADDY_SITE_ADDRESS=:80. install.sh publishes the port on
+# 127.0.0.1 only (docker-compose.override.yml), so every request comes through the tunnel,
+# and Caddy takes the visitor's address from CF-Connecting-IP. The public address is
+# https:// (APP_URL); Rails takes every request as HTTPS (assume_ssl).
 
 (tls_auto) {
 }
@@ -38,6 +45,9 @@
 
 (tls_cloudflare) {
 	tls /data/dcubby/origin.crt /data/dcubby/origin.key
+}
+
+(tls_tunnel) {
 }
 
 # Whose word to take for the visitor's address. Only requests from these ranges may set
@@ -56,6 +66,13 @@
 	client_ip_headers CF-Connecting-IP
 }
 
+# Through a tunnel, requests come from cloudflared on this server, through Docker's port on
+# 127.0.0.1: only local and private addresses can reach Caddy.
+(proxies_tunnel) {
+	trusted_proxies static private_ranges
+	client_ip_headers CF-Connecting-IP
+}
+
 # Behind Cloudflare, the main address answers only Cloudflare. A request straight to the
 # server's own IP address would skip Cloudflare's firewall and rate limits; it is closed
 # without an answer. The drop folder address is not affected: it is DNS only by design.
@@ -63,6 +80,9 @@
 }
 
 (origin_guard_internal) {
+}
+
+(origin_guard_tunnel) {
 }
 
 (origin_guard_cloudflare) {
@@ -92,10 +112,16 @@
 (ca_site_cloudflare) {
 }
 
+(ca_site_tunnel) {
+}
+
 (redirects_auto) {
 }
 
 (redirects_cloudflare) {
+}
+
+(redirects_tunnel) {
 }
 
 # Caddy's own HTTP-to-HTTPS redirects would win over the http:// site below.
