@@ -83,6 +83,7 @@
     "title": "Come connettersi",
     "address": "Indirizzo di rete",
     "signIn": "Accedi con la tua email e una <link>password per app</link>, non con la password del tuo account.",
+    "sizeLimit": "Tramite Cloudflare, ogni file rilasciato può arrivare a {mb} MB. Carica i file più grandi nell’app web o nell’app per Mac.",
     "trust": "Ogni computer deve prima considerare attendibile il certificato di questo server: <trust>scaricalo qui</trust>, una volta per computer.",
     "macTitle": "Mac (Finder)",
     "mac": "Scegli <b>Vai → Connessione al server…</b>, incolla l'indirizzo e fai clic su <b>Connetti</b>.",

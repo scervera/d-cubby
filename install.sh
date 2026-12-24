@@ -1354,6 +1354,23 @@ tunnel_steps() {
     echo -e "  Then check it with: ${BOLD}$(cli_hint check)${NC}"
 }
 
+# Through a tunnel, D-cubby must answer on 127.0.0.1 (where cloudflared sends requests) and
+# nowhere else: an answer on the network address would get around Cloudflare.
+tunnel_port_check() {
+    local port="${HTTP_PORT:-80}" lan status=0
+    if curl -fsS -m 5 -o /dev/null "http://127.0.0.1:$port/health" 2>/dev/null; then
+        echo "OK   tunnel: D-cubby answers at http://localhost:$port, where the tunnel sends requests"
+    else
+        echo "FAIL tunnel: D-cubby doesn't answer at http://localhost:$port (is it running? $(cli_hint start))"; status=1
+    fi
+    lan="$(lan_ip)"
+    if [ -n "$lan" ] && curl -fsS -m 3 -o /dev/null "http://$lan:$port/health" 2>/dev/null; then
+        echo "FAIL tunnel: D-cubby also answers at http://$lan:$port, around Cloudflare. Run $(cli_hint reconfigure)"
+        echo "     to publish it on 127.0.0.1 only."; status=1
+    fi
+    return $status
+}
+
 # Asks for the domain name into the variable named $1, lower case, without a scheme or path.
 ask_domain() {
     local d="${!1}"
@@ -2961,6 +2978,10 @@ if [ "$MODE" = check ]; then
         fi
     fi
     [ "${CADDY_TLS:-}" = cloudflare ] && { run_check cloudflare || status=1; }
+    if [ "${CADDY_TLS:-}" = tunnel ]; then
+        run_check tunnel || status=1
+        tunnel_port_check || status=1
+    fi
     if [ "${BONJOUR:-}" = on ]; then
         name="${BONJOUR_NAME:-dcubby.local}"
         is_macos && name="$(mac_local_name)"

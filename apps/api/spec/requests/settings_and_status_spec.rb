@@ -75,6 +75,15 @@ RSpec.describe "Organization, config and system status", type: :request do
     expect(json["network_drops"]).to include("available" => false, "url" => nil)
   end
 
+  it "says drops are limited to 100 MB a file through a Cloudflare Tunnel" do
+    allow(Dam.config).to receive(:drop_root).and_return("/drops")
+    with_env("APP_URL" => "https://dam.example.org", "CADDY_TLS" => "tunnel") { get "/api/v1/config", headers: auth_headers(viewer) }
+    expect(json["network_drops"]).to include("available" => true, "url" => "https://dam.example.org/dav/", "max_file_mb" => 100)
+
+    with_env("APP_URL" => "https://dam.example.org", "CADDY_TLS" => "auto") { get "/api/v1/config", headers: auth_headers(viewer) }
+    expect(json["network_drops"]["max_file_mb"]).to be_nil
+  end
+
   it "adds feature flags for signed-in users" do
     with_env(SECRETS.merge("DAM_MAX_FILE_SIZE_GB" => "5")) { get "/api/v1/config", headers: auth_headers(viewer) }
 

@@ -7,8 +7,9 @@
 # Checks: an unattended install with CADDY_TLS=tunnel gets an https:// address, plain HTTP
 # inside, port 80 unless HTTP_PORT says otherwise, and no Bonjour; a bad port stops it;
 # reconfiguring keeps the domain and port; the Compose override publishes Caddy on
-# 127.0.0.1 only, with or without attached folders, and goes away with the tunnel; and,
-# when Docker Compose is installed, Compose reads the override that way.
+# 127.0.0.1 only, with or without attached folders, and goes away with the tunnel; when
+# Docker Compose is installed, Compose reads the override that way; and dcubby check fails
+# when D-cubby doesn't answer on 127.0.0.1, or also answers on the network address.
 
 # The installer's functions read the settings set here, which ShellCheck can't see:
 # shellcheck disable=SC2034,SC2030,SC2031  # each test sets its settings in its own subshell
@@ -124,6 +125,37 @@ print(" ".join("%s:%s:%s" % (p.get("host_ip", ""), p["published"], p["target"]) 
     expect "Compose publishes only 127.0.0.1:8080 for Caddy" "$out" "127.0.0.1:8080:80"
 else
     echo "skip Compose isn't installed: the override isn't read by Compose here"
+fi
+
+# --- dcubby check: D-cubby answers on 127.0.0.1 and not on the network address ----------
+port_check() {  # port_check "ADDRESSES THAT ANSWER" — prints the result and the exit status
+    (
+        HTTP_PORT=8080; ANSWERS="$1"
+        # Stand-ins for the installer's, called by tunnel_port_check:
+        # shellcheck disable=SC2329
+        lan_ip() { printf '192.168.1.20'; }
+        # shellcheck disable=SC2329
+        curl() { local url="${*: -1}" host; host="${url#http://}"; host="${host%%:*}"; case " $ANSWERS " in *" $host "*) return 0 ;; esac; return 7; }
+        tunnel_port_check; echo "status=$?"
+    )
+}
+out="$(port_check "127.0.0.1")"
+if printf '%s' "$out" | grep -q "^OK   tunnel: D-cubby answers at http://localhost:8080" && printf '%s' "$out" | grep -q "status=0"; then
+    pass "check: passes when D-cubby answers on 127.0.0.1 only"
+else
+    fail "check: passes when D-cubby answers on 127.0.0.1 only" "$out"
+fi
+out="$(port_check "127.0.0.1 192.168.1.20")"
+if printf '%s' "$out" | grep -q "^FAIL tunnel: D-cubby also answers at http://192.168.1.20:8080" && printf '%s' "$out" | grep -q "status=1"; then
+    pass "check: fails when D-cubby also answers on the network address"
+else
+    fail "check: fails when D-cubby also answers on the network address" "$out"
+fi
+out="$(port_check "")"
+if printf '%s' "$out" | grep -q "^FAIL tunnel: D-cubby doesn't answer at http://localhost:8080" && printf '%s' "$out" | grep -q "status=1"; then
+    pass "check: fails when D-cubby doesn't answer on 127.0.0.1"
+else
+    fail "check: fails when D-cubby doesn't answer on 127.0.0.1" "$out"
 fi
 
 echo ""

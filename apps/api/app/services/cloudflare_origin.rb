@@ -111,10 +111,10 @@ module CloudflareOrigin
   # Cloudflare answered the check itself (403, 429…): a security setting stopped this
   # server's own request, as it often does for datacenter addresses. Says which, and how to
   # let it through.
-  def blocked_line(response)
+  def blocked_line(response, site = domain)
     error = response.body.to_s[/(?:error code:?|cf-error-code">)\s*(\d{4})/i, 1]
     details = [ "HTTP #{response.code}", ("Cloudflare error #{error}" if error), ("Ray ID #{response['cf-ray']}" if response["cf-ray"]) ].compact
-    address = server_address
+    address = server_address(site)
     "Cloudflare's security settings refused this server's own test (#{details.join(', ')}), so it can't " \
       "confirm the site from here. Browsers may still get through. In Cloudflare, Security > Events " \
       "shows which rule it was. To let the test through, add a WAF custom rule that skips " \
@@ -123,8 +123,8 @@ module CloudflareOrigin
   end
 
   # This server's public address, as Cloudflare sees it (from its trace page), or nil.
-  def server_address
-    response = fetch("https://#{domain}/cdn-cgi/trace", timeout: 5)
+  def server_address(site = domain)
+    response = fetch("https://#{site}/cdn-cgi/trace", timeout: 5)
     response.body.to_s[/^ip=(\S+)$/, 1] if response.code == "200"
   rescue StandardError
     nil

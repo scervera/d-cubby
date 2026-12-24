@@ -5,7 +5,7 @@
 # Statuses never include secrets: only whether something is configured, plus a provider
 # or host name.
 module Integrations
-  NAMES = %w[storage smtp sms ai faces backups offsite cloudflare].freeze
+  NAMES = %w[storage smtp sms ai faces backups offsite cloudflare tunnel].freeze
 
   Result = Struct.new(:ok, :message, keyword_init: true) do
     def as_json(*) = { ok: ok, message: message }
@@ -22,7 +22,8 @@ module Integrations
       faces: faces_status,
       backups: backups_status,
       offsite: offsite_status,
-      cloudflare: cloudflare_status
+      cloudflare: cloudflare_status,
+      tunnel: tunnel_status
     }
   end
 
@@ -86,6 +87,13 @@ module Integrations
     { configured: true, domain: CloudflareOrigin.domain, drop_address: CloudflareOrigin.drop_address,
       certificate_ends: CloudflareOrigin.ends_at&.to_date&.iso8601,
       certificate_warning: days.nil? || days <= CloudflareOrigin::WARN_DAYS }
+  end
+
+  # Through a Cloudflare Tunnel: the domain, and the port on this server the tunnel sends to.
+  def tunnel_status
+    return { configured: false } unless CloudflareTunnel.enabled?
+
+    { configured: true, domain: CloudflareTunnel.domain, port: CloudflareTunnel.port.to_i }
   end
 
   def faces_status

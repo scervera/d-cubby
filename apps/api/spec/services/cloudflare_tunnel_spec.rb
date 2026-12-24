@@ -1,0 +1,96 @@
+require "rails_helper"
+
+RSpec.describe CloudflareTunnel do
+  def through_tunnel(port: "8080", &)
+    with_env("CADDY_TLS" => "tunnel", "CADDY_SITE_ADDRESS" => ":80", "APP_URL" => "https://dam.example.org",
+             "HTTP_PORT" => port, &)
+  end
+
+  def stub_site(status: 200, headers: { "cf-ray" => "8f1-IAD" }, body: %({"status":"ok"}))
+    stub_request(:get, "https://dam.example.org/health").to_return(status: status, headers: headers, body: body)
+  end
+
+  def line = described_class.check.lines.last
+
+  it "takes the domain from APP_URL and the port from HTTP_PORT" do
+    through_tunnel do
+      expect(described_class.domain).to eq("dam.example.org")
+      expect(described_class.service).to eq("http://localhost:8080")
+    end
+  end
+
+  it "uses port 80 when HTTP_PORT isn't set" do
+    through_tunnel(port: nil) { expect(described_class.service).to eq("http://localhost:80") }
+  end
+
+  describe ".check" do
+    it "passes when D-cubby answers through Cloudflare" do
+      stub_site
+      through_tunnel do
+        result = described_class.check
+        expect(result.ok).to be(true)
+        expect(result.lines.last).to eq("dam.example.org answers through Cloudflare (tunnel to http://localhost:8080).")
+      end
+    end
+
+    it "fails when the domain doesn't go through Cloudflare" do
+      stub_site(headers: {})
+      through_tunnel { expect(line).to include("Add it to your tunnel as a public hostname with the service http://localhost:8080") }
+    end
+
+    it "explains a tunnel that isn't running (error 1033)" do
+      stub_site(status: 530, body: "error code: 1033")
+      through_tunnel { expect(line).to include("error 1033").and include("cloudflared is running") }
+    end
+
+    it "explains a tunnel that can't reach D-cubby (502)" do
+      stub_site(status: 502, body: "Bad Gateway")
+      through_tunnel { expect(line).to include("error 502").and include("is http://localhost:8080") }
+    end
+
+    it "explains a tunnel without a route for the domain (cloudflared's 404)" do
+      stub_site(status: 404, body: "")
+      through_tunnel { expect(line).to include("doesn't send dam.example.org to D-cubby") }
+    end
+
+    it "explains when Cloudflare's security settings block the server's own test" do
+      stub_site(status: 403, headers: { "cf-ray" => "a6d1-MIA" }, body: "error code: 1006")
+      stub_request(:get, "https://dam.example.org/cdn-cgi/trace").to_return(body: "ip=203.0.113.9\n")
+      through_tunnel { expect(line).to include("refused this server's own test").and include("203.0.113.9") }
+    end
+
+    it "fails when the site can't be reached" do
+      stub_request(:get, "https://dam.example.org/health").to_timeout
+      through_tunnel { expect(line).to start_with("Couldn't open https://dam.example.org/health") }
+    end
+  end
+
+  describe "Integrations" do
+    it "reports the tunnel's domain and port, and runs its check" do
+      stub_site
+      through_tunnel do
+        expect(Integrations.status[:tunnel]).to eq(configured: true, domain: "dam.example.org", port: 8080)
+        expect(Integrations.check("tunnel").ok).to be(true)
+      end
+    end
+
+    it "isn't configured without a tunnel" do
+      with_env("CADDY_TLS" => "cloudflare") { expect(Integrations.status[:tunnel]).to eq(configured: false) }
+    end
+  end
+
+  describe "network drops" do
+    it "are limited to 100 MB a file through a tunnel" do
+      through_tunnel { expect(NetworkDrops.max_file_mb).to eq(100) }
+    end
+
+    it "are limited behind the proxy without a drop address, not with one" do
+      with_env("CADDY_TLS" => "cloudflare", "DROP_ADDRESS" => nil) { expect(NetworkDrops.max_file_mb).to eq(100) }
+      with_env("CADDY_TLS" => "cloudflare", "DROP_ADDRESS" => "drop.example.org") { expect(NetworkDrops.max_file_mb).to be_nil }
+    end
+
+    it "aren't limited otherwise" do
+      with_env("CADDY_TLS" => "auto") { expect(NetworkDrops.max_file_mb).to be_nil }
+    end
+  end
+end

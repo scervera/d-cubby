@@ -25,7 +25,8 @@ export interface AppConfig {
   /** Public beta: false until the organization acknowledged the beta notice. */
   beta_acknowledged?: boolean
   /** Whether watched folders can take drops over WebDAV; reason says why not. */
-  network_drops?: { available: boolean; reason: string | null }
+  // max_file_mb: the largest file a drop takes when Cloudflare is in the way (100), else null.
+  network_drops?: { available: boolean; reason: string | null; url?: string | null; max_file_mb?: number | null }
 }
 
 interface ConfigContextValue {

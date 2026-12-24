@@ -10,7 +10,7 @@ import { LoadingBlock } from '@/components/ui/Spinner'
 import { api, apiErrorMessage } from '@/lib/api'
 import { API_ENDPOINTS } from '@/lib/config'
 
-type IntegrationName = 'cloudflare' | 'storage' | 'smtp' | 'ai' | 'faces' | 'backups' | 'offsite'
+type IntegrationName = 'cloudflare' | 'tunnel' | 'storage' | 'smtp' | 'ai' | 'faces' | 'backups' | 'offsite'
 
 interface IntegrationStatus {
   configured: boolean
@@ -22,12 +22,13 @@ interface CheckResult {
   message: string
 }
 
-const ORDER: IntegrationName[] = ['cloudflare', 'storage', 'backups', 'offsite', 'smtp', 'ai', 'faces']
+const ORDER: IntegrationName[] = ['cloudflare', 'tunnel', 'storage', 'backups', 'offsite', 'smtp', 'ai', 'faces']
 // Shown only on servers set up that way.
-const HIDDEN_WHEN_OFF: IntegrationName[] = ['cloudflare']
+const HIDDEN_WHEN_OFF: IntegrationName[] = ['cloudflare', 'tunnel']
 // Details shown per integration (never secrets; the API doesn't send any).
 const DETAILS: Record<IntegrationName, string[]> = {
   cloudflare: ['domain', 'drop_address', 'certificate_ends'],
+  tunnel: ['domain', 'port'],
   storage: ['provider', 'bucket', 'endpoint', 'region'],
   smtp: ['host', 'port', 'from'],
   ai: ['provider', 'model', 'error'],

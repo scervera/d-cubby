@@ -83,6 +83,7 @@
     "title": "So verbindest du dich",
     "address": "Netzwerkadresse",
     "signIn": "Melde dich mit deiner E-Mail-Adresse und einem <link>App-Passwort</link> an, nicht mit deinem Kontopasswort.",
+    "sizeLimit": "Über Cloudflare darf jede abgelegte Datei höchstens {mb} MB groß sein. Größere Dateien lädst du in der Web-App oder der Mac-App hoch.",
     "trust": "Jeder Computer muss zuerst dem Zertifikat dieses Servers vertrauen: <trust>hier erhältst du es</trust>, einmal pro Computer.",
     "macTitle": "Mac (Finder)",
     "mac": "Wähle <b>Gehe zu → Mit Server verbinden …</b>, füge die Adresse ein und klicke auf <b>Verbinden</b>.",
