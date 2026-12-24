@@ -45,7 +45,7 @@ Copia i file nella cartella come faresti con qualsiasi altra cartella. Puoi crea
 - I file più grandi della **Dimensione massima file** della cartella vengono rifiutati prima del caricamento.
 - D-cubby rifiuta un rilascio che lascerebbe meno di 2 GB liberi sul server.
 - Dopo 10 password errate per la stessa email in 15 minuti, o 20 da un singolo computer in 5 minuti, gli accessi da quel computer vengono rifiutati per qualche minuto.
-- Se D-cubby è dietro il proxy di Cloudflare senza un indirizzo separato per le cartelle di rilascio, i file oltre 100 MB vengono rifiutati.
+- Se D-cubby è dietro il proxy di Cloudflare senza un indirizzo separato per le cartelle di rilascio, i file oltre 100 MB vengono rifiutati. Tramite un Cloudflare Tunnel, vengono sempre rifiutati.
 
 ## Se qualcosa non funziona
 
@@ -54,4 +54,4 @@ Copia i file nella cartella come faresti con qualsiasi altra cartella. Puoi crea
 - **«Network drops need HTTPS» quando selezioni la casella:** il server usa HTTP semplice; vedi Cosa serve.
 - **Windows non riesce a connettere l'unità:** il servizio **WebClient** deve essere in esecuzione (Servizi → WebClient → Avvia, tipo di avvio Automatico).
 - **Windows rifiuta i file di oltre 50 MB circa:** è un limite di Windows stesso. Un amministratore può aumentare `FileSizeLimitInBytes` in `HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\WebClient\Parameters` (fino a `4294967295`) e riavviare il servizio WebClient. Cyberduck non ha un limite simile.
-- **I file oltre 100 MB non riescono (errore 413):** D-cubby è dietro il proxy di Cloudflare, che rifiuta i file più grandi. Un amministratore può dare alle cartelle di rilascio un indirizzo proprio con `dcubby reconfigure` sul server. Poi connettiti di nuovo con il nuovo indirizzo mostrato in **Come connettersi**.
+- **I file oltre 100 MB non riescono (errore 413):** D-cubby è dietro il proxy di Cloudflare, che rifiuta i file più grandi. Un amministratore può dare alle cartelle di rilascio un indirizzo proprio con `dcubby reconfigure` sul server. Poi connettiti di nuovo con il nuovo indirizzo mostrato in **Come connettersi**. Tramite un Cloudflare Tunnel questo indirizzo non esiste: carica i file grandi nell’app web o nell’app per Mac.

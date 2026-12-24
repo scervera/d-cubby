@@ -45,7 +45,7 @@ Copy files into the folder as you would into any folder. You can make subfolders
 - Files larger than the folder's **Max file size** are refused before they upload.
 - D-cubby refuses a drop that would leave less than 2 GB free on the server.
 - After 10 wrong passwords for one email within 15 minutes, or 20 from one computer within 5 minutes, sign-ins from it are refused for a few minutes.
-- If D-cubby is behind Cloudflare's proxy without a separate drop folder address, files over 100 MB are refused.
+- If D-cubby is behind Cloudflare's proxy without a separate drop folder address, files over 100 MB are refused. Through a Cloudflare Tunnel, they always are.
 
 ## If something doesn't work
 
@@ -54,4 +54,4 @@ Copy files into the folder as you would into any folder. You can make subfolders
 - **"Network drops need HTTPS" when ticking the box:** the server uses plain HTTP; see What you need.
 - **Windows can't map the drive:** the **WebClient** service must be running (Services → WebClient → Start, startup type Automatic).
 - **Windows refuses files over about 50 MB:** that's Windows' own limit. An administrator can raise `FileSizeLimitInBytes` under `HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\WebClient\Parameters` (up to `4294967295`) and restart the WebClient service. Cyberduck has no such limit.
-- **Files over 100 MB fail (error 413):** D-cubby is behind Cloudflare's proxy, which refuses larger files. An administrator can give drop folders their own address with `dcubby reconfigure` on the server. Then connect again with the new address from **How to connect**.
+- **Files over 100 MB fail (error 413):** D-cubby is behind Cloudflare's proxy, which refuses larger files. An administrator can give drop folders their own address with `dcubby reconfigure` on the server. Then connect again with the new address from **How to connect**. Through a Cloudflare Tunnel there is no such address: upload large files in the web app or the Mac app.

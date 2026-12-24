@@ -45,7 +45,7 @@ Copia los archivos a la carpeta como en cualquier otra carpeta. Puedes crear sub
 - Los archivos mayores que el **Tamaño máximo** de la carpeta se rechazan antes de subirse.
 - D-cubby rechaza una entrega que dejaría menos de 2 GB libres en el servidor.
 - Tras 10 contraseñas incorrectas para un mismo correo en 15 minutos, o 20 desde una misma computadora en 5 minutos, se rechazan los inicios de sesión desde ella durante unos minutos.
-- Si D-cubby está detrás del proxy de Cloudflare sin una dirección aparte para las carpetas de entrega, se rechazan los archivos de más de 100 MB.
+- Si D-cubby está detrás del proxy de Cloudflare sin una dirección aparte para las carpetas de entrega, se rechazan los archivos de más de 100 MB. A través de un Cloudflare Tunnel, se rechazan siempre.
 
 ## Si algo no funciona
 
@@ -54,4 +54,4 @@ Copia los archivos a la carpeta como en cualquier otra carpeta. Puedes crear sub
 - **"Network drops need HTTPS" al marcar la casilla:** el servidor usa HTTP simple; consulta Qué necesitas.
 - **Windows no puede conectar la unidad:** el servicio **Cliente web** (WebClient) debe estar en ejecución (Servicios → Cliente web → Iniciar, tipo de inicio Automático).
 - **Windows rechaza archivos de más de unos 50 MB:** es un límite del propio Windows. Un administrador puede aumentar `FileSizeLimitInBytes` en `HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\WebClient\Parameters` (hasta `4294967295`) y reiniciar el servicio Cliente web. Cyberduck no tiene ese límite.
-- **Fallan los archivos de más de 100 MB (error 413):** D-cubby está detrás del proxy de Cloudflare, que rechaza archivos más grandes. Un administrador puede dar a las carpetas de entrega su propia dirección con `dcubby reconfigure` en el servidor. Después, vuelve a conectarte con la nueva dirección de **Cómo conectarse**.
+- **Fallan los archivos de más de 100 MB (error 413):** D-cubby está detrás del proxy de Cloudflare, que rechaza archivos más grandes. Un administrador puede dar a las carpetas de entrega su propia dirección con `dcubby reconfigure` en el servidor. Después, vuelve a conectarte con la nueva dirección de **Cómo conectarse**. A través de un Cloudflare Tunnel no existe esa dirección: sube los archivos grandes en la app web o en la app para Mac.

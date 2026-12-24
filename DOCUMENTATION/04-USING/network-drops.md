@@ -21,6 +21,9 @@ Cloudflare's proxy, a separate drop folder address), so no extra port is opened.
   installer asks for one; see
   [Drop folder address](../01-INSTALL/README.md#drop-folder-address). Without it, drops work
   on the main address up to 100 MB a file.
+- **Through a Cloudflare Tunnel,** drops are limited to 100 MB a file, with no way around it:
+  a tunnel has no DNS-only address. Upload larger files in the web app or the Mac app. See
+  [Through a Cloudflare Tunnel](../01-INSTALL/README.md#through-a-cloudflare-tunnel).
 - **The folder must already be a watched folder** (Settings → Watched folders).
 
 ## Turn drops on for a folder (owners and admins)
@@ -90,7 +93,8 @@ disables their account.
   computer in 5 minutes, D-cubby stops accepting sign-ins from that email or computer for a
   few minutes.
 - **Your folder only:** moving or copying a file out of your drop folder is refused.
-- **Behind Cloudflare without a drop folder address:** 100 MB a file.
+- **Behind Cloudflare without a drop folder address, or through a Cloudflare Tunnel:** 100 MB
+  a file.
 
 ## Troubleshooting
 
@@ -102,7 +106,8 @@ disables their account.
   [LAN HTTPS](../01-INSTALL/README.md#lan-https).
 - **Behind Cloudflare, files over 100 MB fail (error 413):** the drop goes through
   Cloudflare's proxy. Set up a [drop folder address](../01-INSTALL/README.md#drop-folder-address),
-  then reconnect with the address the How to connect panel shows.
+  then reconnect with the address the How to connect panel shows. Through a Cloudflare
+  Tunnel there is no such address: upload large files in the web app or the Mac app.
 - **The password is refused:**
   - Use an app password, not your account password, with the email you sign in with.
   - Check that the app password hasn't been revoked. A password change revokes them all.
