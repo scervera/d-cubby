@@ -14,6 +14,10 @@
       "title": "Premiers pas",
       "summary": "Téléverser, trouver, télécharger et supprimer des fichiers dans la bibliothèque."
     },
+    "selecting-and-comparing": {
+      "title": "Sélectionner et comparer des fichiers",
+      "summary": "Sélectionnez plusieurs fichiers pour les télécharger, les étiqueter ou les supprimer, et comparez deux photos."
+    },
     "roles-and-groups": {
       "title": "Rôles et groupes",
       "summary": "Ce que peuvent faire les propriétaires, administrateurs, éditeurs et lecteurs, et à quoi servent les groupes."

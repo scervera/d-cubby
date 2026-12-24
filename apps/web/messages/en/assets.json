@@ -5,7 +5,6 @@
   "errorLoadingAssets": "Error Loading Assets",
   "tryAgain": "Try Again",
   "uploadFiles": "Upload Files",
-  "bulkDelete": "Bulk Delete",
   "filters": {
     "context": {
       "all": "Filter Assets",
@@ -78,22 +77,42 @@
     "tooltips": {
       "tapToViewDetails": "Tap to view details",
       "doubleClickToViewDetails": "Double-click to view details",
-      "doubleClickToViewFullSize": "Double-click to view full size"
+      "doubleClickToViewFullSize": "Double-click to view full size",
+      "clickToSelect": "Click to select, double-click to view details",
+      "tapToSelect": "Tap to select"
     },
     "bulk": {
-      "selected": "{count, plural, one {# asset selected} other {# assets selected}}",
-      "selectAll": "Select All",
-      "clearSelection": "Clear Selection",
       "deleting": "Deleting...",
-      "deleteCount": "Delete {count}",
-      "confirmBulkDelete": "Move {count, plural, one {# asset} other {# assets}} to the recycle bin? You can restore them from the recycle bin until they are permanently removed.",
+      "confirmBulkDelete": "Move {count, plural, one {# asset} other {# assets}} to the recycle bin? You can restore {count, plural, one {it} other {them}} from the recycle bin until {count, plural, one {it is} other {they are}} permanently removed.",
       "deletedSuccess": "Successfully deleted {count, plural, one {# asset} other {# assets}}",
       "deleteFailed": "Failed to delete some assets",
       "confirmTitle": "Move assets to recycle bin?"
     },
     "confirmDeleteTitle": "Move to recycle bin?",
     "actionsMenu": "Actions for {name}",
-    "deleteFailed": "Failed to delete the asset"
+    "deleteFailed": "Failed to delete the asset",
+    "select": "Select",
+    "doneSelecting": "Done",
+    "selectAsset": "Select {name}",
+    "selection": {
+      "label": "Selection",
+      "count": "{count, plural, one {# selected} other {# selected}}",
+      "selectAll": "Select all",
+      "clear": "Clear",
+      "download": "Download",
+      "addTags": "Add tags",
+      "delete": "Delete",
+      "downloadFailed": "{count, plural, one {# file couldn't be downloaded} other {# files couldn't be downloaded}}",
+      "multipleDownloadsHint": "Only got the first file? Your browser may be holding the rest: allow this site to download multiple files from the icon in the address bar, then download again.",
+      "addTagsTitle": "Add tags to {count, plural, one {# asset} other {# assets}}",
+      "addingTags": "Adding…",
+      "tagsLabel": "Tags",
+      "addTagsHint": "Each tag is added to every selected asset. Tags they already have stay.",
+      "tagsAdded": "Added {tags, plural, one {# tag} other {# tags}} to {count, plural, one {# asset} other {# assets}}",
+      "tagsFailed": "{count, plural, one {# asset couldn't be tagged} other {# assets couldn't be tagged}}",
+      "deleteSkips": "{count, plural, one {# selected asset was uploaded by someone else, so it stays.} other {# selected assets were uploaded by someone else, so they stay.}}",
+      "compare": "Compare"
+    }
   },
   "details": {
     "fileType": "File Type:",
@@ -255,5 +274,22 @@
     "tagged": "Face tagged",
     "tagFailed": "Failed to tag face",
     "createFailed": "Failed to create person or tag face"
+  },
+  "compare": {
+    "title": "Compare",
+    "viewLabel": "View",
+    "slider": "Slider",
+    "sideBySide": "Side by side",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "fit": "Fit to screen",
+    "swap": "Swap sides",
+    "divider": "Divider",
+    "details": "Details",
+    "detail": "Detail",
+    "open": "Open",
+    "differs": "differs",
+    "keysSlider": "S switches views · ← → move the divider · + − 0 zoom · Esc closes",
+    "keysSide": "S switches views · + − 0 zoom · Esc closes"
   }
 }

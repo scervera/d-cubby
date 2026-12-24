@@ -3,7 +3,7 @@
  * messages/<locale>/help.json (topics.<slug>) and a body in content/help/<locale>/<slug>.md.
  */
 export const helpSections = [
-  { id: 'basics', topics: ['getting-started', 'roles-and-groups', 'tags-and-smart-folders', 'drop-zones'] },
+  { id: 'basics', topics: ['getting-started', 'selecting-and-comparing', 'roles-and-groups', 'tags-and-smart-folders', 'drop-zones'] },
   { id: 'connecting', topics: ['app-passwords', 'network-drops', 'trusting-the-server', 'mac-app'] },
   { id: 'admin', topics: ['watched-folders', 'backups'] },
 ] as const

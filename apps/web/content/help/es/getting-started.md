@@ -4,7 +4,8 @@ D-cubby guarda en una sola biblioteca las fotos, los vídeos, el audio y los doc
 
 - **Todos los archivos**, en la barra lateral, muestra toda la biblioteca. **Imágenes**, **Vídeos**, **Audio** y **Documentos** muestran un solo tipo de archivo.
 - Usa el cuadro de búsqueda y los filtros que hay encima de la cuadrícula para acotar los resultados. Los botones que están a su lado cambian entre cuadrícula y lista, y modifican el tamaño de las miniaturas.
-- Haz clic en un archivo para abrir sus detalles: una vista previa más grande, su tamaño y tipo, los datos de la cámara en las fotos (EXIF) y sus etiquetas.
+- Haz doble clic en un archivo (tócalo en un teléfono o tableta) para abrir sus detalles: una vista previa más grande, su tamaño y tipo, los datos de la cámara en las fotos (EXIF) y sus etiquetas.
+- Un clic selecciona un archivo. Para seleccionar varios, descargarlos o etiquetarlos a la vez, o comparar dos fotos, consulta [Seleccionar y comparar archivos](/help/selecting-and-comparing).
 - Las [carpetas inteligentes](/help/tags-and-smart-folders) fijadas en la barra lateral abren vistas guardadas, por ejemplo todos los archivos con las etiquetas "eventos" y "2026".
 
 ## Subir archivos

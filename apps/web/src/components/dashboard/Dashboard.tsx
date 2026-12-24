@@ -20,7 +20,7 @@ import { getCookie, setCookie } from '@/lib/cookies'
 import { isAssetCategory, type Asset, type AssetCategory } from '@/lib/dam/types'
 import { smartFoldersApi, type SmartFolder } from '@/lib/smartFoldersApi'
 
-import AssetGrid, { TOGGLE_BULK_DELETE_EVENT } from './AssetGrid'
+import AssetGrid from './AssetGrid'
 import FileUpload from './FileUpload'
 import { formatFileSize, getAssetTags, tagName, withUploaderId } from './assetUtils'
 
@@ -225,15 +225,10 @@ export default function Dashboard({ initial = {} }: { initial?: DashboardInitial
           description={subtitle ? [subtitle.count, subtitle.tags].filter(Boolean).join(' · ') : undefined}
           actions={
             mayWrite && (
-              <>
-                <Button variant="danger-ghost" onClick={() => window.dispatchEvent(new Event(TOGGLE_BULK_DELETE_EVENT))}>
-                  {tAssets('bulkDelete')}
-                </Button>
-                <Button onClick={() => setShowUpload(true)}>
-                  <ArrowUpTrayIcon className="h-4 w-4" aria-hidden />
-                  {tAssets('uploadFiles')}
-                </Button>
-              </>
+              <Button onClick={() => setShowUpload(true)}>
+                <ArrowUpTrayIcon className="h-4 w-4" aria-hidden />
+                {tAssets('uploadFiles')}
+              </Button>
             )
           }
         >

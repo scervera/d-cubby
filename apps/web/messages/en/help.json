@@ -14,6 +14,10 @@
       "title": "Getting started",
       "summary": "Upload, find, download and delete files in the library."
     },
+    "selecting-and-comparing": {
+      "title": "Selecting and comparing files",
+      "summary": "Select several files to download, tag or delete them, and compare two photos."
+    },
     "roles-and-groups": {
       "title": "Roles and groups",
       "summary": "What owners, admins, editors and viewers can do, and what groups are for."

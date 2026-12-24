@@ -14,6 +14,10 @@
       "title": "Per iniziare",
       "summary": "Carica, cerca, scarica ed elimina i file nella libreria."
     },
+    "selecting-and-comparing": {
+      "title": "Selezionare e confrontare i file",
+      "summary": "Seleziona più file per scaricarli, aggiungere tag o eliminarli, e confronta due foto."
+    },
     "roles-and-groups": {
       "title": "Ruoli e gruppi",
       "summary": "Cosa possono fare proprietari, amministratori, editor e visualizzatori, e a cosa servono i gruppi."

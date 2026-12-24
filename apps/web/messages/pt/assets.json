@@ -6,7 +6,6 @@
   "smartFolderWithAssets": "Pasta inteligente com {assetCount} ativos",
   "tags": "Etiquetas",
   "uploadFiles": "Enviar arquivos",
-  "bulkDelete": "Excluir em massa",
   "filters": {
     "context": {
       "all": "Filtrar Ativos",
@@ -36,8 +35,6 @@
       "deletedSuccess": "{count} ativo(s) excluído(s) com sucesso",
       "deleteFailed": "Falha ao excluir alguns ativos",
       "selectedAssets": "{count} ativo(s) selecionado(s)",
-      "selectAll": "Selecionar tudo",
-      "clearSelection": "Limpar seleção",
       "cancel": "Cancelar",
       "delete": "Excluir {count}",
       "confirmTitle": "Mover arquivos para a lixeira?"
@@ -57,7 +54,9 @@
     "tooltips": {
       "tapToViewDetails": "Toque para ver detalhes",
       "doubleClickToViewDetails": "Clique duas vezes para ver detalhes",
-      "doubleClickToViewFullSize": "Clique duas vezes para ver em tamanho real"
+      "doubleClickToViewFullSize": "Clique duas vezes para ver em tamanho real",
+      "clickToSelect": "Clique para selecionar, clique duas vezes para ver detalhes",
+      "tapToSelect": "Toque para selecionar"
     },
     "confirmDeleteAsset": "Mover este arquivo para a lixeira? Você pode restaurá-lo pela lixeira até que seja removido definitivamente.",
     "fileType": "Tipo de arquivo",
@@ -99,7 +98,29 @@
     "unsupportedAudio": "Seu navegador não suporta o elemento de áudio.",
     "confirmDeleteTitle": "Mover para a lixeira?",
     "actionsMenu": "Ações para {name}",
-    "deleteFailed": "Não foi possível excluir o arquivo"
+    "deleteFailed": "Não foi possível excluir o arquivo",
+    "select": "Selecionar",
+    "doneSelecting": "Concluído",
+    "selectAsset": "Selecionar {name}",
+    "selection": {
+      "label": "Seleção",
+      "count": "{count, plural, one {# selecionado} other {# selecionados}}",
+      "selectAll": "Selecionar tudo",
+      "clear": "Limpar seleção",
+      "download": "Baixar",
+      "addTags": "Adicionar tags",
+      "delete": "Excluir",
+      "downloadFailed": "{count, plural, one {Não foi possível baixar # arquivo} other {Não foi possível baixar # arquivos}}",
+      "multipleDownloadsHint": "Só chegou o primeiro arquivo? O navegador pode estar segurando os outros: permita que este site baixe vários arquivos pelo ícone na barra de endereço e baixe de novo.",
+      "addTagsTitle": "Adicionar tags a {count, plural, one {# recurso} other {# recursos}}",
+      "addingTags": "Adicionando…",
+      "tagsLabel": "Tags",
+      "addTagsHint": "Cada tag é adicionada a todos os recursos selecionados. As tags que eles já têm continuam.",
+      "tagsAdded": "{tags, plural, one {# tag adicionada} other {# tags adicionadas}} a {count, plural, one {# recurso} other {# recursos}}",
+      "tagsFailed": "{count, plural, one {Não foi possível adicionar tags a # recurso} other {Não foi possível adicionar tags a # recursos}}",
+      "deleteSkips": "{count, plural, one {# recurso selecionado foi enviado por outra pessoa, então continua.} other {# recursos selecionados foram enviados por outras pessoas, então continuam.}}",
+      "compare": "Comparar"
+    }
   },
   "details": {
     "fileType": "Tipo de arquivo:",
@@ -285,5 +306,22 @@
     "tagged": "Rosto identificado",
     "tagFailed": "Não foi possível identificar o rosto",
     "createFailed": "Não foi possível criar a pessoa ou identificar o rosto"
+  },
+  "compare": {
+    "title": "Comparar",
+    "viewLabel": "Visualização",
+    "slider": "Controle deslizante",
+    "sideBySide": "Lado a lado",
+    "zoomIn": "Ampliar",
+    "zoomOut": "Reduzir",
+    "fit": "Ajustar à tela",
+    "swap": "Trocar os lados",
+    "divider": "Divisor",
+    "details": "Detalhes",
+    "detail": "Informação",
+    "open": "Abrir",
+    "differs": "diferente",
+    "keysSlider": "S troca a visualização · ← → movem o divisor · + − 0 zoom · Esc fecha",
+    "keysSide": "S troca a visualização · + − 0 zoom · Esc fecha"
   }
 }

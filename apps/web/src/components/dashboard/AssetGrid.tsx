@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState, type DragEvent, type MouseEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type DragEvent, type MouseEvent, type TouchEvent } from 'react'
 import { useTranslations } from 'next-intl'
 import { ArrowDownTrayIcon, EllipsisHorizontalIcon, EyeIcon, PhotoIcon, TrashIcon } from '@heroicons/react/24/outline'
 import { CheckIcon, PlayIcon } from '@heroicons/react/20/solid'
@@ -17,16 +17,26 @@ import type { User } from '@/hooks/useAuth'
 import { useDownloadSettings } from '@/hooks/useDownloadSettings'
 import { useIsTouchDevice } from '@/hooks/useIsTouchDevice'
 import { api, apiErrorMessage } from '@/lib/api'
+import { canWrite } from '@/lib/auth/permissions'
 import { canRestoreAsset } from '@/lib/auth/permissions'
+import { pause, runLimited } from '@/lib/runLimited'
 import { API_ENDPOINTS } from '@/lib/config'
 import type { Asset } from '@/lib/dam/types'
+import { clickSelection, emptySelection, pruneSelection, selectAll, toggleSelection, type Selection } from '@/lib/selection'
 import toast from '@/lib/toast'
 
+import AddTagsDialog from './AddTagsDialog'
 import AssetDetailModal from './AssetDetailModal'
-import { downloadUrlDragData, fileTypeLabel, formatDate, formatFileSize, getAssetTags, getFileIcon, isAudio, isVideo, tagName } from './assetUtils'
+import CompareView from './CompareView'
+import SelectionBar from './SelectionBar'
+import { downloadUrlDragData, fileTypeLabel, formatDate, formatFileSize, getAssetTags, getFileIcon, isAudio, isImage, isVideo, tagName } from './assetUtils'
 
-/** Fired by the Dashboard's "Bulk delete" button. */
-export const TOGGLE_BULK_DELETE_EVENT = 'toggleBulkDelete'
+/** How long a touch must last to start selecting. */
+const LONG_PRESS_MS = 500
+
+/** Whether a key press belongs to a text field rather than the library. */
+const isTyping = (target: EventTarget | null) =>
+  target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
 
 interface AssetGridProps {
   assets: Asset[]
@@ -43,7 +53,13 @@ interface AssetGridProps {
   selectedAssetIds?: Set<string> | string[]
 }
 
-type PendingDelete = { kind: 'single'; asset: Asset; resolve: (deleted: boolean) => void } | { kind: 'bulk' }
+type PendingDelete = { kind: 'single'; asset: Asset; resolve: (deleted: boolean) => void } | { kind: 'selection' }
+
+/** Requests at a time for the selection's actions. */
+const ACTION_CONCURRENCY = 4
+/** Browsers block downloads started too close together. */
+const DOWNLOAD_GAP_MS = 400
+const MULTI_DOWNLOAD_HINT_KEY = 'dcubby.multiDownloadHintShown'
 
 export default function AssetGrid({
   assets,
@@ -65,45 +81,60 @@ export default function AssetGrid({
 
   const [selectedAsset, setSelectedAsset] = useState<Asset | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
-  const [bulkDeleteMode, setBulkDeleteMode] = useState(false)
-  const [bulkSelection, setBulkSelection] = useState<Set<string>>(new Set())
-  const [bulkDeleting, setBulkDeleting] = useState(false)
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null)
+  // An action on the selection is running (download, tags, delete).
+  const [selectionBusy, setSelectionBusy] = useState(false)
+  const [addingTags, setAddingTags] = useState(false)
+  const [comparing, setComparing] = useState(false)
   const [failedThumbnailIds, setFailedThumbnailIds] = useState<Set<string>>(new Set())
+  // The library's own selection (not picker mode). On touch devices a tap
+  // opens an asset unless "selecting" is on (the Select button, or a long press).
+  const [selection, setSelection] = useState<Selection>(emptySelection)
+  const [selecting, setSelecting] = useState(false)
+  const longPress = useRef<{ timer: ReturnType<typeof setTimeout> | null; fired: boolean }>({ timer: null, fired: false })
 
   const safeAssets = Array.isArray(assets) ? assets : []
   const showMenu = !selectionMode && !hideActions
+  const librarySelectable = !selectionMode
+  const order = safeAssets.map((a) => String(a.id))
 
-  // Retry failed thumbnails after the list changes (page, search, upload).
-  const assetKey = safeAssets.map((a) => a.id).join(',')
-  useEffect(() => setFailedThumbnailIds(new Set()), [assetKey])
+  // Retry failed thumbnails after the list changes (page, search, upload); keep only the
+  // selected assets still shown (another page, filter or search empties the selection).
+  const assetKey = order.join(',')
+  useEffect(() => {
+    setFailedThumbnailIds(new Set())
+    setSelection((current) => pruneSelection(current, assetKey ? assetKey.split(',') : []))
+  }, [assetKey])
 
   const handleThumbnailError = useCallback((assetId: string) => {
     setFailedThumbnailIds((prev) => (prev.has(assetId) ? prev : new Set(prev).add(assetId)))
   }, [])
 
+  // Cmd/Ctrl-A selects the page and Esc clears, unless a dialog or a text field has the keys.
+  const keysActive = librarySelectable && !selectedAsset && !pendingDelete && !addingTags && !comparing
   useEffect(() => {
-    const toggle = () => {
-      setBulkDeleteMode((on) => !on)
-      setBulkSelection(new Set())
+    if (!keysActive) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (isTyping(e.target) || document.querySelector('[role="dialog"], dialog[open]')) return
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'a') {
+        e.preventDefault()
+        setSelection(selectAll(assetKey ? assetKey.split(',') : []))
+      } else if (e.key === 'Escape') {
+        setSelection(emptySelection())
+        setSelecting(false)
+      }
     }
-    window.addEventListener(TOGGLE_BULK_DELETE_EVENT, toggle)
-    return () => window.removeEventListener(TOGGLE_BULK_DELETE_EVENT, toggle)
-  }, [])
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [keysActive, assetKey])
+
+  const isLibrarySelected = (asset: Asset) => librarySelectable && selection.ids.has(String(asset.id))
+  const toggleLibrarySelection = (asset: Asset) => setSelection((current) => toggleSelection(current, String(asset.id)))
 
   const isSelected = (asset: Asset) => {
     if (!selectedAssetIds) return false
     const id = String(asset.id)
     return Array.isArray(selectedAssetIds) ? selectedAssetIds.includes(id) : selectedAssetIds.has(id)
-  }
-
-  const toggleBulkSelection = (assetId: string) => {
-    setBulkSelection((prev) => {
-      const next = new Set(prev)
-      if (next.has(assetId)) next.delete(assetId)
-      else next.add(assetId)
-      return next
-    })
   }
 
   // Assets this user may delete (admins: all; editors: their own uploads).
@@ -129,35 +160,77 @@ export default function AssetGrid({
       setPendingDelete({ kind: 'single', asset, resolve })
     })
 
-  const handleBulkDelete = async () => {
-    const ids = Array.from(bulkSelection)
-    setBulkDeleting(true)
-    const results = await Promise.allSettled(ids.map((id) => api.delete(API_ENDPOINTS.ASSETS.DELETE(id))))
-    setBulkDeleting(false)
-    const failed = results.filter((r) => r.status === 'rejected').length
-    const deleted = ids.length - failed
-    if (deleted > 0) toast.success(tAssets('grid.bulk.deletedSuccess', { count: deleted }))
-    if (failed > 0) toast.error(tAssets('grid.bulk.deleteFailed'))
-    setBulkSelection(new Set())
-    setBulkDeleteMode(false)
+  const selectedAssets = librarySelectable ? safeAssets.filter((a) => selection.ids.has(String(a.id))) : []
+  const deletableSelected = selectedAssets.filter(deletable)
+  // Compare takes exactly two images.
+  const comparePair = selectedAssets.length === 2 && selectedAssets.every(isImage) ? (selectedAssets as [Asset, Asset]) : null
+  // One of the two was deleted or unselected (from its details): close the compare view.
+  const hasPair = comparePair !== null
+  useEffect(() => {
+    if (comparing && !hasPair) setComparing(false)
+  }, [comparing, hasPair])
+
+  /** Moves the selected assets this user may delete to the recycle bin; the others stay. */
+  const deleteSelected = async () => {
+    setSelectionBusy(true)
+    const { ok, failed } = await runLimited(deletableSelected, ACTION_CONCURRENCY, (asset) => api.delete(API_ENDPOINTS.ASSETS.DELETE(asset.id)))
+    setSelectionBusy(false)
+    if (ok.length > 0) toast.success(tAssets('grid.bulk.deletedSuccess', { count: ok.length }))
+    if (failed.length > 0) toast.error(tAssets('grid.bulk.deleteFailed'))
+    // What couldn't be deleted stays selected, to try again.
+    setSelection((current) => ({ ids: new Set(failed.map((a) => String(a.id))), anchor: current.anchor }))
     onAssetsChange?.()
   }
 
-  const handleDownload = async (asset: Asset) => {
+  /** Downloads each selected original as its own file, one after another. */
+  const downloadSelected = async () => {
+    setSelectionBusy(true)
+    let failed = 0
+    for (const [index, asset] of selectedAssets.entries()) {
+      if (index > 0) await pause(DOWNLOAD_GAP_MS)
+      if (!(await handleDownload(asset, { quiet: true }))) failed += 1
+    }
+    setSelectionBusy(false)
+    if (failed > 0) toast.error(tAssets('grid.selection.downloadFailed', { count: failed }))
+    // Browsers hold back every download after the first until the site is allowed to download
+    // several files, and the page can't tell. Say so once a session.
+    if (selectedAssets.length - failed > 1 && !sessionStorage.getItem(MULTI_DOWNLOAD_HINT_KEY)) {
+      sessionStorage.setItem(MULTI_DOWNLOAD_HINT_KEY, '1')
+      toast.info(tAssets('grid.selection.multipleDownloadsHint'), { duration: 12000 })
+    }
+  }
+
+  /** Adds each tag to each selected asset (tags an asset already has stay as they are). */
+  const addTagsToSelected = async (tags: string[]) => {
+    const assetsToTag = selectedAssets
+    const { failed } = await runLimited(assetsToTag, ACTION_CONCURRENCY, async (asset) => {
+      for (const tag of tags) await api.post(API_ENDPOINTS.ASSETS.ADD_TAG(asset.id), { tag_name: tag })
+    })
+    setAddingTags(false)
+    const tagged = assetsToTag.length - failed.length
+    if (tagged > 0) toast.success(tAssets('grid.selection.tagsAdded', { tags: tags.length, count: tagged }))
+    if (failed.length > 0) toast.error(tAssets('grid.selection.tagsFailed', { count: failed.length }))
+    onAssetsChange?.()
+  }
+
+  /** Downloads one original; returns whether it worked. Quiet: the caller reports failures. */
+  const handleDownload = async (asset: Asset, { quiet = false } = {}) => {
     const url = asset.attributes.file_url || asset.attributes.download_url
     if (!url) {
-      toast.error(tAssets('download.noUrl'))
-      return
+      if (!quiet) toast.error(tAssets('download.noUrl'))
+      return false
     }
     try {
       await downloadFile(url, asset.attributes.name)
+      return true
     } catch (error) {
-      toast.error(tAssets('download.failedWithError', { error: error instanceof Error ? error.message : tAssets('download.unknownError') }))
+      if (!quiet) toast.error(tAssets('download.failedWithError', { error: error instanceof Error ? error.message : tAssets('download.unknownError') }))
+      return false
     }
   }
 
   /** Chromium browsers download the original when a thumbnail is dropped on the desktop or a folder. */
-  const canDragOut = !selectionMode && !bulkDeleteMode
+  const canDragOut = !selectionMode
   const onThumbnailDragStart = (e: DragEvent, asset: Asset) => {
     const data = downloadUrlDragData(asset, window.location.origin)
     if (!data) {
@@ -168,17 +241,73 @@ export default function AssetGrid({
     e.dataTransfer.setData('DownloadURL', data)
   }
 
-  /** Card click: bulk mode toggles, picker mode selects, touch opens; desktop opens on double-click. */
+  /**
+   * Card click: picker mode picks. In the library a click selects (Cmd/Ctrl
+   * adds or removes, Shift selects a range) and a double-click opens; on touch devices a tap
+   * opens, or toggles while selecting.
+   */
   const onThumbnailClick = (e: MouseEvent, asset: Asset) => {
     e.preventDefault()
-    if (bulkDeleteMode) toggleBulkSelection(asset.id)
-    else if (selectionMode && onSelectAsset) onSelectAsset(asset)
-    else if (isTouchDevice) setSelectedAsset(asset)
+    e.stopPropagation()
+    if (longPress.current.fired) {
+      longPress.current.fired = false
+      return
+    }
+    if (selectionMode) onSelectAsset?.(asset)
+    else if (isTouchDevice) {
+      if (selecting) toggleLibrarySelection(asset)
+      else setSelectedAsset(asset)
+    } else {
+      setSelection((current) => clickSelection(current, order, String(asset.id), { toggle: e.metaKey || e.ctrlKey, range: e.shiftKey }))
+    }
   }
+
+  // Shift-click would otherwise select the text between the click and the last one.
+  const onThumbnailMouseDown = (e: MouseEvent) => {
+    if (e.shiftKey) e.preventDefault()
+  }
+
+  // A long press starts selecting, with the pressed asset selected.
+  const cancelLongPress = () => {
+    if (longPress.current.timer) clearTimeout(longPress.current.timer)
+    longPress.current.timer = null
+  }
+  const onThumbnailTouchStart = (_e: TouchEvent, asset: Asset) => {
+    if (!librarySelectable) return
+    cancelLongPress()
+    longPress.current.fired = false
+    longPress.current.timer = setTimeout(() => {
+      longPress.current.timer = null
+      longPress.current.fired = true
+      setSelecting(true)
+      setSelection((current) => (current.ids.has(String(asset.id)) ? current : toggleSelection(current, String(asset.id))))
+    }, LONG_PRESS_MS)
+  }
+
+  /** A click on the space between assets clears the selection, as in Finder. */
+  const onBackgroundClick = (e: MouseEvent) => {
+    if (e.target === e.currentTarget && librarySelectable && !isTouchDevice) setSelection(emptySelection())
+  }
+
+  /** Handlers shared by grid and list thumbnails. */
+  const thumbnailHandlers = (asset: Asset) => ({
+    onClick: (e: MouseEvent) => onThumbnailClick(e, asset),
+    onDoubleClick: (e: MouseEvent) => onThumbnailDoubleClick(e, asset),
+    onMouseDown: onThumbnailMouseDown,
+    onTouchStart: (e: TouchEvent) => onThumbnailTouchStart(e, asset),
+    onTouchMove: cancelLongPress,
+    onTouchEnd: cancelLongPress,
+    onTouchCancel: cancelLongPress,
+    onContextMenu: (e: MouseEvent) => {
+      if (isTouchDevice && librarySelectable) e.preventDefault()
+    },
+    draggable: canDragOut && Boolean(asset.attributes.file_url),
+    onDragStart: (e: DragEvent) => onThumbnailDragStart(e, asset),
+  })
 
   const onThumbnailDoubleClick = (e: MouseEvent, asset: Asset) => {
     e.preventDefault()
-    if (bulkDeleteMode || selectionMode || isTouchDevice) return
+    if (selectionMode || isTouchDevice) return
     setSelectedAsset(asset)
   }
 
@@ -200,20 +329,27 @@ export default function AssetGrid({
   const confirmDialog = (
     <ConfirmDialog
       open={pendingDelete !== null}
-      title={pendingDelete?.kind === 'bulk' ? tAssets('grid.bulk.confirmTitle') : tAssets('grid.confirmDeleteTitle')}
+      title={pendingDelete?.kind === 'selection' ? tAssets('grid.bulk.confirmTitle') : tAssets('grid.confirmDeleteTitle')}
       body={
-        pendingDelete?.kind === 'bulk'
-          ? tAssets('grid.bulk.confirmBulkDelete', { count: bulkSelection.size })
+        pendingDelete?.kind === 'selection'
+          ? [
+              tAssets('grid.bulk.confirmBulkDelete', { count: deletableSelected.length }),
+              selectedAssets.length > deletableSelected.length
+                ? tAssets('grid.selection.deleteSkips', { count: selectedAssets.length - deletableSelected.length })
+                : '',
+            ]
+              .filter(Boolean)
+              .join(' ')
           : tAssets('grid.confirmDeleteAsset')
       }
       confirmLabel={tAssets('details.actions.delete')}
       cancelLabel={tCommon('cancel')}
-      loading={bulkDeleting}
+      loading={selectionBusy}
       onConfirm={async () => {
         const pending = pendingDelete
         setPendingDelete(null)
         if (pending?.kind === 'single') pending.resolve(await deleteAsset(pending.asset))
-        else if (pending?.kind === 'bulk') await handleBulkDelete()
+        else if (pending?.kind === 'selection') await deleteSelected()
       }}
       onCancel={() => {
         if (pendingDelete?.kind === 'single') pendingDelete.resolve(false)
@@ -271,29 +407,39 @@ export default function AssetGrid({
     </Menu>
   )
 
-  /** Marked in bulk-delete mode or, in picker mode, when chosen. */
-  const isMarked = (asset: Asset) => (bulkDeleteMode ? bulkSelection.has(asset.id) : selectionMode && isSelected(asset))
+  /** Marked in picker mode when chosen, or selected in the library. */
+  const isMarked = (asset: Asset) => (selectionMode ? isSelected(asset) : isLibrarySelected(asset))
 
-  const renderMark = (asset: Asset) => {
-    if (bulkDeleteMode && deletable(asset)) {
-      return (
-        <span className="absolute top-1.5 left-1.5 flex h-6 w-6 items-center justify-center rounded-control bg-scrim">
-          <input
-            type="checkbox"
-            checked={bulkSelection.has(asset.id)}
-            onChange={() => toggleBulkSelection(asset.id)}
-            onClick={(e) => e.stopPropagation()}
-            aria-label={asset.attributes.name}
-            className="h-4 w-4"
-          />
-        </span>
-      )
-    }
+  const renderMark = (asset: Asset, compact = false) => {
     if (selectionMode && isSelected(asset)) {
       return (
         <span className="absolute top-1.5 left-1.5 flex h-6 w-6 items-center justify-center rounded-control bg-accent text-on-accent">
           <CheckIcon className="h-4 w-4" aria-hidden />
         </span>
+      )
+    }
+    if (librarySelectable) {
+      const on = isLibrarySelected(asset)
+      // Without hover (touch), the box shows only while selecting.
+      if (isTouchDevice && !selecting && !on) return null
+      const shown = on || selecting
+      return (
+        <button
+          type="button"
+          role="checkbox"
+          aria-checked={on}
+          aria-label={tAssets('grid.selectAsset', { name: asset.attributes.name })}
+          onClick={(e) => {
+            e.stopPropagation()
+            toggleLibrarySelection(asset)
+          }}
+          onDoubleClick={(e) => e.stopPropagation()}
+          className={`absolute flex items-center justify-center rounded-control transition-opacity duration-100 ${
+            compact ? 'top-0.5 left-0.5 h-5 w-5' : 'top-1.5 left-1.5 h-6 w-6'
+          } ${on ? 'bg-accent text-on-accent' : 'bg-scrim text-on-scrim'} ${shown ? '' : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100'}`}
+        >
+          {on ? <CheckIcon className={compact ? 'h-3.5 w-3.5' : 'h-4 w-4'} aria-hidden /> : <span className="h-3 w-3 rounded-[3px] border-2 border-current" aria-hidden />}
+        </button>
       )
     }
     return null
@@ -339,66 +485,84 @@ export default function AssetGrid({
     )
   }
 
-  const thumbnailTitle = isTouchDevice ? tAssets('grid.tooltips.tapToViewDetails') : tAssets('grid.tooltips.doubleClickToViewDetails')
+  const thumbnailTitle = !librarySelectable
+    ? isTouchDevice
+      ? tAssets('grid.tooltips.tapToViewDetails')
+      : tAssets('grid.tooltips.doubleClickToViewDetails')
+    : isTouchDevice
+      ? selecting
+        ? tAssets('grid.tooltips.tapToSelect')
+        : tAssets('grid.tooltips.tapToViewDetails')
+      : tAssets('grid.tooltips.clickToSelect')
   const metaLine = (asset: Asset) => `${fileTypeLabel(asset.attributes.file_type)} · ${formatFileSize(asset.attributes.file_size)}`
 
-  return (
-    <div>
-      {!category.startsWith('smart_folder_') && (
-        <p className="text-meta mb-3">
-          {categoryLabel && <span className="font-sans text-muted">{categoryLabel} · </span>}
-          {tAssets('grid.assetCount', { count: safeAssets.length })}
-        </p>
-      )}
+  const selectedCount = librarySelectable ? selection.ids.size : 0
+  // The count line and the selection bar share one row of fixed height, so selecting doesn't
+  // move the assets; with a selection the row sticks to the top while scrolling.
+  const showCountLine = librarySelectable || !category.startsWith('smart_folder_')
+  const stopSelecting = () => {
+    setSelection(emptySelection())
+    setSelecting(false)
+  }
 
-      {!selectionMode && bulkDeleteMode && (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-card bg-danger-subtle py-2 pr-2 pl-4">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="text-sm font-medium text-danger-text">{tAssets('grid.bulk.selected', { count: bulkSelection.size })}</span>
-            <Button variant="ghost" size="sm" onClick={() => setBulkSelection(new Set(safeAssets.filter(deletable).map((a) => a.id)))}>
-              {tAssets('grid.bulk.selectAll')}
-            </Button>
-            <Button variant="ghost" size="sm" onClick={() => setBulkSelection(new Set())}>
-              {tAssets('grid.bulk.clearSelection')}
-            </Button>
-          </div>
-          <div className="flex gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => {
-                setBulkDeleteMode(false)
-                setBulkSelection(new Set())
-              }}
-            >
-              {tCommon('cancel')}
-            </Button>
-            <Button variant="danger" size="sm" onClick={() => setPendingDelete({ kind: 'bulk' })} disabled={bulkSelection.size === 0 || bulkDeleting}>
-              {bulkDeleting ? tAssets('grid.bulk.deleting') : tAssets('grid.bulk.deleteCount', { count: bulkSelection.size })}
-            </Button>
-          </div>
+  return (
+    <div onClick={onBackgroundClick}>
+      {showCountLine && (
+        <div
+          className={`mb-3 flex h-12 items-center justify-between gap-3 ${selectedCount > 0 ? 'sticky top-2 z-10' : ''}`}
+          onClick={onBackgroundClick}
+        >
+          {selectedCount > 0 ? (
+            <SelectionBar
+              count={selectedCount}
+              total={safeAssets.length}
+              busy={selectionBusy}
+              onSelectAll={() => setSelection(selectAll(order))}
+              onClear={() => setSelection(emptySelection())}
+              onDownload={downloadSelected}
+              onCompare={comparePair ? () => setComparing(true) : undefined}
+              onAddTags={canWrite(user) ? () => setAddingTags(true) : undefined}
+              onDelete={deletableSelected.length > 0 ? () => setPendingDelete({ kind: 'selection' }) : undefined}
+              onDone={isTouchDevice ? stopSelecting : undefined}
+            />
+          ) : (
+            <>
+              <p className="text-meta">
+                {!category.startsWith('smart_folder_') && (
+                  <>
+                    {categoryLabel && <span className="font-sans text-muted">{categoryLabel} · </span>}
+                    {tAssets('grid.assetCount', { count: safeAssets.length })}
+                  </>
+                )}
+              </p>
+              {isTouchDevice && librarySelectable && (
+                <Button variant="ghost" size="sm" onClick={() => (selecting ? stopSelecting() : setSelecting(true))}>
+                  {selecting ? tAssets('grid.doneSelecting') : tAssets('grid.select')}
+                </Button>
+              )}
+            </>
+          )}
         </div>
       )}
 
       {viewMode === 'list' ? (
-        <ul className="divide-y divide-line border-y">
+        <ul className="divide-y divide-line border-y" onClick={onBackgroundClick}>
           {safeAssets.map((asset) => (
-            <li key={asset.id} className="flex items-center gap-3 py-2 hover:bg-hover sm:px-2">
-              <div
-                className={`asset-thumbnail h-12 w-12 shrink-0 rounded-thumb bg-sunken ${markClass(asset)} ${bulkDeleteMode ? 'cursor-default' : 'cursor-pointer'}`}
-                onClick={(e) => onThumbnailClick(e, asset)}
-                onDoubleClick={(e) => onThumbnailDoubleClick(e, asset)}
-                draggable={canDragOut && Boolean(asset.attributes.file_url)}
-                onDragStart={(e) => onThumbnailDragStart(e, asset)}
-                title={thumbnailTitle}
-              >
+            // The whole row selects and opens, as in Finder's list view.
+            <li
+              key={asset.id}
+              className={`group flex items-center gap-3 py-2 select-none [-webkit-touch-callout:none] cursor-pointer hover:bg-hover sm:px-2`}
+              {...thumbnailHandlers(asset)}
+              title={thumbnailTitle}
+            >
+              <div className={`asset-thumbnail h-12 w-12 shrink-0 rounded-thumb bg-sunken ${markClass(asset)}`}>
                 <div className="asset-thumbnail-inner">{renderThumbnailContent(asset, 'small', 'h-5 w-5', '')}</div>
                 {isVideo(asset) && (
                   <span className="pointer-events-none absolute right-0.5 bottom-0.5 flex h-4 w-4 items-center justify-center rounded-thumb bg-scrim text-on-scrim">
                     <PlayIcon className="h-3 w-3" aria-hidden />
                   </span>
                 )}
-                {renderMark(asset)}
+                {renderMark(asset, true)}
               </div>
 
               <div className="min-w-0 flex-1">
@@ -412,22 +576,19 @@ export default function AssetGrid({
 
               <div className="hidden max-w-[40%] shrink-0 md:block">{renderTags(asset)}</div>
 
-              {showMenu && !bulkDeleteMode && renderMenu(asset, buttonClass({ variant: 'ghost', icon: true }))}
+              {showMenu && renderMenu(asset, buttonClass({ variant: 'ghost', icon: true }))}
             </li>
           ))}
         </ul>
       ) : (
-        <div className={`grid ${size.gridCols} ${size.gridGap}`}>
+        <div className={`grid ${size.gridCols} ${size.gridGap}`} onClick={onBackgroundClick}>
           {safeAssets.map((asset) => {
             const audioSize = thumbnailSize === 'full' ? 'xlarge' : thumbnailSize || 'medium'
             return (
               <div key={asset.id} className="group min-w-0">
                 <div
-                  className={`asset-thumbnail thumb-shadow ${size.aspect} w-full rounded-tile bg-sunken ${markClass(asset)} ${bulkDeleteMode ? 'cursor-default' : 'cursor-pointer'}`}
-                  onClick={(e) => onThumbnailClick(e, asset)}
-                  onDoubleClick={(e) => onThumbnailDoubleClick(e, asset)}
-                  draggable={canDragOut && Boolean(asset.attributes.file_url)}
-                  onDragStart={(e) => onThumbnailDragStart(e, asset)}
+                  className={`asset-thumbnail thumb-shadow ${size.aspect} w-full rounded-tile bg-sunken select-none [-webkit-touch-callout:none] cursor-pointer ${markClass(asset)}`}
+                  {...thumbnailHandlers(asset)}
                   title={thumbnailTitle}
                 >
                   <div className="asset-thumbnail-inner">
@@ -441,7 +602,7 @@ export default function AssetGrid({
                   )}
 
                   {renderMark(asset)}
-                  {showMenu && !bulkDeleteMode && (
+                  {showMenu && (
                     // Shown on hover and keyboard focus; always shown where there is no hover (touch).
                     <div className="absolute top-1.5 right-1.5 opacity-0 transition-opacity duration-100 group-focus-within:opacity-100 group-hover:opacity-100 has-[[data-open]]:opacity-100 [@media(hover:none)]:opacity-100">
                       {renderMenu(asset, overlayChip)}
@@ -462,8 +623,12 @@ export default function AssetGrid({
         </div>
       )}
 
+      {comparing && comparePair && (
+        <CompareView assets={comparePair} onClose={() => setComparing(false)} onOpen={setSelectedAsset} paused={!!selectedAsset || !!pendingDelete} />
+      )}
       {detailModal}
       {confirmDialog}
+      {addingTags && <AddTagsDialog count={selectedCount} onCancel={() => setAddingTags(false)} onAdd={addTagsToSelected} />}
     </div>
   )
 }

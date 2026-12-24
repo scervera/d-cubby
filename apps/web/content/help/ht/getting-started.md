@@ -4,7 +4,8 @@ D-cubby kenbe foto, videyo, odyo ak dokiman òganizasyon ou an nan yon sèl bibl
 
 - **Tout fichye yo** nan ba bò a montre tout bibliyotèk la. **Imaj**, **Videyo**, **Odyo** ak **Dokiman** montre yon sèl kalite fichye.
 - Sèvi ak bwat rechèch la ak filt ki anlè griy lan pou redui rezilta yo. Bouton ki bò kote yo chanje ant vi griy ak vi lis, epi chanje gwosè minyatir yo.
-- Klike sou yon fichye pou louvri detay li: yon aperçu pi gwo, gwosè l ak kalite l, detay kamera pou foto (EXIF), ak etikèt li yo.
+- Fè de klik sou yon fichye (touche l sou yon telefòn oswa yon tablèt) pou louvri detay li: yon aperçu pi gwo, gwosè l ak kalite l, detay kamera pou foto (EXIF), ak etikèt li yo.
+- Yon klik chwazi yon fichye. Pou chwazi plizyè, telechaje yo oswa ba yo etikèt ansanm, oswa konpare de foto, gade [Chwazi ak konpare fichye](/help/selecting-and-comparing).
 - [Dosye entelijan](/help/tags-and-smart-folders) ki epengle nan ba bò a louvri vi sove yo, tankou tout fichye ki gen etikèt "evènman" ak "2026".
 
 ## Voye fichye

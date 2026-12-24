@@ -5,7 +5,6 @@
   "errorLoadingAssets": "Fehler beim Laden der Assets",
   "tryAgain": "Erneut versuchen",
   "uploadFiles": "Dateien hochladen",
-  "bulkDelete": "Massenlöschung",
   "filters": {
     "context": {
       "all": "Assets filtern",
@@ -78,14 +77,12 @@
     "tooltips": {
       "tapToViewDetails": "Tippen Sie, um Details anzuzeigen",
       "doubleClickToViewDetails": "Doppelklicken Sie, um Details anzuzeigen",
-      "doubleClickToViewFullSize": "Doppelklicken Sie, um in voller Größe anzuzeigen"
+      "doubleClickToViewFullSize": "Doppelklicken Sie, um in voller Größe anzuzeigen",
+      "clickToSelect": "Klicken Sie zum Auswählen, doppelklicken Sie für Details",
+      "tapToSelect": "Tippen Sie zum Auswählen"
     },
     "bulk": {
-      "selected": "{count, plural, one {# Asset ausgewählt} other {# Assets ausgewählt}}",
-      "selectAll": "Alle auswählen",
-      "clearSelection": "Auswahl löschen",
       "deleting": "Wird gelöscht...",
-      "deleteCount": "{count} löschen",
       "confirmBulkDelete": "{count, plural, one {# Asset} other {# Assets}} in den Papierkorb verschieben? Sie können sie aus dem Papierkorb wiederherstellen, bis sie endgültig entfernt werden.",
       "deletedSuccess": "{count, plural, one {# Asset erfolgreich gelöscht} other {# Assets erfolgreich gelöscht}}",
       "deleteFailed": "Fehler beim Löschen einiger Assets",
@@ -93,7 +90,29 @@
     },
     "confirmDeleteTitle": "In den Papierkorb verschieben?",
     "actionsMenu": "Aktionen für {name}",
-    "deleteFailed": "Das Asset konnte nicht gelöscht werden"
+    "deleteFailed": "Das Asset konnte nicht gelöscht werden",
+    "select": "Auswählen",
+    "doneSelecting": "Fertig",
+    "selectAsset": "{name} auswählen",
+    "selection": {
+      "label": "Auswahl",
+      "count": "{count, plural, one {# ausgewählt} other {# ausgewählt}}",
+      "selectAll": "Alle auswählen",
+      "clear": "Auswahl aufheben",
+      "download": "Herunterladen",
+      "addTags": "Tags hinzufügen",
+      "delete": "Löschen",
+      "downloadFailed": "{count, plural, one {# Datei konnte nicht heruntergeladen werden} other {# Dateien konnten nicht heruntergeladen werden}}",
+      "multipleDownloadsHint": "Nur die erste Datei erhalten? Dein Browser hält die übrigen vielleicht zurück: Erlaube dieser Website über das Symbol in der Adressleiste, mehrere Dateien herunterzuladen, und lade dann erneut herunter.",
+      "addTagsTitle": "Tags zu {count, plural, one {# Asset} other {# Assets}} hinzufügen",
+      "addingTags": "Wird hinzugefügt…",
+      "tagsLabel": "Tags",
+      "addTagsHint": "Jeder Tag wird allen ausgewählten Assets hinzugefügt. Vorhandene Tags bleiben erhalten.",
+      "tagsAdded": "{tags, plural, one {# Tag} other {# Tags}} zu {count, plural, one {# Asset} other {# Assets}} hinzugefügt",
+      "tagsFailed": "{count, plural, one {# Asset konnte nicht getaggt werden} other {# Assets konnten nicht getaggt werden}}",
+      "deleteSkips": "{count, plural, one {# ausgewähltes Asset wurde von jemand anderem hochgeladen und bleibt erhalten.} other {# ausgewählte Assets wurden von anderen hochgeladen und bleiben erhalten.}}",
+      "compare": "Vergleichen"
+    }
   },
   "details": {
     "fileType": "Dateityp:",
@@ -255,5 +274,22 @@
     "tagged": "Gesicht markiert",
     "tagFailed": "Gesicht konnte nicht markiert werden",
     "createFailed": "Person konnte nicht angelegt oder Gesicht nicht markiert werden"
+  },
+  "compare": {
+    "title": "Vergleichen",
+    "viewLabel": "Ansicht",
+    "slider": "Schieberegler",
+    "sideBySide": "Nebeneinander",
+    "zoomIn": "Vergrößern",
+    "zoomOut": "Verkleinern",
+    "fit": "An Bildschirm anpassen",
+    "swap": "Seiten tauschen",
+    "divider": "Trennlinie",
+    "details": "Details",
+    "detail": "Angabe",
+    "open": "Öffnen",
+    "differs": "unterschiedlich",
+    "keysSlider": "S wechselt die Ansicht · ← → verschieben die Trennlinie · + − 0 zoomen · Esc schließt",
+    "keysSide": "S wechselt die Ansicht · + − 0 zoomen · Esc schließt"
   }
 }
