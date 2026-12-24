@@ -117,11 +117,18 @@ fi
 if docker compose version >/dev/null 2>&1; then
     (CADDY_TLS=tunnel; HTTP_PORT=8080; WATCHED_MOUNTS=""; BACKUP_HOST_PATH=""
      OVERRIDE_FILE="$WORK/docker-compose.override.yml"; write_override)
-    out="$(cd "$REPO" && HTTP_PORT=8080 docker compose -f docker-compose.yml -f "$WORK/docker-compose.override.yml" \
-        config --format json 2>&1 | python3 -c '
+    # A fresh checkout has no .env: give Compose an empty one, and the one value it requires.
+    : > "$WORK/empty.env"
+    if (cd "$REPO" && HTTP_PORT=8080 POSTGRES_PASSWORD=test D_CUBBY_ENV_FILE="$WORK/empty.env" \
+            docker compose -f docker-compose.yml -f "$WORK/docker-compose.override.yml" config --format json \
+            > "$WORK/compose.json" 2> "$WORK/compose.err"); then
+        out="$(python3 -c '
 import json, sys
-ports = json.load(sys.stdin)["services"]["caddy"]["ports"]
-print(" ".join("%s:%s:%s" % (p.get("host_ip", ""), p["published"], p["target"]) for p in ports))' 2>&1)"
+ports = json.load(open(sys.argv[1]))["services"]["caddy"]["ports"]
+print(" ".join("%s:%s:%s" % (p.get("host_ip", ""), p["published"], p["target"]) for p in ports))' "$WORK/compose.json")"
+    else
+        out="$(cat "$WORK/compose.err")"
+    fi
     expect "Compose publishes only 127.0.0.1:8080 for Caddy" "$out" "127.0.0.1:8080:80"
 else
     echo "skip Compose isn't installed: the override isn't read by Compose here"
