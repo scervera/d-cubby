@@ -45,7 +45,7 @@ Kopye fichye nan dosye a menm jan ou ta fè nan nenpòt dosye. Ou ka fè sou-dos
 - Yo refize fichye ki pi gwo pase **Gwosè maksimòm fichye** dosye a anvan yo voye yo.
 - D-cubby refize yon depo ki ta kite mwens pase 2 GB lib sou sèvè a.
 - Apre 10 move modpas pou yon sèl imèl nan 15 minit, oswa 20 depi yon sèl òdinatè nan 5 minit, yo refize koneksyon depi li pandan kèk minit.
-- Si D-cubby dèyè proxy Cloudflare san yon adrès apa pou dosye depo yo, yo refize fichye ki depase 100 MB.
+- Si D-cubby dèyè proxy Cloudflare san yon adrès apa pou dosye depo yo, yo refize fichye ki depase 100 MB. Pa mwayen yon Cloudflare Tunnel, yo toujou refize yo.
 
 ## Si gen yon bagay ki pa mache
 
@@ -54,4 +54,4 @@ Kopye fichye nan dosye a menm jan ou ta fè nan nenpòt dosye. Ou ka fè sou-dos
 - **"Network drops need HTTPS" lè ou make bwat la:** sèvè a sèvi ak HTTP senp; gade Sa ou bezwen.
 - **Windows pa ka konekte disk la:** sèvis **WebClient** dwe ap mache (Services → WebClient → Start, kalite demaraj Automatic) (*Services → WebClient → Démarrer, type de démarrage Automatique*).
 - **Windows refize fichye ki depase apeprè 50 MB:** se pwòp limit Windows. Yon administratè ka ogmante `FileSizeLimitInBytes` anba `HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\WebClient\Parameters` (jiska `4294967295`) epi relanse sèvis WebClient la. Cyberduck pa gen limit sa a.
-- **Fichye ki depase 100 MB echwe (erè 413):** D-cubby dèyè proxy Cloudflare, ki refize fichye ki pi gwo. Yon administratè ka bay dosye depo yo pwòp adrès yo ak `dcubby reconfigure` sou sèvè a. Apre sa, konekte ankò ak nouvo adrès ki nan **Kijan pou konekte**.
+- **Fichye ki depase 100 MB echwe (erè 413):** D-cubby dèyè proxy Cloudflare, ki refize fichye ki pi gwo. Yon administratè ka bay dosye depo yo pwòp adrès yo ak `dcubby reconfigure` sou sèvè a. Apre sa, konekte ankò ak nouvo adrès ki nan **Kijan pou konekte**. Pa mwayen yon Cloudflare Tunnel, pa gen adrès konsa: voye gwo fichye yo nan aplikasyon wèb la oswa aplikasyon Mac la.

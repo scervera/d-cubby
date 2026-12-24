@@ -27,6 +27,16 @@ module NetworkDrops
       "Run dcubby reconfigure and choose a domain name or LAN HTTPS."
   end
 
+  # The largest file a drop can take, in MB, when something on the way limits it: Cloudflare
+  # refuses requests over 100 MB, and Finder and Windows Explorer send each file whole. Behind
+  # the proxy a DNS-only drop address avoids it; through a tunnel there is none. nil: no limit
+  # but D-cubby's own.
+  CLOUDFLARE_LIMIT_MB = 100
+
+  def max_file_mb
+    CLOUDFLARE_LIMIT_MB if CloudflareTunnel.enabled? || (CloudflareOrigin.enabled? && CloudflareOrigin.drop_address.nil?)
+  end
+
   # Behind Cloudflare, drop folders use their own DNS-only address when there is one, since
   # the proxy refuses files over 100 MB.
   def dav_url(folder) = "#{dav_base_url}/dav/#{folder.dav_slug}/"

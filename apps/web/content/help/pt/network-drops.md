@@ -45,7 +45,7 @@ Copie os arquivos para a pasta como faria com qualquer pasta. Você pode criar s
 - Arquivos maiores que o **Tamanho máximo de arquivo** da pasta são recusados antes de serem enviados.
 - O D-cubby recusa uma entrega que deixaria menos de 2 GB livres no servidor.
 - Depois de 10 senhas erradas para um e-mail em 15 minutos, ou 20 de um mesmo computador em 5 minutos, os acessos a partir dele são recusados por alguns minutos.
-- Se o D-cubby estiver atrás do proxy da Cloudflare sem um endereço separado para as pastas de entrega, arquivos acima de 100 MB são recusados.
+- Se o D-cubby estiver atrás do proxy da Cloudflare sem um endereço separado para as pastas de entrega, arquivos acima de 100 MB são recusados. Através de um Cloudflare Tunnel, são sempre recusados.
 
 ## Se algo não funcionar
 
@@ -54,4 +54,4 @@ Copie os arquivos para a pasta como faria com qualquer pasta. Você pode criar s
 - **"Network drops need HTTPS" ao marcar a caixa:** o servidor usa HTTP simples; veja O que você precisa.
 - **O Windows não consegue mapear a unidade:** o serviço **WebClient** precisa estar em execução (Serviços → WebClient → Iniciar, tipo de inicialização Automático).
 - **O Windows recusa arquivos acima de cerca de 50 MB:** esse é um limite do próprio Windows. Um administrador pode aumentá-lo em `FileSizeLimitInBytes`, em `HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\WebClient\Parameters` (até `4294967295`), e reiniciar o serviço WebClient. O Cyberduck não tem esse limite.
-- **Arquivos acima de 100 MB falham (erro 413):** o D-cubby está atrás do proxy da Cloudflare, que recusa arquivos maiores. Um administrador pode dar às pastas de entrega um endereço próprio com `dcubby reconfigure` no servidor. Depois, conecte-se de novo com o novo endereço mostrado em **Como se conectar**.
+- **Arquivos acima de 100 MB falham (erro 413):** o D-cubby está atrás do proxy da Cloudflare, que recusa arquivos maiores. Um administrador pode dar às pastas de entrega um endereço próprio com `dcubby reconfigure` no servidor. Depois, conecte-se de novo com o novo endereço mostrado em **Como se conectar**. Através de um Cloudflare Tunnel não existe esse endereço: envie arquivos grandes pelo app web ou pelo app para Mac.

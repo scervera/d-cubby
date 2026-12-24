@@ -22,6 +22,7 @@ export default function DropConnectPanel({ url }: { url: string }) {
   const t = useTranslations('watchedFolders.connect')
   const { config } = useAppConfig()
   const trustUrl = config?.ca_trust_url
+  const maxFileMb = config?.network_drops?.max_file_mb
 
   return (
     <details className="mt-3 rounded-control border bg-sunken p-3 text-sm text-fg">
@@ -29,6 +30,7 @@ export default function DropConnectPanel({ url }: { url: string }) {
       <div className="mt-3 space-y-3">
         <CopyValue value={url} label={t('address')} />
         <p className="text-muted">{t.rich('signIn', richText)}</p>
+        {maxFileMb && <p className="text-muted">{t('sizeLimit', { mb: maxFileMb })}</p>}
         {trustUrl && (
           <p className="text-muted">
             {t.rich('trust', {

@@ -58,7 +58,8 @@ module Api
         available = NetworkDrops.root.present? && NetworkDrops.unavailable_reason.nil?
         { available: available,
           reason: NetworkDrops.root.present? ? NetworkDrops.unavailable_reason : "Network drops aren't set up on this server.",
-          url: (NetworkDrops.dav_root_url if available) }
+          url: (NetworkDrops.dav_root_url if available),
+          max_file_mb: NetworkDrops.max_file_mb }
       end
     end
   end

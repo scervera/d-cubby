@@ -194,6 +194,10 @@
       "title": "Proxy Cloudflare",
       "description": "I visitatori raggiungono questo server tramite Cloudflare, che richiede il suo certificato di origine.",
       "certificateWarning": "Il certificato di origine scade tra meno di 30 giorni. Creane uno nuovo in Cloudflare ed esegui dcubby reconfigure."
+    },
+    "tunnel": {
+      "title": "Cloudflare Tunnel",
+      "description": "I visitatori raggiungono questo server tramite un Cloudflare Tunnel (cloudflared) in esecuzione su di esso."
     }
   },
   "backups": {

@@ -45,7 +45,7 @@ Copiez des fichiers dans le dossier comme dans n’importe quel dossier. Vous po
 - Les fichiers plus grands que la **Taille max. de fichier** du dossier sont refusés avant l’envoi.
 - D-cubby refuse un dépôt qui laisserait moins de 2 Go libres sur le serveur.
 - Après 10 mots de passe erronés pour une même adresse e-mail en 15 minutes, ou 20 depuis un même ordinateur en 5 minutes, les connexions depuis celui-ci sont refusées pendant quelques minutes.
-- Si D-cubby est derrière le proxy de Cloudflare sans adresse distincte pour les dossiers de dépôt, les fichiers de plus de 100 Mo sont refusés.
+- Si D-cubby est derrière le proxy de Cloudflare sans adresse distincte pour les dossiers de dépôt, les fichiers de plus de 100 Mo sont refusés. Via un Cloudflare Tunnel, ils le sont toujours.
 
 ## En cas de problème
 
@@ -54,4 +54,4 @@ Copiez des fichiers dans le dossier comme dans n’importe quel dossier. Vous po
 - **« Network drops need HTTPS » lorsque vous cochez la case :** le serveur utilise HTTP simple ; voir « Ce qu’il faut ».
 - **Windows ne parvient pas à connecter le lecteur :** le service **WebClient** (« Client Web ») doit être en cours d’exécution (Services → WebClient → Démarrer, type de démarrage Automatique).
 - **Windows refuse les fichiers de plus de 50 Mo environ :** c’est une limite de Windows lui-même. Un administrateur peut relever `FileSizeLimitInBytes` sous `HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\WebClient\Parameters` (jusqu’à `4294967295`) et redémarrer le service WebClient. Cyberduck n’a pas cette limite.
-- **Les fichiers de plus de 100 Mo échouent (erreur 413) :** D-cubby est derrière le proxy de Cloudflare, qui refuse les fichiers plus gros. Un administrateur peut donner aux dossiers de dépôt leur propre adresse avec `dcubby reconfigure` sur le serveur. Reconnectez-vous ensuite avec la nouvelle adresse indiquée dans **Comment se connecter**.
+- **Les fichiers de plus de 100 Mo échouent (erreur 413) :** D-cubby est derrière le proxy de Cloudflare, qui refuse les fichiers plus gros. Un administrateur peut donner aux dossiers de dépôt leur propre adresse avec `dcubby reconfigure` sur le serveur. Reconnectez-vous ensuite avec la nouvelle adresse indiquée dans **Comment se connecter**. Via un Cloudflare Tunnel, cette adresse n’existe pas : envoyez les gros fichiers depuis l’app web ou l’app Mac.

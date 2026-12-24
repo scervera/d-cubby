@@ -194,6 +194,10 @@
       "title": "Proxy Cloudflare",
       "description": "Vizitè yo rive sou sèvè sa a pa mwayen Cloudflare, ki bezwen sètifika orijin li.",
       "certificateWarning": "Sètifika orijin nan ap fini nan mwens pase 30 jou. Fè yon nouvo nan Cloudflare epi lanse dcubby reconfigure."
+    },
+    "tunnel": {
+      "title": "Cloudflare Tunnel",
+      "description": "Vizitè yo rive sou sèvè sa a pa mwayen yon Cloudflare Tunnel (cloudflared) k ap mache sou li."
     }
   },
   "backups": {

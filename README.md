@@ -13,6 +13,7 @@ D-cubby is built on the [`dam`](https://github.com/scervera/dam) Rails engine an
 - [Install](#install)
 - [LAN HTTPS](#lan-https)
 - [Behind Cloudflare](#behind-cloudflare)
+- [Through a Cloudflare Tunnel](#through-a-cloudflare-tunnel)
 - [Network drops](#network-drops)
 - [S3 storage](#s3-storage)
 - [Everyday commands](#everyday-commands)
@@ -43,7 +44,9 @@ D-cubby runs as a few Docker containers on one server.
   its own certificates, and each computer trusts it once (see [LAN HTTPS](#lan-https)).
   Plain HTTP over the server's IP address also works, but only in a browser: the Mac app
   and network drops need HTTPS. Behind Cloudflare's proxy, D-cubby uses a Cloudflare Origin
-  Certificate instead (see [Behind Cloudflare](#behind-cloudflare)).
+  Certificate instead (see [Behind Cloudflare](#behind-cloudflare)). With a Cloudflare
+  Tunnel already on the server, no ports need to be open (see
+  [Through a Cloudflare Tunnel](#through-a-cloudflare-tunnel)).
 
 ### Run the installer
 
@@ -182,6 +185,19 @@ Cloudflare refuses requests over 100 MB, so the web app uploads in pieces. Finde
 Windows send drops whole: give drop folders their own **DNS only** address (the installer
 asks) for larger files. Details in the
 [install guide](DOCUMENTATION/01-INSTALL/README.md#behind-cloudflare).
+
+## Through a Cloudflare Tunnel
+
+If `cloudflared` already runs on the server, for example for your other web apps, D-cubby can
+use its tunnel: no ports open on your router, and no certificate, since Cloudflare serves
+HTTPS. Choose *A domain name through a Cloudflare Tunnel already on this server* at the
+installer's address step. D-cubby listens on `127.0.0.1` only, on port 80 unless you choose
+another, and the installer prints the route to add to your tunnel (`dam.example.org` →
+`http://localhost:80`). `dcubby check` tests it.
+
+Cloudflare refuses requests over 100 MB, through a tunnel too: the web app uploads in pieces,
+but network drops are limited to 100 MB a file. Details in the
+[install guide](DOCUMENTATION/01-INSTALL/README.md#through-a-cloudflare-tunnel).
 
 ## Network drops
 
@@ -385,6 +401,11 @@ APP_DOMAIN=dam.example.org STORAGE_PROVIDER=local \
 DAM_AI_PROVIDER=anthropic DAM_AI_API_KEY=sk-ant-… \
 ./install.sh --non-interactive
 ```
+
+Through a Cloudflare Tunnel already on the server, add `CADDY_TLS=tunnel`, and `HTTP_PORT`
+for the port the tunnel sends requests to (80 if left out). The
+[install guide](DOCUMENTATION/01-INSTALL/README.md#automating-the-install) has the
+Cloudflare proxy's options too.
 
 ## Community Edition and Licensed Edition
 

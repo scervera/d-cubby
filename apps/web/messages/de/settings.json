@@ -194,6 +194,10 @@
       "title": "Cloudflare-Proxy",
       "description": "Besucher erreichen diesen Server über Cloudflare, das dafür sein Origin-Zertifikat braucht.",
       "certificateWarning": "Das Origin-Zertifikat läuft in weniger als 30 Tagen ab. Erstellen Sie in Cloudflare ein neues und führen Sie dcubby reconfigure aus."
+    },
+    "tunnel": {
+      "title": "Cloudflare Tunnel",
+      "description": "Besucher erreichen diesen Server über einen Cloudflare Tunnel (cloudflared), der auf ihm läuft."
     }
   },
   "backups": {

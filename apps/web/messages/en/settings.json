@@ -194,6 +194,10 @@
       "title": "Cloudflare proxy",
       "description": "Visitors reach this server through Cloudflare, which needs its Origin Certificate.",
       "certificateWarning": "The Origin Certificate ends within 30 days. Make a new one in Cloudflare and run dcubby reconfigure."
+    },
+    "tunnel": {
+      "title": "Cloudflare Tunnel",
+      "description": "Visitors reach this server through a Cloudflare Tunnel (cloudflared) that runs on it."
     }
   },
   "backups": {
