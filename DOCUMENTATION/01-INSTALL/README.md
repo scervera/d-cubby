@@ -22,8 +22,8 @@ few Docker containers on one server.
   and network drops need HTTPS.
 - **Using Cloudflare's proxy?** D-cubby can sit behind it with a Cloudflare Origin
   Certificate (see [Behind Cloudflare](#behind-cloudflare)).
-- **Already running a Cloudflare Tunnel on the server?** D-cubby can use it, with no open
-  ports and no certificate (see [Through a Cloudflare Tunnel](#through-a-cloudflare-tunnel)).
+- **Already running a Cloudflare Tunnel, on the server or on the host of its VM?** D-cubby
+  can use it, with no open ports and no certificate (see [Through a Cloudflare Tunnel](#through-a-cloudflare-tunnel)).
 
 ## Install
 
@@ -85,7 +85,7 @@ The installer asks a few questions and tests each answer live before saving:
 
 | Step | What it asks |
 |------|--------------|
-| Address | Domain name (HTTPS), a domain behind Cloudflare's proxy, a domain through a Cloudflare Tunnel already on the server, an address on your network with LAN HTTPS, or IP address (plain HTTP) |
+| Address | Domain name (HTTPS), a domain behind Cloudflare's proxy, a domain through a Cloudflare Tunnel you already run, an address on your network with LAN HTTPS, or IP address (plain HTTP) |
 | Upload size | Largest file people may upload |
 | File storage | This server's disk (a Docker volume or a folder you choose), or S3-compatible storage (AWS S3, Cloudflare R2, Backblaze B2, Wasabi, your own MinIO/Garage). For a folder, the installer lists this server's disks, then the folders at the top of the one you pick; you can create a new folder there or type a full path |
 | Watched folders | Optional folders on this server (local disks, USB drives, mounted NAS shares) to import files from, picked the same way |
@@ -332,20 +332,23 @@ on the server, connects out to Cloudflare and passes each request to a local add
 ports need to be open on your router or firewall, which suits a server at home or in an
 office. Cloudflare serves HTTPS, so D-cubby needs no certificate.
 
-Choose this if `cloudflared` already runs on the server, for example for your other web
-apps. D-cubby doesn't install or run `cloudflared` itself. To set up a tunnel, see
+Choose this if `cloudflared` already runs, for example for your other web apps: on the
+server itself, or on another machine that can reach it, such as the host of the VM D-cubby
+runs in. D-cubby doesn't install or run `cloudflared` itself. To set up a tunnel, see
 Cloudflare's [Tunnel documentation](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/).
 
 ### Choosing it in the installer
 
-Run `dcubby install` and choose *A domain name through a Cloudflare Tunnel already on this
-server (cloudflared)* at the address step. The installer asks for:
+Run `dcubby install` and choose *A domain name through a Cloudflare Tunnel you already run
+(cloudflared)* at the address step. The installer asks for:
 
 - **the domain name**, for example `dam.example.org`. Your domain's DNS must be on
   Cloudflare.
-- **the port** the tunnel sends requests to, 80 unless you choose another. D-cubby listens
-  on it at `127.0.0.1` only, so it only needs to be free there. Nothing else on your network
-  can reach D-cubby around Cloudflare.
+- **where `cloudflared` runs:** on this machine, or on another one that sends requests here
+  (see [A tunnel on another machine](#a-tunnel-on-another-machine)).
+- **the port** the tunnel sends requests to, 80 unless you choose another. With `cloudflared`
+  on this machine, D-cubby listens on it at `127.0.0.1` only, so it only needs to be free
+  there. Nothing else on your network can reach D-cubby around Cloudflare.
 
 Then it prints the route to add to your tunnel. To move a running server to the tunnel, run
 `dcubby reconfigure --specify` and choose **Address and HTTPS**.
@@ -371,9 +374,43 @@ Send your D-cubby name to `http://localhost:80` (or the port you chose):
 If `cloudflared` runs in a Docker container, use `http://host.docker.internal:80` as the
 service instead.
 
+### A tunnel on another machine
+
+A server that hosts several apps, each in its own virtual machine, often runs `cloudflared`
+on the host, sometimes with a reverse proxy such as Caddy or nginx that sends each domain to
+its VM. Install D-cubby in its VM and answer *On another machine* when the installer asks
+where `cloudflared` runs. D-cubby then listens on the VM's network address, on port 80
+unless you choose another, and the installer prints the route with that address, for
+example `dam.example.org` → `http://192.168.64.10:80`.
+
+- **Straight from the tunnel:** use that address as the tunnel's service for your D-cubby
+  name, as in [Adding D-cubby to your tunnel](#adding-d-cubby-to-your-tunnel).
+- **Through a reverse proxy on the host:** send the tunnel's route to the proxy as you do for
+  your other apps, and have the proxy send your D-cubby name to the VM over plain HTTP. In a
+  Caddyfile:
+
+  ```
+  http://dam.example.org {
+      reverse_proxy 192.168.64.10:80
+  }
+  ```
+
+  The proxy must keep the `Host` header and pass Cloudflare's `CF-Connecting-IP` header on;
+  Caddy does both. Don't set an upload size limit in the proxy below D-cubby's.
+
+Keep the VM reachable only from the host: a host-only or shared (NAT) network does that, as
+most VM apps set up by default. On a bridged network, the VM is on your home or office
+network too, and anything there could reach D-cubby around Cloudflare; add a firewall rule
+that lets only the host in. D-cubby trusts the `CF-Connecting-IP` header only from private
+addresses, such as the host's address on the VM network.
+
+Give the VM a fixed address (a DHCP reservation in your VM app), so the route keeps working
+after a restart.
+
 ### What changes through a tunnel
 
-- **Visitors' addresses:** requests reach D-cubby from `cloudflared` on the same server.
+- **Visitors' addresses:** requests reach D-cubby from `cloudflared`, on the same server or
+  through the host.
   D-cubby takes each visitor's real address from Cloudflare's `CF-Connecting-IP` header, so
   the sign-in limits and the drop log see visitors.
 - **100 MB per request:** Cloudflare refuses any single request over 100 MB, through a
@@ -392,7 +429,8 @@ service instead.
 that the site answers through Cloudflare. When it doesn't, they say why: the name doesn't go
 through Cloudflare yet, the tunnel isn't running (error 1033), the tunnel can't reach D-cubby
 (error 502), or the tunnel has no route for the name (404). `dcubby check` also checks that
-D-cubby answers on `127.0.0.1` and not on the server's network address.
+D-cubby answers on `127.0.0.1` and not on the server's network address, or, with `cloudflared`
+on another machine, that it answers on its network address.
 
 The test reaches the site from the server itself. If Cloudflare's security settings block
 it, add a WAF skip rule for the server's address, as in [Checking it](#checking-it) for the
@@ -655,12 +693,15 @@ APP_DOMAIN=dam.example.org CADDY_TLS=cloudflare DROP_ADDRESS=drop.dam.example.or
 ./install.sh --non-interactive --origin-cert origin.pem --origin-key origin.key
 ```
 
-Through a Cloudflare Tunnel already on the server, add `CADDY_TLS=tunnel`, and `HTTP_PORT`
-for the port the tunnel sends requests to (80 if left out):
+Through a Cloudflare Tunnel you already run, add `CADDY_TLS=tunnel`, and `HTTP_PORT` for the
+port the tunnel sends requests to (80 if left out):
 
 ```bash
 APP_DOMAIN=dam.example.org CADDY_TLS=tunnel HTTP_PORT=8080 ./install.sh --non-interactive
 ```
+
+When `cloudflared` runs on another machine, such as the host of D-cubby's VM, add
+`TUNNEL_CONNECTOR=remote`.
 
 ## Troubleshooting
 
@@ -693,11 +734,14 @@ APP_DOMAIN=dam.example.org CADDY_TLS=tunnel HTTP_PORT=8080 ./install.sh --non-in
   Run `dcubby reconfigure --specify`, choose **Address and HTTPS**, then *behind Cloudflare's
   proxy*.
 - **Through a Cloudflare Tunnel: error 1033:** Cloudflare can't reach the tunnel. Check that
-  `cloudflared` runs on the server.
+  `cloudflared` runs, on the server or on the machine you set it up on.
 - **Through a Cloudflare Tunnel: error 502 (bad gateway):** the tunnel can't reach D-cubby.
   Check that the tunnel's service for your D-cubby name is `http://localhost:80` (or the port
   you chose; `host.docker.internal` if `cloudflared` runs in Docker), and that D-cubby runs
-  (`dcubby status`).
+  (`dcubby status`). If `cloudflared` runs on another machine, such as the host of D-cubby's
+  VM, D-cubby must be installed with *On another machine* (it listens on `127.0.0.1` only
+  otherwise), and the route, or the reverse proxy, must send the name to the VM's address,
+  as in [A tunnel on another machine](#a-tunnel-on-another-machine).
 - **Through a Cloudflare Tunnel: a 404 page from Cloudflare:** the tunnel has no route for
   the name. Add it as in [Adding D-cubby to your tunnel](#adding-d-cubby-to-your-tunnel); in
   `config.yml`, above the catch-all rule.

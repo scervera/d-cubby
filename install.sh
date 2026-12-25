@@ -69,9 +69,11 @@
 # DROP_ADDRESS for the drop folder address (or leave it out for none):
 #   APP_DOMAIN=dam.example.org CADDY_TLS=cloudflare DROP_ADDRESS=drop.example.org \
 #     ./install.sh --non-interactive --origin-cert origin.pem --origin-key origin.key
-# Through a Cloudflare Tunnel already on this server, add CADDY_TLS=tunnel, and HTTP_PORT
+# Through a Cloudflare Tunnel you already run, add CADDY_TLS=tunnel, and HTTP_PORT
 # for the port on 127.0.0.1 that the tunnel sends requests to (80 if left out):
 #   APP_DOMAIN=dam.example.org CADDY_TLS=tunnel HTTP_PORT=8080 ./install.sh --non-interactive
+# When the tunnel runs on another machine (such as the host of this VM, often with a reverse
+# proxy), add TUNNEL_CONNECTOR=remote: D-cubby then answers on this machine's network address.
 #
 # Requires: bash, openssl, Docker with Compose v2 (on Linux the installer can install Docker). Compatible with macOS bash 3.2.
 
@@ -243,7 +245,7 @@ case "$MODE" in upgrade|license|backup|list-backups|ca-cert) INTERACTIVE=false ;
 # ---------------------------------------------------------------------------------------
 KEYS="APP_VERSION APP_URL CADDY_SITE_ADDRESS CADDY_TLS CADDY_LOCAL_CA CADDY_LOCAL_CA_FINGERPRINT CADDY_EXTRA_NAMES
 CADDY_DEFAULT_SNI RAILS_DISABLE_SSL HTTP_PORT HTTPS_PORT BONJOUR BONJOUR_NAME BONJOUR_INSTANCE COMPOSE_PROFILES
-CLOUDFLARE_ORIGIN_CERT CLOUDFLARE_ORIGIN_KEY DROP_ADDRESS DROP_SITE
+CLOUDFLARE_ORIGIN_CERT CLOUDFLARE_ORIGIN_KEY DROP_ADDRESS DROP_SITE TUNNEL_CONNECTOR
 SECRET_KEY_BASE JWT_SECRET_KEY POSTGRES_PASSWORD SETUP_TOKEN
 STORAGE_PROVIDER STORAGE_HOST_PATH S3_ENDPOINT S3_REGION S3_BUCKET S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY S3_FORCE_PATH_STYLE
 S3_PUBLIC_ENDPOINT S3_DIRECT_UPLOADS
@@ -295,6 +297,8 @@ derive_settings() {
     # Caddy adds the drop folder site only behind Cloudflare, and only with an address.
     DROP_SITE=off
     if [ "${CADDY_TLS:-}" = cloudflare ] && [ -n "${DROP_ADDRESS:-}" ]; then DROP_SITE=on; fi
+    # Where the tunnel runs matters only through a tunnel.
+    [ "${CADDY_TLS:-}" = tunnel ] || TUNNEL_CONNECTOR=""
 }
 
 write_env_file() {
@@ -1336,37 +1340,69 @@ cloudflare_steps() {
 }
 
 # What to set in the Cloudflare Tunnel. Printed after the address step and the install.
+tunnel_remote() { [ "${CADDY_TLS:-}" = tunnel ] && [ "${TUNNEL_CONNECTOR:-local}" = remote ]; }
+
+# Where the tunnel (or the proxy in front of D-cubby) sends requests: localhost when
+# cloudflared runs on this machine, this machine's network address when it runs on another.
+tunnel_service() {
+    local host=localhost
+    if tunnel_remote; then host="$(lan_ip)"; [ -n "$host" ] || host="<this machine's address>"; fi
+    printf 'http://%s:%s' "$host" "${HTTP_PORT:-80}"
+}
+
 tunnel_steps() {
     [ "${CADDY_TLS:-}" = tunnel ] || return 0
-    local domain="${APP_URL#https://}"
+    local domain="${APP_URL#https://}" service
+    service="$(tunnel_service)"
     echo ""
     echo "  In your Cloudflare Tunnel, send ${domain} to D-cubby:"
-    echo -e "    ${BOLD}${domain}  ->  http://localhost:${HTTP_PORT}${NC}"
+    echo -e "    ${BOLD}${domain}  ->  ${service}${NC}"
     echo "  - In Cloudflare's dashboard: Zero Trust > Networks > Tunnels > your tunnel > Edit, then"
     echo "    add a public hostname (published application route) with that name and service."
     echo "    Cloudflare adds the DNS record for it."
     echo "  - Or, with a tunnel set up in cloudflared's config.yml, add these lines under ingress:,"
     echo "    above the last rule, then restart cloudflared:"
     echo "      - hostname: ${domain}"
-    echo "        service: http://localhost:${HTTP_PORT}"
-    echo "  If cloudflared runs in a Docker container, use host.docker.internal instead of localhost."
+    echo "        service: ${service}"
+    if tunnel_remote; then
+        echo "  If a reverse proxy on the tunnel's machine (such as Caddy) sends each domain to its app,"
+        echo "  send ${domain} to ${service} there instead, over plain HTTP. In a Caddyfile:"
+        echo "      http://${domain} {"
+        echo "          reverse_proxy ${service#http://}"
+        echo "      }"
+        echo "  Keep this machine reachable only from the tunnel's machine: a VM on a host-only or"
+        echo "  shared (NAT) network, or a firewall. Anything else that reaches port ${HTTP_PORT:-80} gets around Cloudflare."
+    else
+        echo "  If cloudflared runs in a Docker container, use host.docker.internal instead of localhost."
+    fi
     echo "  Network drops (Finder, Windows Explorer) are limited to 100 MB a file through the tunnel."
     echo -e "  Then check it with: ${BOLD}$(cli_hint check)${NC}"
 }
 
-# Through a tunnel, D-cubby must answer on 127.0.0.1 (where cloudflared sends requests) and
-# nowhere else: an answer on the network address would get around Cloudflare.
+# Through a tunnel on this machine, D-cubby must answer on 127.0.0.1 (where cloudflared sends
+# requests) and nowhere else: an answer on the network address would get around Cloudflare.
+# Through a tunnel on another machine, it must answer on its network address.
 tunnel_port_check() {
     local port="${HTTP_PORT:-80}" lan status=0
+    lan="$(lan_ip)"
+    if tunnel_remote; then
+        if [ -z "$lan" ]; then
+            echo "FAIL tunnel: couldn't find this machine's network address, where the tunnel sends requests"; status=1
+        elif curl -fsS -m 5 -o /dev/null "http://$lan:$port/health" 2>/dev/null; then
+            echo "OK   tunnel: D-cubby answers at http://$lan:$port, where the tunnel's machine sends requests"
+        else
+            echo "FAIL tunnel: D-cubby doesn't answer at http://$lan:$port (is it running? $(cli_hint start))"; status=1
+        fi
+        return $status
+    fi
     if curl -fsS -m 5 -o /dev/null "http://127.0.0.1:$port/health" 2>/dev/null; then
         echo "OK   tunnel: D-cubby answers at http://localhost:$port, where the tunnel sends requests"
     else
         echo "FAIL tunnel: D-cubby doesn't answer at http://localhost:$port (is it running? $(cli_hint start))"; status=1
     fi
-    lan="$(lan_ip)"
     if [ -n "$lan" ] && curl -fsS -m 3 -o /dev/null "http://$lan:$port/health" 2>/dev/null; then
         echo "FAIL tunnel: D-cubby also answers at http://$lan:$port, around Cloudflare. Run $(cli_hint reconfigure)"
-        echo "     to publish it on 127.0.0.1 only."; status=1
+        echo "     to publish it on 127.0.0.1 only, or to say that the tunnel runs on another machine."; status=1
     fi
     return $status
 }
@@ -1392,8 +1428,9 @@ configure_address() {
     echo "each computer then trusts D-cubby's certificate authority once. The Mac app and"
     echo "network drops (Finder, Windows Explorer) need HTTPS. Plain HTTP works in a browser only."
     echo "Behind Cloudflare's proxy, D-cubby uses a Cloudflare Origin Certificate instead."
-    echo "Through a Cloudflare Tunnel (cloudflared) already on this server, no ports need to be"
-    echo "open: Cloudflare handles HTTPS, and the tunnel passes requests to D-cubby here."
+    echo "Through a Cloudflare Tunnel (cloudflared) you already run, here or on another machine"
+    echo "such as this VM's host, no ports need to be open: Cloudflare handles HTTPS, and the"
+    echo "tunnel passes requests to D-cubby."
     local mode domain host port prev_tls="${CADDY_TLS:-}"
     # Default to HTTPS (recommended) unless the current settings use plain HTTP or LAN HTTPS.
     case "${CADDY_SITE_ADDRESS:-}" in :*) mode=http ;; *) mode=https ;; esac
@@ -1412,7 +1449,7 @@ configure_address() {
     choose mode "How will people reach D-cubby?" \
         "https|A domain name, with HTTPS (recommended)" \
         "cloudflare|A domain name behind Cloudflare's proxy (Cloudflare Origin Certificate)" \
-        "tunnel|A domain name through a Cloudflare Tunnel already on this server (cloudflared)" \
+        "tunnel|A domain name through a Cloudflare Tunnel you already run (cloudflared)" \
         "lan|An address on this network, with HTTPS from D-cubby's own certificate authority" \
         "http|An IP address or local name, plain HTTP (browsers only)"
 
@@ -1506,8 +1543,9 @@ configure_address() {
     tunnel_steps
 }
 
-# Through a Cloudflare Tunnel already on this server: Caddy answers plain HTTP on a port that
-# only this server can reach (127.0.0.1; see write_override), and Cloudflare serves HTTPS.
+# Through a Cloudflare Tunnel: Caddy answers plain HTTP on a port that only this server can
+# reach (127.0.0.1; see write_override), or, when cloudflared runs on another machine (such
+# as this VM's host), on this machine's network address. Cloudflare serves HTTPS.
 configure_tunnel_address() {
     local domain port resolved
     # The address of a domain install that isn't a tunnel yet is its domain name; a tunnel
@@ -1524,7 +1562,16 @@ configure_tunnel_address() {
     else
         ok "$domain points to: $resolved(through a tunnel, these are Cloudflare's addresses)."
     fi
-    echo "The tunnel sends requests to a port on this server, which only this server can reach."
+    TUNNEL_CONNECTOR="${TUNNEL_CONNECTOR:-local}"
+    choose TUNNEL_CONNECTOR "Where does cloudflared run?" \
+        "local|On this machine" \
+        "remote|On another machine that sends requests here (such as the host of this VM, maybe through a reverse proxy)"
+    case "$TUNNEL_CONNECTOR" in local|remote) ;; *) die "TUNNEL_CONNECTOR must be local or remote" ;; esac
+    if [ "$TUNNEL_CONNECTOR" = remote ]; then
+        echo "The tunnel's machine sends requests to a port on this machine's network address."
+    else
+        echo "The tunnel sends requests to a port on this server, which only this server can reach."
+    fi
     while true; do
         port="${HTTP_PORT:-80}"
         ask port "Port for the tunnel to send requests to" "$port"
@@ -1673,12 +1720,17 @@ write_override() {
     {
         echo "# Generated by install.sh from WATCHED_MOUNTS, BACKUP_HOST_PATH and CADDY_TLS in .env — don't edit; rerun ./install.sh --reconfigure."
         echo "services:"
-        # Through a Cloudflare Tunnel, only this server (cloudflared) may reach Caddy, and
-        # only over plain HTTP: nothing on the network can get around Cloudflare.
+        # Through a Cloudflare Tunnel, Caddy answers only over plain HTTP. With cloudflared on
+        # this server, only this server may reach it: nothing on the network can get around
+        # Cloudflare. With cloudflared on another machine, that machine reaches it here.
         if [ "${CADDY_TLS:-}" = tunnel ]; then
             echo "  caddy:"
             echo "    ports: !override"
-            echo "      - \"127.0.0.1:${HTTP_PORT:-80}:80\""
+            if tunnel_remote; then
+                echo "      - \"${HTTP_PORT:-80}:80\""
+            else
+                echo "      - \"127.0.0.1:${HTTP_PORT:-80}:80\""
+            fi
         fi
         [ -n "${WATCHED_MOUNTS:-}" ] || [ -n "${BACKUP_HOST_PATH:-}" ] || return 0
         for svc in api worker; do
@@ -1799,7 +1851,7 @@ MIN_PASSPHRASE=12
 # server's own (its address, ports, folders, database password and tuning, and its backups:
 # the folder, passphrase and off-site bucket it was set up with).
 SERVER_KEYS="APP_VERSION APP_URL CADDY_SITE_ADDRESS CADDY_EXTRA_NAMES CADDY_DEFAULT_SNI CADDY_TLS RAILS_DISABLE_SSL HTTP_PORT HTTPS_PORT
-CLOUDFLARE_ORIGIN_CERT CLOUDFLARE_ORIGIN_KEY DROP_ADDRESS DROP_SITE
+CLOUDFLARE_ORIGIN_CERT CLOUDFLARE_ORIGIN_KEY DROP_ADDRESS DROP_SITE TUNNEL_CONNECTOR
 BONJOUR BONJOUR_NAME BONJOUR_INSTANCE COMPOSE_PROFILES POSTGRES_PASSWORD
 STORAGE_HOST_PATH WATCHED_MOUNTS WATCHED_FOLDER_KEEP_ORIGINALS BACKUP_HOST_PATH BACKUP_PASSPHRASE
 BACKUP_OFFSITE_ENDPOINT BACKUP_OFFSITE_REGION BACKUP_OFFSITE_BUCKET BACKUP_OFFSITE_PREFIX
@@ -2642,8 +2694,8 @@ start_stack() {
         if curl -fsS -o /dev/null "http://127.0.0.1:${HTTP_PORT}/health" 2>/dev/null; then ok "Reachable through the proxy on port $HTTP_PORT"
         else warn "The proxy on port $HTTP_PORT didn't answer from this machine; check a firewall."; fi
     elif [ "${CADDY_TLS:-}" = tunnel ]; then
-        if curl -fsS -o /dev/null "http://127.0.0.1:${HTTP_PORT}/health" 2>/dev/null; then ok "Ready for the tunnel at http://localhost:$HTTP_PORT"
-        else warn "D-cubby didn't answer at http://localhost:$HTTP_PORT, where the tunnel sends requests."; fi
+        if curl -fsS -o /dev/null "http://127.0.0.1:${HTTP_PORT}/health" 2>/dev/null; then ok "Ready for the tunnel at $(tunnel_service)"
+        else warn "D-cubby didn't answer at http://localhost:$HTTP_PORT, so the tunnel can't reach it at $(tunnel_service)."; fi
     fi
 }
 

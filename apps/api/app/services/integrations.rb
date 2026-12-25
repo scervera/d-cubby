@@ -89,11 +89,13 @@ module Integrations
       certificate_warning: days.nil? || days <= CloudflareOrigin::WARN_DAYS }
   end
 
-  # Through a Cloudflare Tunnel: the domain, and the port on this server the tunnel sends to.
+  # Through a Cloudflare Tunnel: the domain, the port the tunnel sends to, and whether
+  # cloudflared runs on this machine (local) or another one (remote).
   def tunnel_status
     return { configured: false } unless CloudflareTunnel.enabled?
 
-    { configured: true, domain: CloudflareTunnel.domain, port: CloudflareTunnel.port.to_i }
+    { configured: true, domain: CloudflareTunnel.domain, port: CloudflareTunnel.port.to_i,
+      connector: CloudflareTunnel.connector }
   end
 
   def faces_status
