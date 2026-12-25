@@ -197,7 +197,8 @@
     },
     "tunnel": {
       "title": "Cloudflare Tunnel",
-      "description": "Visitors reach this server through a Cloudflare Tunnel (cloudflared) that runs on it."
+      "description": "Visitors reach this server through a Cloudflare Tunnel (cloudflared) that runs on it.",
+      "descriptionRemote": "Visitors reach this server through a Cloudflare Tunnel (cloudflared) that runs on another machine, such as this VM's host."
     }
   },
   "backups": {
