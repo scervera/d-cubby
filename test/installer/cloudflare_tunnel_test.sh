@@ -10,6 +10,8 @@
 # 127.0.0.1 only, with or without attached folders, and goes away with the tunnel; when
 # Docker Compose is installed, Compose reads the override that way; and dcubby check fails
 # when D-cubby doesn't answer on 127.0.0.1, or also answers on the network address.
+# With cloudflared on another machine (TUNNEL_CONNECTOR=remote), Caddy is published on the
+# network address, the route printed points there, and the check expects an answer there.
 
 # The installer's functions read the settings set here, which ShellCheck can't see:
 # shellcheck disable=SC2034,SC2030,SC2031  # each test sets its settings in its own subshell
@@ -47,28 +49,36 @@ address() {  # address VAR=VALUE...
     (
         INTERACTIVE=false; FRESH_INSTALL=false
         APP_DOMAIN=""; APP_HOST=""; APP_URL=""; CADDY_TLS=""; CADDY_SITE_ADDRESS=""; HTTP_PORT=""
-        BONJOUR=on; BONJOUR_NAME=x
+        BONJOUR=on; BONJOUR_NAME=x; TUNNEL_CONNECTOR=""
         for kv in "$@"; do printf -v "${kv%%=*}" '%s' "${kv#*=}"; done
         # die exits the shell it runs in: try it in its own first.
         (configure_address >/dev/null 2>&1) || { echo "exit=$?"; exit 0; }
         configure_address >/dev/null 2>&1
-        echo "$CADDY_TLS $CADDY_SITE_ADDRESS $APP_URL $HTTP_PORT $RAILS_DISABLE_SSL $BONJOUR"
+        echo "$CADDY_TLS $CADDY_SITE_ADDRESS $APP_URL $HTTP_PORT $RAILS_DISABLE_SSL $BONJOUR${TUNNEL_CONNECTOR:+ $TUNNEL_CONNECTOR}"
     )
 }
 
 expect "unattended: a tunnel install gets https://, plain HTTP inside and port 80" \
     "$(address APP_DOMAIN=dam.example.org CADDY_TLS=tunnel)" \
-    "tunnel :80 https://dam.example.org 80 false off"
+    "tunnel :80 https://dam.example.org 80 false off local"
 expect "unattended: HTTP_PORT picks the port" \
     "$(address APP_DOMAIN=Dam.Example.org CADDY_TLS=tunnel HTTP_PORT=8080)" \
-    "tunnel :80 https://dam.example.org 8080 false off"
+    "tunnel :80 https://dam.example.org 8080 false off local"
 expect "unattended: a port that isn't a number stops it" \
     "$(address APP_DOMAIN=dam.example.org CADDY_TLS=tunnel HTTP_PORT=eighty)" "exit=1"
 expect "unattended: a port over 65535 stops it" \
     "$(address APP_DOMAIN=dam.example.org CADDY_TLS=tunnel HTTP_PORT=70000)" "exit=1"
 expect "reconfigure: a tunnel install keeps its domain (from APP_URL) and port" \
     "$(address CADDY_TLS=tunnel CADDY_SITE_ADDRESS=:80 APP_URL=https://dam.example.org HTTP_PORT=8080)" \
-    "tunnel :80 https://dam.example.org 8080 false off"
+    "tunnel :80 https://dam.example.org 8080 false off local"
+expect "unattended: TUNNEL_CONNECTOR=remote says the tunnel runs on another machine" \
+    "$(address APP_DOMAIN=dam.example.org CADDY_TLS=tunnel TUNNEL_CONNECTOR=remote)" \
+    "tunnel :80 https://dam.example.org 80 false off remote"
+expect "unattended: another TUNNEL_CONNECTOR stops it" \
+    "$(address APP_DOMAIN=dam.example.org CADDY_TLS=tunnel TUNNEL_CONNECTOR=vm)" "exit=1"
+expect "reconfigure: a tunnel on another machine stays there" \
+    "$(address CADDY_TLS=tunnel CADDY_SITE_ADDRESS=:80 APP_URL=https://dam.example.org HTTP_PORT=80 TUNNEL_CONNECTOR=remote)" \
+    "tunnel :80 https://dam.example.org 80 false off remote"
 expect "the proxy answer is unchanged" \
     "$(address APP_DOMAIN=dam.example.org CADDY_TLS=auto | cut -d' ' -f1-3)" \
     "auto dam.example.org https://dam.example.org"
@@ -77,15 +87,44 @@ expect "the proxy answer is unchanged" \
 out="$( (INTERACTIVE=true; FRESH_INSTALL=false; APP_DOMAIN=""; APP_HOST=""
          CADDY_TLS=auto; CADDY_SITE_ADDRESS=dam.example.org; APP_URL=https://dam.example.org; HTTP_PORT=80
          configure_address >/dev/null 2>&1
-         echo "$CADDY_TLS $APP_URL $HTTP_PORT") < <(printf '3\n\n8080\n') )"
+         echo "$CADDY_TLS $APP_URL $HTTP_PORT $TUNNEL_CONNECTOR") < <(printf '3\n\n\n8080\n') )"
 expect "interactive: from a domain install, the tunnel answer keeps the domain" \
-    "$out" "tunnel https://dam.example.org 8080"
+    "$out" "tunnel https://dam.example.org 8080 local"
+out="$( (INTERACTIVE=true; FRESH_INSTALL=false; APP_DOMAIN=""; APP_HOST=""; TUNNEL_CONNECTOR=""
+         CADDY_TLS=auto; CADDY_SITE_ADDRESS=dam.example.org; APP_URL=https://dam.example.org; HTTP_PORT=80
+         configure_address >/dev/null 2>&1
+         echo "$CADDY_TLS $HTTP_PORT $TUNNEL_CONNECTOR") < <(printf '3\n\n2\n\n') )"
+expect "interactive: the tunnel can run on another machine" "$out" "tunnel 80 remote"
+
+# The route printed: localhost, or this machine's network address with a reverse proxy example.
+steps() {  # steps VAR=VALUE... — prints tunnel_steps
+    (
+        CADDY_TLS=tunnel; APP_URL=https://dam.example.org; HTTP_PORT=80; TUNNEL_CONNECTOR=""
+        for kv in "$@"; do printf -v "${kv%%=*}" '%s' "${kv#*=}"; done
+        # shellcheck disable=SC2329
+        lan_ip() { printf '192.168.64.10'; }
+        tunnel_steps
+    )
+}
+out="$(steps)"
+if printf '%s' "$out" | grep -q 'service: http://localhost:80$' && ! printf '%s' "$out" | grep -q 'reverse_proxy'; then
+    pass "steps: a tunnel here sends the domain to localhost"
+else
+    fail "steps: a tunnel here sends the domain to localhost" "$out"
+fi
+out="$(steps TUNNEL_CONNECTOR=remote HTTP_PORT=8080)"
+if printf '%s' "$out" | grep -q 'service: http://192.168.64.10:8080$' &&
+   printf '%s' "$out" | grep -q 'reverse_proxy 192.168.64.10:8080$' && printf '%s' "$out" | grep -q 'http://dam.example.org {'; then
+    pass "steps: a tunnel on another machine sends the domain to this machine's address"
+else
+    fail "steps: a tunnel on another machine sends the domain to this machine's address" "$out"
+fi
 
 # --- The Compose override -----------------------------------------------------------------
 override() {  # override VAR=VALUE... — prints the override file, or "none"
     (
         OVERRIDE_FILE="$WORK/override.yml"; rm -f "$OVERRIDE_FILE"
-        WATCHED_MOUNTS=""; BACKUP_HOST_PATH=""; CADDY_TLS=""; HTTP_PORT=""
+        WATCHED_MOUNTS=""; BACKUP_HOST_PATH=""; CADDY_TLS=""; HTTP_PORT=""; TUNNEL_CONNECTOR=""
         for kv in "$@"; do printf -v "${kv%%=*}" '%s' "${kv#*=}"; done
         write_override
         if [ -f "$OVERRIDE_FILE" ]; then cat "$OVERRIDE_FILE"; else echo none; fi
@@ -104,6 +143,12 @@ if printf '%s\n' "$out" | grep -q '"127.0.0.1:80:80"' && printf '%s\n' "$out" | 
     pass "a tunnel and attached folders share the override"
 else
     fail "a tunnel and attached folders share the override" "$out"
+fi
+out="$(override CADDY_TLS=tunnel HTTP_PORT=8080 TUNNEL_CONNECTOR=remote)"
+if printf '%s\n' "$out" | grep -q '^      - "8080:80"$' && ! printf '%s\n' "$out" | grep -q '127.0.0.1\|443'; then
+    pass "a tunnel on another machine publishes Caddy on the network address, without 443"
+else
+    fail "a tunnel on another machine publishes Caddy on the network address, without 443" "$out"
 fi
 expect "without a tunnel or folders, there's no override" "$(override CADDY_TLS=auto HTTP_PORT=80)" "none"
 out="$(override CADDY_TLS=cloudflare WATCHED_MOUNTS=photos=/srv/photos)"
@@ -130,6 +175,19 @@ print(" ".join("%s:%s:%s" % (p.get("host_ip", ""), p["published"], p["target"]) 
         out="$(cat "$WORK/compose.err")"
     fi
     expect "Compose publishes only 127.0.0.1:8080 for Caddy" "$out" "127.0.0.1:8080:80"
+    (CADDY_TLS=tunnel; TUNNEL_CONNECTOR=remote; HTTP_PORT=8080; WATCHED_MOUNTS=""; BACKUP_HOST_PATH=""
+     OVERRIDE_FILE="$WORK/docker-compose.override.yml"; write_override)
+    if (cd "$REPO" && HTTP_PORT=8080 POSTGRES_PASSWORD=test D_CUBBY_ENV_FILE="$WORK/empty.env" \
+            docker compose -f docker-compose.yml -f "$WORK/docker-compose.override.yml" config --format json \
+            > "$WORK/compose.json" 2> "$WORK/compose.err"); then
+        out="$(python3 -c '
+import json, sys
+ports = json.load(open(sys.argv[1]))["services"]["caddy"]["ports"]
+print(" ".join("%s:%s:%s" % (p.get("host_ip", ""), p["published"], p["target"]) for p in ports))' "$WORK/compose.json")"
+    else
+        out="$(cat "$WORK/compose.err")"
+    fi
+    expect "Compose publishes only port 8080, on every address, for a tunnel on another machine" "$out" ":8080:80"
 else
     echo "skip Compose isn't installed: the override isn't read by Compose here"
 fi
@@ -163,6 +221,18 @@ if printf '%s' "$out" | grep -q "^FAIL tunnel: D-cubby doesn't answer at http://
     pass "check: fails when D-cubby doesn't answer on 127.0.0.1"
 else
     fail "check: fails when D-cubby doesn't answer on 127.0.0.1" "$out"
+fi
+out="$(TUNNEL_CONNECTOR=remote CADDY_TLS=tunnel port_check "127.0.0.1 192.168.1.20")"
+if printf '%s' "$out" | grep -q "^OK   tunnel: D-cubby answers at http://192.168.1.20:8080" && printf '%s' "$out" | grep -q "status=0"; then
+    pass "check: a tunnel on another machine passes when D-cubby answers on the network address"
+else
+    fail "check: a tunnel on another machine passes when D-cubby answers on the network address" "$out"
+fi
+out="$(TUNNEL_CONNECTOR=remote CADDY_TLS=tunnel port_check "127.0.0.1")"
+if printf '%s' "$out" | grep -q "^FAIL tunnel: D-cubby doesn't answer at http://192.168.1.20:8080" && printf '%s' "$out" | grep -q "status=1"; then
+    pass "check: a tunnel on another machine fails when D-cubby doesn't answer on the network address"
+else
+    fail "check: a tunnel on another machine fails when D-cubby doesn't answer on the network address" "$out"
 fi
 
 echo ""

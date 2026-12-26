@@ -100,7 +100,9 @@ export default function IntegrationStatusList() {
                     {item.configured ? t('configured') : optional(name) ? t('notConfiguredOptional') : t('notConfigured')}
                   </Badge>
                 </div>
-                <p className="mt-1 text-sm text-muted">{t(`${name}.description`)}</p>
+                <p className="mt-1 text-sm text-muted">
+                  {name === 'tunnel' && item.connector === 'remote' ? t('tunnel.descriptionRemote') : t(`${name}.description`)}
+                </p>
                 {details.length > 0 && (
                   <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">
                     {details.map(([key, value]) => (

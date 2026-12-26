@@ -45,7 +45,7 @@ D-cubby runs as a few Docker containers on one server.
   Plain HTTP over the server's IP address also works, but only in a browser: the Mac app
   and network drops need HTTPS. Behind Cloudflare's proxy, D-cubby uses a Cloudflare Origin
   Certificate instead (see [Behind Cloudflare](#behind-cloudflare)). With a Cloudflare
-  Tunnel already on the server, no ports need to be open (see
+  Tunnel you already run, on the server or on the host of its VM, no ports need to be open (see
   [Through a Cloudflare Tunnel](#through-a-cloudflare-tunnel)).
 
 ### Run the installer
@@ -188,12 +188,14 @@ asks) for larger files. Details in the
 
 ## Through a Cloudflare Tunnel
 
-If `cloudflared` already runs on the server, for example for your other web apps, D-cubby can
-use its tunnel: no ports open on your router, and no certificate, since Cloudflare serves
-HTTPS. Choose *A domain name through a Cloudflare Tunnel already on this server* at the
-installer's address step. D-cubby listens on `127.0.0.1` only, on port 80 unless you choose
-another, and the installer prints the route to add to your tunnel (`dam.example.org` →
-`http://localhost:80`). `dcubby check` tests it.
+If `cloudflared` already runs, for example for your other web apps, D-cubby can use its
+tunnel: no ports open on your router, and no certificate, since Cloudflare serves HTTPS.
+Choose *A domain name through a Cloudflare Tunnel you already run* at the installer's
+address step. With `cloudflared` on the same server, D-cubby listens on `127.0.0.1` only, on
+port 80 unless you choose another, and the installer prints the route to add to your tunnel
+(`dam.example.org` → `http://localhost:80`). With `cloudflared` on another machine, such as
+the host of the VM D-cubby runs in (perhaps with a reverse proxy like Caddy), D-cubby listens
+on the VM's network address instead, and the route points there. `dcubby check` tests it.
 
 Cloudflare refuses requests over 100 MB, through a tunnel too: the web app uploads in pieces,
 but network drops are limited to 100 MB a file. Details in the
@@ -402,8 +404,9 @@ DAM_AI_PROVIDER=anthropic DAM_AI_API_KEY=sk-ant-… \
 ./install.sh --non-interactive
 ```
 
-Through a Cloudflare Tunnel already on the server, add `CADDY_TLS=tunnel`, and `HTTP_PORT`
-for the port the tunnel sends requests to (80 if left out). The
+Through a Cloudflare Tunnel you already run, add `CADDY_TLS=tunnel`, and `HTTP_PORT` for the
+port the tunnel sends requests to (80 if left out); with `cloudflared` on another machine,
+add `TUNNEL_CONNECTOR=remote` too. The
 [install guide](DOCUMENTATION/01-INSTALL/README.md#automating-the-install) has the
 Cloudflare proxy's options too.
 

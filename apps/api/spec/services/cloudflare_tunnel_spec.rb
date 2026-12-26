@@ -1,9 +1,9 @@
 require "rails_helper"
 
 RSpec.describe CloudflareTunnel do
-  def through_tunnel(port: "8080", &)
+  def through_tunnel(port: "8080", connector: nil, &)
     with_env("CADDY_TLS" => "tunnel", "CADDY_SITE_ADDRESS" => ":80", "APP_URL" => "https://dam.example.org",
-             "HTTP_PORT" => port, &)
+             "HTTP_PORT" => port, "TUNNEL_CONNECTOR" => connector, &)
   end
 
   def stub_site(status: 200, headers: { "cf-ray" => "8f1-IAD" }, body: %({"status":"ok"}))
@@ -21,6 +21,13 @@ RSpec.describe CloudflareTunnel do
 
   it "uses port 80 when HTTP_PORT isn't set" do
     through_tunnel(port: nil) { expect(described_class.service).to eq("http://localhost:80") }
+  end
+
+  it "describes the network address when cloudflared runs on another machine" do
+    through_tunnel(connector: "remote") do
+      expect(described_class.connector).to eq("remote")
+      expect(described_class.service).to eq("port 8080 on this machine's network address")
+    end
   end
 
   describe ".check" do
@@ -48,6 +55,19 @@ RSpec.describe CloudflareTunnel do
       through_tunnel { expect(line).to include("error 502").and include("is http://localhost:8080") }
     end
 
+    it "explains a 502 from a tunnel on another machine" do
+      stub_site(status: 502, body: "Bad Gateway")
+      through_tunnel(connector: "remote") do
+        expect(line).to include("error 502").and include("reverse proxy").and include("port 8080 on this machine's network address")
+        expect(line).not_to include("host.docker.internal")
+      end
+    end
+
+    it "points at the tunnel's machine when a remote tunnel isn't running (error 1033)" do
+      stub_site(status: 530, body: "error code: 1033")
+      through_tunnel(connector: "remote") { expect(line).to include("cloudflared is running on the tunnel's machine") }
+    end
+
     it "explains a tunnel without a route for the domain (cloudflared's 404)" do
       stub_site(status: 404, body: "")
       through_tunnel { expect(line).to include("doesn't send dam.example.org to D-cubby") }
@@ -69,9 +89,13 @@ RSpec.describe CloudflareTunnel do
     it "reports the tunnel's domain and port, and runs its check" do
       stub_site
       through_tunnel do
-        expect(Integrations.status[:tunnel]).to eq(configured: true, domain: "dam.example.org", port: 8080)
+        expect(Integrations.status[:tunnel]).to eq(configured: true, domain: "dam.example.org", port: 8080, connector: "local")
         expect(Integrations.check("tunnel").ok).to be(true)
       end
+    end
+
+    it "says when cloudflared runs on another machine" do
+      through_tunnel(connector: "remote") { expect(Integrations.status[:tunnel][:connector]).to eq("remote") }
     end
 
     it "isn't configured without a tunnel" do

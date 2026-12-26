@@ -197,7 +197,8 @@
     },
     "tunnel": {
       "title": "Cloudflare Tunnel",
-      "description": "Vizitè yo rive sou sèvè sa a pa mwayen yon Cloudflare Tunnel (cloudflared) k ap mache sou li."
+      "description": "Vizitè yo rive sou sèvè sa a pa mwayen yon Cloudflare Tunnel (cloudflared) k ap mache sou li.",
+      "descriptionRemote": "Vizitè yo rive sou sèvè sa a pa mwayen yon Cloudflare Tunnel (cloudflared) k ap mache sou yon lòt machin, tankou machin ki kenbe VM sa a."
     }
   },
   "backups": {
