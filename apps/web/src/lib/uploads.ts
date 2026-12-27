@@ -76,7 +76,7 @@ export interface UploadsApi {
 function toUploadError(error: unknown): UploadError {
   if (error instanceof UploadError) return error
   if (isAxiosError(error)) {
-    if (error.code === 'ERR_CANCELED') return new UploadError('The piece took too long.', 'timeout')
+    if (error.code === 'ERR_CANCELED' || error.code === 'ECONNABORTED') return new UploadError('The request took too long.', 'timeout')
     const response = error.response
     if (!response) return new UploadError(error.message, 'network')
     const data = (response.data ?? {}) as { error?: string; code?: string; received_bytes?: number }
@@ -84,6 +84,12 @@ function toUploadError(error: unknown): UploadError {
   }
   return new UploadError(error instanceof Error ? error.message : String(error), null)
 }
+
+/**
+ * The upload's other requests are small: one that hasn't been answered after this long is given
+ * up and tried again, so a request lost on a stalled connection can't hold up the upload for good.
+ */
+const REQUEST_TIMEOUT = 30_000
 
 async function call<T>(request: () => Promise<{ data: T }>): Promise<T> {
   try {
@@ -94,7 +100,7 @@ async function call<T>(request: () => Promise<{ data: T }>): Promise<T> {
 }
 
 export const uploadsApi: UploadsApi = {
-  announce: (body) => call(() => api.post<ServerUpload>('/uploads', { upload: body })),
+  announce: (body) => call(() => api.post<ServerUpload>('/uploads', { upload: body }, { timeout: REQUEST_TIMEOUT })),
   sendPiece: (id, offset, piece, onProgress, signal) =>
     call(() =>
       api.put<ServerUpload>(`/uploads/${id}/piece`, piece, {
@@ -104,7 +110,8 @@ export const uploadsApi: UploadsApi = {
         signal,
       }),
     ),
-  partUrl: (id, partNumber) => call(() => api.post<{ url: string }>(`/uploads/${id}/part_url`, { part_number: partNumber })),
+  partUrl: (id, partNumber) =>
+    call(() => api.post<{ url: string }>(`/uploads/${id}/part_url`, { part_number: partNumber }, { timeout: REQUEST_TIMEOUT })),
   putPart: async (url, part, onProgress, signal) => {
     try {
       // Not through `api`: the link carries its own signature, and the bucket refuses a second one.
@@ -118,8 +125,8 @@ export const uploadsApi: UploadsApi = {
       throw toUploadError(error)
     }
   },
-  finish: (id, parts) => call(() => api.post<ServerUpload>(`/uploads/${id}/finish`, parts ? { parts } : undefined)),
-  get: (id) => call(() => api.get<ServerUpload>(`/uploads/${id}`)),
+  finish: (id, parts) => call(() => api.post<ServerUpload>(`/uploads/${id}/finish`, parts ? { parts } : undefined, { timeout: REQUEST_TIMEOUT })),
+  get: (id) => call(() => api.get<ServerUpload>(`/uploads/${id}`, { timeout: REQUEST_TIMEOUT })),
 }
 
 const KB = 1024
@@ -154,6 +161,18 @@ export interface UploadOptions {
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
+/** Waits before trying again, but no longer once the browser says it's back online. */
+const waitToRetry = (ms: number) =>
+  new Promise<void>((resolve) => {
+    const done = () => {
+      clearTimeout(timer)
+      if (typeof window !== 'undefined') window.removeEventListener('online', done)
+      resolve()
+    }
+    const timer = setTimeout(done, ms)
+    if (typeof window !== 'undefined') window.addEventListener('online', done)
+  })
+
 /** Sends one file and returns the new asset's id. Throws an UploadError when it can't. */
 export async function uploadInPieces(file: File, details: UploadDetails, options: UploadOptions = {}): Promise<number> {
   const client = options.api ?? uploadsApi
@@ -175,7 +194,7 @@ export async function uploadInPieces(file: File, details: UploadDetails, options
         // A smaller piece is more likely to get through a poor connection.
         if (failure.code === 'network' || failure.code === 'timeout') pieceSize = Math.max(Math.floor(pieceSize / 2), MIN_PIECE)
         options.onState?.('waiting')
-        await sleep(delay(tries))
+        await waitToRetry(delay(tries))
       }
     }
   }
