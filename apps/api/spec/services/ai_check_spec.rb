@@ -20,6 +20,15 @@ RSpec.describe Integrations::AiCheck do
     expect(result.message).to include("a restricted key needs permission to make model requests")
   end
 
+  it "points at the IP allowlist when the provider refuses the server's address" do
+    stub_openai(status: 401, body: { error: { message: "Your IP is not authorized to make this request." } })
+    result = with_openai { described_class.new.call }
+
+    expect(result.message).to include("(HTTP 401): Your IP is not authorized to make this request.")
+    expect(result.message).to include("add it to the IP allowlist")
+    expect(result.message).not_to include("Check the API key")
+  end
+
   it "points at the model name when the model isn't found" do
     stub_openai(status: 404, body: { error: { message: "The model `gpt-9` does not exist" } })
     result = with_openai { described_class.new.call }

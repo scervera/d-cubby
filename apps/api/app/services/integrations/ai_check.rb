@@ -11,6 +11,12 @@ module Integrations
       429 => "The account is over its rate limit, or out of credit."
     }.freeze
 
+    # A refusal of the server's address, not the key (OpenAI answers 401 "Your IP is not
+    # authorized to make this request" for an organization or project IP allowlist).
+    IP_HINT = "The key is fine, but the provider refuses this server's internet address: add it to the IP " \
+              "allowlist in your organization's or project's settings (curl -s https://api.ipify.org on the " \
+              "server shows it).".freeze
+
     NAMES = { "openai" => "OpenAI", "anthropic" => "Anthropic", "openai_compatible" => "The AI server" }.freeze
 
     def call
@@ -35,7 +41,12 @@ module Integrations
     private
 
     def refusal(name, status, detail)
-      [ "#{name} refused the request (HTTP #{status})#{": #{detail.chomp('.')}" if detail}.", HINTS[status] ].compact.join(" ")
+      hint = ip_refusal?(status, detail) ? IP_HINT : HINTS[status]
+      [ "#{name} refused the request (HTTP #{status})#{": #{detail.chomp('.')}" if detail}.", hint ].compact.join(" ")
+    end
+
+    def ip_refusal?(status, detail)
+      [ 401, 403 ].include?(status) && detail.to_s.match?(/\bIP\b/)
     end
 
     # Faraday errors (OpenAI and compatible servers) carry a response hash; the Anthropic
