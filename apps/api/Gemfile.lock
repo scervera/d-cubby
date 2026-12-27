@@ -8,10 +8,10 @@ GIT
 
 GIT
   remote: https://github.com/scervera/dam.git
-  revision: cfc67464712bb46dc85a9f666bfc2e9e6b8c02ac
-  tag: v0.12.1
+  revision: ac34a85467e8cc6924133f3b38079ce18555eff2
+  tag: v0.12.2
   specs:
-    dam (0.12.1)
+    dam (0.12.2)
       aws-sdk-rekognition (~> 1.0)
       exifr (~> 1.3)
       image_processing (>= 1.2, < 3)
