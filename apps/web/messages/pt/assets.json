@@ -290,6 +290,7 @@
     "waitingForConnection": "Conexão perdida. Tentando de novo…",
     "finishing": "Adicionando à biblioteca…",
     "connectionLost": "A conexão caiu. Tente de novo.",
+    "serverError": "O servidor encontrou um erro. O registro dele diz o motivo (docker compose logs api no servidor).",
     "applyTagsLabel": "Aplicar tags a todos os arquivos",
     "applyTagsHint": "Essas tags serão adicionadas a cada arquivo deste envio.",
     "tagPlaceholder": "Digite um nome de tag…",

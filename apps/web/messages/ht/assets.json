@@ -258,6 +258,7 @@
     "waitingForConnection": "Koneksyon an koupe. N ap eseye ankò…",
     "finishing": "N ap ajoute l nan bibliyotèk la…",
     "connectionLost": "Koneksyon an te koupe. Eseye ankò.",
+    "serverError": "Sèvè a jwenn yon erè. Jounal li di poukisa (docker compose logs api sou sèvè a).",
     "applyTagsLabel": "Aplike etikèt sou tout fichye yo",
     "applyTagsHint": "Etikèt sa yo ap ajoute sou chak fichye nan telechajman sa a.",
     "tagPlaceholder": "Tape non yon etikèt…",

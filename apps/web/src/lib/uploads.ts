@@ -191,6 +191,8 @@ export async function uploadInPieces(file: File, details: UploadDetails, options
       } catch (error) {
         const failure = toUploadError(error)
         if (!failure.temporary || tries >= retries) throw failure
+        // A 500 is usually a bug on the server, which waiting won't fix: one more try, then say so.
+        if (failure.status === 500 && tries >= 1) throw failure
         // A smaller piece is more likely to get through a poor connection.
         if (failure.code === 'network' || failure.code === 'timeout') pieceSize = Math.max(Math.floor(pieceSize / 2), MIN_PIECE)
         options.onState?.('waiting')

@@ -62,6 +62,7 @@
     "waitingForConnection": "Verbindung unterbrochen. Neuer Versuch…",
     "finishing": "Wird zur Bibliothek hinzugefügt…",
     "connectionLost": "Die Verbindung wurde unterbrochen. Bitte versuchen Sie es erneut.",
+    "serverError": "Auf dem Server ist ein Fehler aufgetreten. Sein Protokoll nennt den Grund (docker compose logs api auf dem Server).",
     "fileTooLarge": "Die Datei muss kleiner als {maxSize} sein",
     "fileTypeNotSupported": "Dateityp wird nicht unterstützt",
     "applyTagsLabel": "Tags auf alle Dateien anwenden",
