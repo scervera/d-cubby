@@ -45,6 +45,8 @@
     "modalTitle": "Subir archivos",
     "removeFile": "Quitar archivo",
     "dropFilesHere": "Suelta los archivos aquí",
+    "dropToUpload": "Suelta los archivos para subirlos",
+    "dropToUploadHint": "Se abrirán en la ventana de carga, donde puedes añadir etiquetas antes.",
     "clickToUpload": "Haz clic para subir archivos",
     "dragAndDropHint": "Arrastra y suelta archivos aquí, o haz clic para seleccionar",
     "supportsHint": "Admite imágenes, videos, audio y documentos (máx. {maxSize} cada uno)",

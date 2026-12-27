@@ -45,6 +45,8 @@
     "removeFile": "Datei entfernen",
     "modalTitle": "Dateien hochladen",
     "dropFilesHere": "Dateien hier ablegen",
+    "dropToUpload": "Dateien zum Hochladen ablegen",
+    "dropToUploadHint": "Sie öffnen sich im Upload-Dialog, wo Sie zuerst Tags hinzufügen können.",
     "clickToUpload": "Klicken Sie, um Dateien hochzuladen",
     "dragAndDropHint": "Ziehen Sie Dateien hierher, oder klicken Sie, um auszuwählen",
     "supportsHint": "Unterstützt Bilder, Videos, Audio und Dokumente (max. {maxSize} pro Datei)",

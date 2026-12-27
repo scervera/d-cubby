@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useRef } from 'react'
+import React, { useEffect, useState, useRef } from 'react'
 import { XMarkIcon, CloudArrowUpIcon, DocumentIcon, PhotoIcon, VideoCameraIcon, MusicalNoteIcon } from '@heroicons/react/24/outline'
 import { toast } from '@/lib/toast'
 import { useTranslations } from 'next-intl'
@@ -8,6 +8,7 @@ import { UploadError, uploadInPieces, type UploadDetails, type UploadState } fro
 import { useExifExtraction } from '@/hooks/useExifExtraction'
 import { formatDamMaxFileSizeLabel, isDamFileTooLarge } from '@/lib/damUploadLimits'
 import { useAppConfig } from '@/hooks/useAppConfig'
+import { filesFromDrop, isSafariTempImage } from '@/lib/droppedFiles'
 import TagAutocompleteInput from '@/components/shared/TagAutocompleteInput'
 import Modal from '@/components/ui/Modal'
 import { Button, IconButton } from '@/components/ui/Button'
@@ -16,6 +17,8 @@ interface FileUploadProps {
   onUploadSuccess: () => void
   onUploadComplete?: (assetIds: string[]) => void
   onClose: () => void
+  /** Files dropped on the library before the dialog opened: listed straight away. */
+  initialFiles?: File[]
 }
 
 interface FileWithPreview extends File {
@@ -24,7 +27,7 @@ interface FileWithPreview extends File {
   originalFilename?: string // Store original filename for Safari workaround
 }
 
-export default function FileUpload({ onUploadSuccess, onUploadComplete, onClose }: FileUploadProps) {
+export default function FileUpload({ onUploadSuccess, onUploadComplete, onClose, initialFiles }: FileUploadProps) {
   const tAssets = useTranslations('assets')
   const tCommon = useTranslations('common')
   const [files, setFiles] = useState<FileWithPreview[]>([])
@@ -78,45 +81,8 @@ export default function FileUpload({ onUploadSuccess, onUploadComplete, onClose 
     e.stopPropagation()
     setDragOver(false)
 
-    const droppedFiles = Array.from(e.dataTransfer.files)
-    if (droppedFiles.length > 0) {
-      // For drag & drop, try to extract original filenames from dataTransfer.items
-      // This might have better metadata than just the files array
-      const filesWithMetadata: File[] = []
-      
-      if (e.dataTransfer.items) {
-        // Process items which might have better filename preservation
-        for (let i = 0; i < e.dataTransfer.items.length; i++) {
-          const item = e.dataTransfer.items[i]
-          if (item.kind === 'file') {
-            const file = item.getAsFile()
-            if (file) {
-              // Try to get entry which might have better metadata
-              const entry = (item as DataTransferItem & { getAsEntry?: () => FileSystemEntry | null }).webkitGetAsEntry?.() ?? (item as DataTransferItem & { getAsEntry?: () => FileSystemEntry | null }).getAsEntry?.()
-              if (entry && entry.name && !isSafariTempImage(entry.name)) {
-                // Create a new File object with the entry's name if available
-                const fileWithCorrectName = new File([file], entry.name, { type: file.type })
-                filesWithMetadata.push(fileWithCorrectName)
-              } else {
-                filesWithMetadata.push(file)
-              }
-            }
-          }
-        }
-      }
-      
-      // Fallback to regular files array if items processing didn't work
-      if (filesWithMetadata.length === 0) {
-        filesWithMetadata.push(...droppedFiles)
-      }
-      
-      processFiles(filesWithMetadata)
-    }
-  }
-
-  // Safari bug workaround: Detect if filename matches Safari's tempImage pattern
-  const isSafariTempImage = (filename: string): boolean => {
-    return /^tempImage[a-zA-Z0-9]+\.heic$/i.test(filename)
+    const droppedFiles = filesFromDrop(e.dataTransfer)
+    if (droppedFiles.length > 0) processFiles(droppedFiles)
   }
 
   // Extract original filename from Safari-modified filename
@@ -406,6 +372,17 @@ export default function FileUpload({ onUploadSuccess, onUploadComplete, onClose 
     const i = Math.floor(Math.log(bytes) / Math.log(k))
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i]
   }
+
+
+  // List the files dropped on the library, once (React runs effects twice in development).
+  const initialFilesAdded = useRef(false)
+  useEffect(() => {
+    if (initialFilesAdded.current || !initialFiles?.length) return
+    initialFilesAdded.current = true
+    processFiles(initialFiles)
+    // processFiles reads only the current settings; this runs for the files the dialog opened with.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialFiles])
 
   return (
     <Modal

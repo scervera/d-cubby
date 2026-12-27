@@ -45,6 +45,8 @@
     "modalTitle": "Carica file",
     "removeFile": "Rimuovi file",
     "dropFilesHere": "Rilascia i file qui",
+    "dropToUpload": "Rilascia i file per caricarli",
+    "dropToUploadHint": "Si apriranno nella finestra di caricamento, dove puoi prima aggiungere i tag.",
     "clickToUpload": "Clicca per caricare i file",
     "dragAndDropHint": "Trascina i file qui o clicca per selezionarli",
     "supportsHint": "Supporta immagini, video, audio e documenti (max {maxSize} ciascuno)",

@@ -272,6 +272,8 @@
     "removeFile": "Remover arquivo",
     "uploadFiles": "Enviar arquivos",
     "dropFilesHere": "Solte arquivos aqui",
+    "dropToUpload": "Solte os arquivos para enviá-los",
+    "dropToUploadHint": "Eles abrem na janela de envio, onde você pode adicionar tags antes.",
     "clickToUpload": "Clique para enviar arquivos",
     "dragAndDrop": "Arraste e solte arquivos aqui ou clique para selecionar",
     "supports": "Suporta imagens, vídeos, áudio e documentos (máx. {size}GB cada)",

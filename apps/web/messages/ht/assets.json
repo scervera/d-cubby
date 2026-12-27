@@ -240,6 +240,8 @@
     "removeFile": "Retire fichye a",
     "uploadFiles": "Telechaje fichye",
     "dropFilesHere": "Lage fichye yo isit la",
+    "dropToUpload": "Lage fichye yo pou telechaje yo",
+    "dropToUploadHint": "Y ap louvri nan fenèt telechajman an, kote ou ka ajoute etikèt anvan.",
     "clickToUpload": "Klike pou telechaje fichye",
     "dragAndDrop": "Trennen epi lage fichye isit la, oswa klike pou chwazi",
     "supports": "Sipòte imaj, videyo, odyo, dokiman (maks {size}GB chak)",

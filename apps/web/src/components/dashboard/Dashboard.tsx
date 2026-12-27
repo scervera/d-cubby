@@ -22,6 +22,7 @@ import { smartFoldersApi, type SmartFolder } from '@/lib/smartFoldersApi'
 
 import AssetGrid from './AssetGrid'
 import FileUpload from './FileUpload'
+import LibraryDropZone from './LibraryDropZone'
 import { formatFileSize, getAssetTags, tagName, withUploaderId } from './assetUtils'
 
 const PAGE_SIZES = [20, 40, 60]
@@ -78,6 +79,8 @@ export default function Dashboard({ initial = {} }: { initial?: DashboardInitial
   const [totalItems, setTotalItems] = useState(0)
   const [stats, setStats] = useState<Stats | null>(null)
   const [showUpload, setShowUpload] = useState(false)
+  /** Files dropped on the grid, for the upload dialog to open with. */
+  const [droppedFiles, setDroppedFiles] = useState<File[] | undefined>()
   const requestIdRef = useRef(0)
 
   const selectedCategory = smartFolderId ? `${SMART_FOLDER_PREFIX}${smartFolderId}` : fileCategory
@@ -225,7 +228,12 @@ export default function Dashboard({ initial = {} }: { initial?: DashboardInitial
           description={subtitle ? [subtitle.count, subtitle.tags].filter(Boolean).join(' · ') : undefined}
           actions={
             mayWrite && (
-              <Button onClick={() => setShowUpload(true)}>
+              <Button
+                onClick={() => {
+                  setDroppedFiles(undefined)
+                  setShowUpload(true)
+                }}
+              >
                 <ArrowUpTrayIcon className="h-4 w-4" aria-hidden />
                 {tAssets('uploadFiles')}
               </Button>
@@ -249,38 +257,53 @@ export default function Dashboard({ initial = {} }: { initial?: DashboardInitial
           trailing={viewMode === 'grid' ? <ThumbnailSizeSelector /> : undefined}
         />
 
-        {loading && assets.length === 0 ? (
-          <LoadingBlock />
-        ) : error && assets.length === 0 ? (
-          <EmptyState
-            title={tAssets('errorLoadingAssets')}
-            description={error}
-            action={
-              <Button variant="secondary" onClick={handleAssetsChange}>
-                {tAssets('tryAgain')}
-              </Button>
-            }
-          />
-        ) : (
-          <AssetGrid assets={assets} category={selectedCategory} viewMode={viewMode} user={user} onAssetsChange={handleAssetsChange} />
-        )}
+        <LibraryDropZone
+          enabled={mayWrite && !showUpload}
+          onDropFiles={(files) => {
+            setDroppedFiles(files)
+            setShowUpload(true)
+          }}
+        >
+          {loading && assets.length === 0 ? (
+            <LoadingBlock />
+          ) : error && assets.length === 0 ? (
+            <EmptyState
+              title={tAssets('errorLoadingAssets')}
+              description={error}
+              action={
+                <Button variant="secondary" onClick={handleAssetsChange}>
+                  {tAssets('tryAgain')}
+                </Button>
+              }
+            />
+          ) : (
+            <AssetGrid assets={assets} category={selectedCategory} viewMode={viewMode} user={user} onAssetsChange={handleAssetsChange} />
+          )}
 
-        {!smartFolderId && (
-          <Pagination
-            currentPage={page}
-            totalPages={totalPages}
-            totalItems={totalItems}
-            itemsPerPage={perPage}
-            onPageChange={setPage}
-            onItemsPerPageChange={handleItemsPerPageChange}
-            loading={loading}
-            allowedPageSizes={PAGE_SIZES}
-          />
-        )}
+          {!smartFolderId && (
+            <Pagination
+              currentPage={page}
+              totalPages={totalPages}
+              totalItems={totalItems}
+              itemsPerPage={perPage}
+              onPageChange={setPage}
+              onItemsPerPageChange={handleItemsPerPageChange}
+              loading={loading}
+              allowedPageSizes={PAGE_SIZES}
+            />
+          )}
+        </LibraryDropZone>
 
         {showUpload && (
           // FileUpload calls onUploadSuccess again after a few seconds to pick up thumbnails.
-          <FileUpload onUploadSuccess={handleAssetsChange} onClose={() => setShowUpload(false)} />
+          <FileUpload
+            onUploadSuccess={handleAssetsChange}
+            onClose={() => {
+              setShowUpload(false)
+              setDroppedFiles(undefined)
+            }}
+            initialFiles={droppedFiles}
+          />
         )}
       </SharedLayout>
     </ThumbnailSizeProvider>
