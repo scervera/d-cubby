@@ -45,6 +45,8 @@
     "removeFile": "Retirer le fichier",
     "modalTitle": "Télécharger des fichiers",
     "dropFilesHere": "Déposez les fichiers ici",
+    "dropToUpload": "Déposez les fichiers pour les téléverser",
+    "dropToUploadHint": "Ils s'ouvrent dans la fenêtre de téléversement, où vous pouvez d'abord ajouter des étiquettes.",
     "clickToUpload": "Cliquez pour télécharger des fichiers",
     "dragAndDropHint": "Glissez-déposez des fichiers ici, ou cliquez pour sélectionner",
     "supportsHint": "Prend en charge les images, vidéos, audio et documents ({maxSize} max. chacun)",

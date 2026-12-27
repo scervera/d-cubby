@@ -747,6 +747,11 @@ When `cloudflared` runs on another machine, such as the host of D-cubby's VM, ad
   `config.yml`, above the catch-all rule.
 - **Through a Cloudflare Tunnel: drops over 100 MB fail (error 413):** Cloudflare refuses
   them, and a tunnel has no way around it. Upload large files in the web app or the Mac app.
+- **AI auto-tagging: "Your IP is not authorized to make this request" (HTTP 401):** the key
+  works, but your OpenAI organization or project has an IP allowlist without the server's
+  address. Find the address with `curl -s https://api.ipify.org` on the server and add it to
+  the allowlist. A server at home sends from your internet connection's address, which can
+  change; a key from a project without an allowlist avoids that.
 - **LAN HTTPS: "not secure", or an App Transport Security error in the Mac app:** the
   computer doesn't trust D-cubby's certificate authority yet, or you opened another address
   than the one chosen at install (the certificate is only valid for that one). See

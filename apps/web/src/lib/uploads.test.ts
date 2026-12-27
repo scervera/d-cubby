@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { FIRST_PIECE, nextPieceSize, UploadError, uploadInPieces, type ServerUpload, type UploadPart, type UploadsApi, type UploadState } from './uploads'
 
@@ -148,6 +148,27 @@ describe('uploadInPieces', () => {
 
     expect(sameBytes(server.uploads[0].data, data)).toBe(true)
     expect(states).toContain('waiting')
+  })
+
+  it("tries again as soon as the browser is back online, without waiting out the delay", async () => {
+    const browser = new EventTarget()
+    vi.stubGlobal('window', browser)
+    const server = new FakeServer()
+    server.announceError = new UploadError('Network Error', 'network')
+    const states: UploadState[] = []
+    const upload = uploadInPieces(file(contents(10)), {}, {
+      api: server, pollInterval: 0, retryDelay: () => 600_000,
+      onState: (s) => {
+        states.push(s)
+        if (s === 'waiting') setTimeout(() => browser.dispatchEvent(new Event('online')), 0)
+      },
+    })
+    try {
+      await expect(upload).resolves.toBe(42)
+      expect(states).toContain('waiting')
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it('resumes the same file into the same place, and starts over for another place', async () => {

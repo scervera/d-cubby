@@ -45,6 +45,8 @@
     "modalTitle": "Upload Files",
     "removeFile": "Remove file",
     "dropFilesHere": "Drop files here",
+    "dropToUpload": "Drop files to upload",
+    "dropToUploadHint": "They'll open in the upload dialog, where you can add tags first.",
     "clickToUpload": "Click to upload files",
     "dragAndDropHint": "Drag and drop files here, or click to select",
     "supportsHint": "Supports images, videos, audio and documents (max {maxSize} each)",
