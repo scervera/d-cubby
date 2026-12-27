@@ -185,6 +185,17 @@ describe('uploadInPieces', () => {
     expect(server.uploads).toHaveLength(2)
   })
 
+  it('gives up on a server error after one more try, instead of waiting for minutes', async () => {
+    const server = new FakeServer()
+    let announced = 0
+    server.announce = async () => {
+      announced += 1
+      throw new UploadError('Internal Server Error', null, 500)
+    }
+    await expect(uploadInPieces(file(contents(10)), {}, { ...fast, api: server })).rejects.toMatchObject({ status: 500 })
+    expect(announced).toBe(2)
+  })
+
   it('waits out a busy server, but stops at a refusal', async () => {
     const server = new FakeServer()
     server.announceError = new UploadError('Bad Gateway', null, 502)

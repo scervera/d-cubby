@@ -62,6 +62,7 @@
     "waitingForConnection": "Se perdió la conexión. Reintentando…",
     "finishing": "Añadiendo a la biblioteca…",
     "connectionLost": "Se perdió la conexión. Inténtalo de nuevo.",
+    "serverError": "El servidor tuvo un error. Su registro indica el motivo (docker compose logs api en el servidor).",
     "fileTooLarge": "El archivo debe pesar menos de {maxSize}",
     "fileTypeNotSupported": "Tipo de archivo no compatible",
     "applyTagsLabel": "Aplicar etiquetas a todos los archivos",

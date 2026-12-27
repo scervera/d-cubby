@@ -62,6 +62,7 @@
     "waitingForConnection": "Connection lost. Trying again…",
     "finishing": "Adding to the library…",
     "connectionLost": "The connection was lost. Try again.",
+    "serverError": "The server ran into an error. Its log says why (docker compose logs api on the server).",
     "fileTooLarge": "File size must be less than {maxSize}",
     "fileTypeNotSupported": "File type not supported",
     "applyTagsLabel": "Apply tags to all files",

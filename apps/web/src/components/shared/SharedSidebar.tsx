@@ -50,7 +50,6 @@ interface SharedSidebarProps {
   currentPage?: SidebarPage
   selectedCategory?: string
   onCategoryChange?: (category: string) => void
-  showAssetCategories?: boolean
 }
 
 type Icon = ComponentType<{ className?: string }>
@@ -76,7 +75,6 @@ export default function SharedSidebar({
   currentPage = 'assets',
   selectedCategory,
   onCategoryChange,
-  showAssetCategories = true,
 }: SharedSidebarProps) {
   const t = useTranslations('nav')
   const router = useRouter()
@@ -170,12 +168,10 @@ export default function SharedSidebar({
 
   return (
     <nav className="flex min-h-full flex-col gap-5" aria-label={t('mainNavigation')}>
-      {showAssetCategories && (
-        <section>
-          <div className={sectionLabelClass}>{t('library')}</div>
-          {renderLinks(categories, (l) => isCategoryActive(l.id), goCategory)}
-        </section>
-      )}
+      <section>
+        <div className={sectionLabelClass}>{t('library')}</div>
+        {renderLinks(categories, (l) => isCategoryActive(l.id), goCategory)}
+      </section>
 
       {pinnedFolders.length > 0 && (
         <section>

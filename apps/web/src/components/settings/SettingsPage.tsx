@@ -30,7 +30,7 @@ export default function SettingsPage({
   const { ready } = useRequireAuth({ admin })
   if (!ready) return <PageSpinner />
   return (
-    <SharedLayout currentPage={currentPage} showAssetCategories={false}>
+    <SharedLayout currentPage={currentPage}>
       <PageHeader title={title} description={description} help={help} />
       {children}
     </SharedLayout>

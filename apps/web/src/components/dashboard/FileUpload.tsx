@@ -257,7 +257,9 @@ export default function FileUpload({ onUploadSuccess, onUploadComplete, onClose,
           error instanceof UploadError
             ? error.code === 'network' || error.code === 'timeout'
               ? tAssets('upload.connectionLost')
-              : error.message
+              : error.status === 500
+                ? tAssets('upload.serverError')
+                : error.message
             : tAssets('upload.uploadFailed')
         return {
           success: false,

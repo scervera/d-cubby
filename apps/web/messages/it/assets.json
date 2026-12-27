@@ -62,6 +62,7 @@
     "waitingForConnection": "Connessione persa. Nuovo tentativo…",
     "finishing": "Aggiunta alla libreria…",
     "connectionLost": "La connessione si è interrotta. Riprova.",
+    "serverError": "Il server ha avuto un errore. Il suo log ne indica il motivo (docker compose logs api sul server).",
     "fileTooLarge": "Il file deve essere più piccolo di {maxSize}",
     "fileTypeNotSupported": "Tipo di file non supportato",
     "applyTagsLabel": "Applica i tag a tutti i file",

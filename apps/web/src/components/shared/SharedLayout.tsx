@@ -13,7 +13,6 @@ interface SharedLayoutProps {
   /** On the assets page: the selected category ("all", "image", ..., or "smart_folder_<id>"). */
   selectedCategory?: string
   onCategoryChange?: (category: string) => void
-  showAssetCategories?: boolean
 }
 
 /**
@@ -25,7 +24,6 @@ export default function SharedLayout({
   currentPage = 'assets',
   selectedCategory,
   onCategoryChange,
-  showAssetCategories = true,
 }: SharedLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const pathname = usePathname()
@@ -92,7 +90,6 @@ export default function SharedLayout({
             currentPage={currentPage}
             selectedCategory={selectedCategory}
             onCategoryChange={onCategoryChange}
-            showAssetCategories={showAssetCategories}
           />
         </Suspense>
       </aside>
