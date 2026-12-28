@@ -260,7 +260,7 @@ SMTP_HOST SMTP_PORT SMTP_USERNAME SMTP_PASSWORD SMTP_TLS SMTP_FROM
 SMS_PROVIDER SMS_FROM SMS_ACCOUNT_ID SMS_API_KEY SMS_API_SECRET SMS_COUNTRY_CODES
 DAM_AI_PROVIDER DAM_AI_API_KEY DAM_AI_MODEL DAM_AI_BASE_URL
 DAM_FACE_DETECTION_ENABLED AWS_REGION AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY
-DAM_SYNC_LICENSE OPTIONAL_GEMS EVENTS_ENABLED
+DAM_SYNC_LICENSE OPTIONAL_GEMS EVENTS_ENABLED EVENT_CONTACT_RETENTION_DAYS EVENT_MIN_FREE_GB EVENT_CODES_PER_DAY
 WEB_CONCURRENCY RAILS_MAX_THREADS JOB_CONCURRENCY"
 SECRET_KEYS=" CADDY_LOCAL_CA CLOUDFLARE_ORIGIN_KEY SECRET_KEY_BASE JWT_SECRET_KEY POSTGRES_PASSWORD SETUP_TOKEN S3_SECRET_ACCESS_KEY SMTP_PASSWORD SMS_API_SECRET DAM_AI_API_KEY AWS_SECRET_ACCESS_KEY DAM_SYNC_LICENSE BACKUP_PASSPHRASE BACKUP_OFFSITE_SECRET_ACCESS_KEY "
 
@@ -1793,8 +1793,46 @@ configure_smtp() {
     done
 }
 
-# Text messages send Events' confirmation codes. Asked only while Events are on
-# (EVENTS_ENABLED=true), as they're still being finished.
+# A whole number, asked again until it is one (or the installer stops, when not interactive).
+ask_number() {  # ask_number VAR "Question" default minimum
+    local var="$1" question="$2" default="$3" min="$4" value
+    while true; do
+        value="${!var:-$default}"
+        ask value "$question" "$value"
+        case "$value" in
+            ''|*[!0-9]*) ;;
+            *) if [ "$value" -ge "$min" ]; then printf -v "$var" '%s' "$value"; return; fi ;;
+        esac
+        [ "$INTERACTIVE" = true ] || die "$var must be a whole number, at least $min"
+        warn "Enter a whole number, at least $min."
+        printf -v "$var" '%s' ""
+    done
+}
+
+# Events: guests without an account send photos and videos, which are reviewed before they
+# join the library. Off unless turned on here.
+configure_events() {
+    step "Events (optional)"
+    echo "Guests without an account send photos and videos to an event from their phone's"
+    echo "browser, and Owners, Admins and Editors review them before they join the library."
+    echo "Guests confirm their email address or mobile number with a code, so Events need email,"
+    echo "text messages, or both. Publishing an event also needs a public HTTPS address."
+    local use=n; [ "${EVENTS_ENABLED:-false}" = true ] && use=y
+    if ! yes_no "Turn on Events?" "$use"; then
+        EVENTS_ENABLED=false
+        return
+    fi
+    EVENTS_ENABLED=true
+    ask_number EVENT_CONTACT_RETENTION_DAYS "Days to keep guests' email addresses and mobile numbers after an event closes" 30 0
+    ask_number EVENT_MIN_FREE_GB "Refuse guests' files while less than this much disk space would be left, in GB" 10 1
+    ask_number EVENT_CODES_PER_DAY "Most confirmation codes to send in a day, for all events together" 1000 1
+    configure_texts
+    if [ -z "${SMTP_HOST:-}" ] && [ -z "${SMS_PROVIDER:-}" ]; then
+        warn "Guests can't get a code yet: set up email or text messages too."
+    fi
+}
+
+# Text messages send Events' confirmation codes. Asked only while Events are on.
 configure_texts() {
     [ "${EVENTS_ENABLED:-false}" = true ] || return 0
     while true; do
@@ -2540,15 +2578,15 @@ all_settings() {
 # --reconfigure --specify: a list of the groups of settings, with what each is set to now.
 # Only the chosen group's questions are asked; then another group, or done.
 specify_settings() {
-    local group storage backups email ai faces watched texts
+    local group storage backups email ai faces watched events
     while true; do
         storage="this server's disk${STORAGE_HOST_PATH:+ ($STORAGE_HOST_PATH)}"
         [ "${STORAGE_PROVIDER:-local}" = s3 ] && storage="S3 bucket ${S3_BUCKET:-}"
         backups="off"
         [ -n "${BACKUP_HOST_PATH:-}" ] && backups="$BACKUP_HOST_PATH${BACKUP_OFFSITE_BUCKET:+, off-site copy}"
         email="${SMTP_HOST:-not set up}"
-        texts=()
-        [ "${EVENTS_ENABLED:-false}" = true ] && texts=("texts|Text messages for Events — ${SMS_PROVIDER:-off}")
+        events="off"
+        [ "${EVENTS_ENABLED:-false}" = true ] && events="on, text messages ${SMS_PROVIDER:-off}"
         ai="off"; [ -n "${DAM_AI_PROVIDER:-}" ] && ai="$DAM_AI_PROVIDER"
         faces="off"; [ "${DAM_FACE_DETECTION_ENABLED:-false}" = true ] && faces="on"
         watched="none"
@@ -2563,7 +2601,7 @@ specify_settings() {
             "watched|Watched folders — $watched" \
             "backups|Backups and the off-site copy — $backups" \
             "email|Email (SMTP) — $email" \
-            ${texts[@]+"${texts[@]}"} \
+            "events|Events — $events" \
             "ai|AI tagging — $ai" \
             "faces|Face detection — $faces"
         case "$group" in
@@ -2574,7 +2612,7 @@ specify_settings() {
             watched) configure_watched ;;
             backups) configure_backups ;;
             email) configure_smtp ;;
-            texts) configure_texts ;;
+            events) configure_events ;;
             ai) configure_ai ;;
             faces) configure_faces ;;
         esac
@@ -3322,7 +3360,7 @@ else
     configure_watched
     configure_backups
     configure_smtp
-    configure_texts
+    configure_events
     configure_ai
     configure_faces
 fi

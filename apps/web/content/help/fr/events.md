@@ -55,4 +55,6 @@ Seuls les propriétaires et les administrateurs voient les noms, les adresses e-
 
 Un événement se ferme à sa date de fermeture, ou quand vous choisissez **Fermer l’événement** dans son menu **⋯**. Les invités ne peuvent plus rien envoyer ensuite, mais vous pouvez continuer l’examen. **Rouvrir** le rouvre, avec une nouvelle date de fermeture si l’ancienne est passée.
 
+Quelque temps après la fermeture d’un événement (30 jours, sauf si l’administrateur du serveur a choisi une autre durée), les adresses e-mail et les numéros de mobile des invités sont effacés. Leurs noms restent : vous voyez toujours qui a envoyé chaque fichier.
+
 **Supprimer l’événement** le supprime avec ses invités et les fichiers en attente d’examen. Un événement qui a des fichiers approuvés ne peut pas être supprimé, car les auteurs de ces fichiers ne sont connus que par lui : fermez-le plutôt.

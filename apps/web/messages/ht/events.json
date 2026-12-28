@@ -112,7 +112,8 @@
     "email": "Imèl",
     "mobile": "Telefòn mobil",
     "confirmed": "Konfime",
-    "unconfirmed": "Pa konfime"
+    "unconfirmed": "Pa konfime",
+    "erased": "Imèl ak nimewo telefòn mobil la efase apre evènman an te fèmen"
   },
   "guests": {
     "name": "Non",

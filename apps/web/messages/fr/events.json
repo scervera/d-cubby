@@ -112,7 +112,8 @@
     "email": "E-mail",
     "mobile": "Mobile",
     "confirmed": "Confirmé",
-    "unconfirmed": "Non confirmé"
+    "unconfirmed": "Non confirmé",
+    "erased": "E-mail et numéro de mobile effacés après la fermeture de l’événement"
   },
   "guests": {
     "name": "Nom",

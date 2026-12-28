@@ -4,7 +4,7 @@ When a guest accepts an invitation to an Event, D-cubby sends a code that confir
 
 Texts are optional. Without them, guests confirm their email address instead, so outgoing email (SMTP) must be set up. With neither, an Event can't be published.
 
-> **Events are still being finished.** They're off unless `.env` has `EVENTS_ENABLED='true'`, and the installer asks about texts only then. To try them, set that line in `.env` (in the D-cubby folder, usually `~/d-cubby`), then run `dcubby reconfigure` and choose **Text messages for Events**.
+> **Events are off until you turn them on.** The installer asks about texts only while they're on. Run `dcubby reconfigure --specify`, choose **Events**, and answer **y** to turn them on: the text provider comes after the other Events settings.
 
 **Start early.** In the US, a number must be registered or verified before it may text the public, and approval can take days or weeks. Do it well before your first Event.
 
@@ -72,10 +72,10 @@ You need: the **Auth ID**, the **Auth Token** and the **number**.
 On the server:
 
 ```
-dcubby reconfigure
+dcubby reconfigure --specify
 ```
 
-Choose **Text messages for Events**, then your provider, and enter what it asks for. Numbers include the country code, like `+15551234567`. At the end it offers to send a test text: enter your own mobile number.
+Choose **Events**, keep them on, press Enter to keep the other Events settings, then choose your provider and enter what it asks for. Numbers include the country code, like `+15551234567`. At the end it offers to send a test text: enter your own mobile number.
 
 To test again later:
 

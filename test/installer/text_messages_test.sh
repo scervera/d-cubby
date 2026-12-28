@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests install.sh's text message settings (for Events), without a network or Docker: the
+# Tests install.sh's Events and text message settings, without a network or Docker: the
 # installer's functions are loaded without running it.
 #
 #   test/installer/text_messages_test.sh
@@ -7,7 +7,8 @@
 # Checks: the step is skipped while Events are off; an unattended install keeps complete
 # settings for each provider and refuses incomplete ones; "Off" clears them; another
 # provider doesn't keep the last one's keys; the secret is masked in the review; the
-# settings reach .env; and --reconfigure offers texts only while Events are on.
+# settings reach .env. Events: turning them off and on, their numbers' defaults and checks,
+# the warning when guests can't get a code, and the Events line in --reconfigure's menu.
 
 # The installer's functions read the settings set here, which ShellCheck can't see:
 # shellcheck disable=SC2034,SC2030,SC2031  # each test sets its settings in its own subshell
@@ -74,11 +75,47 @@ expect "the settings reach .env" "$(
     grep -E '^SMS_(PROVIDER|ACCOUNT_ID|API_SECRET)=' "$WORK/env" | tr '\n' ' '
 )" "SMS_PROVIDER='plivo' SMS_ACCOUNT_ID='MA1' SMS_API_SECRET='token' "
 
+expect "Events stay off, and ask nothing more" "$(
+    EVENTS_ENABLED=false EVENT_CONTACT_RETENTION_DAYS=""
+    configure_events >/dev/null
+    echo "$EVENTS_ENABLED [${EVENT_CONTACT_RETENTION_DAYS}]"
+)" "false []"
+
+expect "Events on take the defaults" "$(
+    EVENTS_ENABLED=true SMTP_HOST=smtp.example.org SMS_PROVIDER=""
+    configure_events >/dev/null
+    echo "$EVENTS_ENABLED $EVENT_CONTACT_RETENTION_DAYS $EVENT_MIN_FREE_GB $EVENT_CODES_PER_DAY"
+)" "true 30 10 1000"
+
+expect "and keep what was set" "$(
+    EVENTS_ENABLED=true SMTP_HOST=smtp.example.org SMS_PROVIDER="" EVENT_CONTACT_RETENTION_DAYS=7 EVENT_MIN_FREE_GB=50 EVENT_CODES_PER_DAY=200
+    configure_events >/dev/null
+    echo "$EVENT_CONTACT_RETENTION_DAYS $EVENT_MIN_FREE_GB $EVENT_CODES_PER_DAY"
+)" "7 50 200"
+
+out="$( (EVENTS_ENABLED=true SMTP_HOST=smtp.example.org EVENT_CONTACT_RETENTION_DAYS=thirty; configure_events) 2>&1 || true)"
+case "$out" in
+    *"EVENT_CONTACT_RETENTION_DAYS must be a whole number"*) pass "refuses days that aren't a number" ;;
+    *) fail "refuses days that aren't a number" "$out" ;;
+esac
+
+out="$( (EVENTS_ENABLED=true SMTP_HOST="" SMS_PROVIDER=""; configure_events) 2>&1)"
+case "$out" in
+    *"Guests can't get a code yet"*) pass "warns when guests can't get a code" ;;
+    *) fail "warns when guests can't get a code" "$out" ;;
+esac
+
+expect "the Events settings reach .env" "$(
+    EVENTS_ENABLED=true EVENT_CONTACT_RETENTION_DAYS=14 EVENT_MIN_FREE_GB=10 EVENT_CODES_PER_DAY=1000
+    write_env_file "$WORK/env" >/dev/null
+    grep -E '^EVENT' "$WORK/env" | tr '\n' ' '
+)" "EVENTS_ENABLED='true' EVENT_CONTACT_RETENTION_DAYS='14' EVENT_MIN_FREE_GB='10' EVENT_CODES_PER_DAY='1000' "
+
 # --reconfigure's menu, answered "2) Address" then "no": the menu itself is what's tested.
 # shellcheck disable=SC2329  # the configure_address stub is called by specify_settings
-menu() { printf '2\nn\n' | (INTERACTIVE=true EVENTS_ENABLED="$1"; configure_address() { :; }; specify_settings) 2>&1 | grep -c "Text messages for Events" || true; }
-expect "reconfigure offers texts while Events are on" "$(menu true)" "1"
-expect "and not while they're off" "$(menu false)" "0"
+menu() { printf '2\nn\n' | (INTERACTIVE=true EVENTS_ENABLED="$1" SMS_PROVIDER="$2"; configure_address() { :; }; specify_settings) 2>&1 | grep -o "Events — [a-z, ]*" || true; }
+expect "reconfigure shows Events while on" "$(menu true telnyx)" "Events — on, text messages telnyx"
+expect "and while off" "$(menu false "")" "Events — off"
 
 [ "$failures" -eq 0 ] || { echo "$failures failed"; exit 1; }
 echo "all passed"

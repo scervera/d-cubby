@@ -55,4 +55,6 @@ Only owners and admins see guests' names, email addresses and mobile numbers. Ed
 
 An event closes on its closing date, or when you choose **Close event** from its **⋯** menu. Guests can't send anything after that, but you can go on reviewing. **Reopen** opens it again, with a new closing date if the old one has passed.
 
+Some time after an event closes (30 days, unless your server's administrator chose another number), guests' email addresses and mobile numbers are erased. Their names stay, so you still see who sent each file.
+
 **Delete event** removes it with its guests and the files waiting for review. An event with approved files can't be deleted, since those files' senders are known only through it: close it instead.

@@ -8,6 +8,9 @@ class EventGuest < ApplicationRecord
 
   def removed? = removed_at.present?
 
+  # Erased some time after the event closed (Events::ContactRetention).
+  def contact_erased? = confirmed_contact.start_with?(Events::ContactRetention::ERASED_PREFIX)
+
   # Signs out all of their devices; the same contact can't sign up for this event again.
   def remove! = update!(removed_at: Time.current)
   def allow! = update!(removed_at: nil)

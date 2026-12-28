@@ -51,6 +51,8 @@ export interface Submitter {
   mobile: string | null
   email_confirmed: boolean
   mobile_confirmed: boolean
+  /** Erased some days after the event closed (EVENT_CONTACT_RETENTION_DAYS). */
+  contact_erased: boolean
   removed_at: string | null
   created_at: string
 }
