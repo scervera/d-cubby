@@ -158,6 +158,11 @@
       "title": "Email",
       "description": "Inviti e reimpostazioni della password. Facoltativo."
     },
+    "sms": {
+      "title": "SMS",
+      "description": "Codici di conferma per gli ospiti degli Eventi. Facoltativo.",
+      "checkHint": "Il test controlla solo le impostazioni. Per inviare un SMS di prova, esegui dcubby check --test-mobile +15551234567 sul server."
+    },
     "ai": {
       "title": "Tag automatici con IA",
       "description": "Suggerisce i tag per le nuove immagini. Facoltativo."
@@ -180,7 +185,9 @@
       "location": "Posizione",
       "domain": "Dominio",
       "drop_address": "Indirizzo delle cartelle di deposito",
-      "certificate_ends": "Scadenza del certificato"
+      "certificate_ends": "Scadenza del certificato",
+      "country_codes": "Paesi",
+      "missing": "Impostazioni mancanti"
     },
     "backups": {
       "title": "Backup",

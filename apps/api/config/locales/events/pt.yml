@@ -1,0 +1,21 @@
+# Events: o que os convidados recebem. Mantenha os %{placeholders} como estão.
+pt:
+  events:
+    code_text: "%{code} é seu código para %{event}. Vale por 10 min. Responda STOP para sair."
+  event_mailer:
+    code:
+      subject: "Seu código para %{event}"
+      greeting: "Olá, %{name},"
+      intro: "Seu código para enviar fotos e vídeos para %{event} é:"
+      expires: "Ele vale por 10 minutos. Se você não pediu este código, ignore este e-mail."
+    invitation:
+      subject: "Compartilhe suas fotos e vídeos: %{event}"
+      invites_html: "%{organization} convida você a compartilhar suas fotos e vídeos de:"
+      invites_text: "%{organization} convida você a compartilhar suas fotos e vídeos de %{event}."
+      button: "Adicionar minhas fotos e vídeos"
+      on_computer: "Está lendo no computador? Aponte a câmera do celular para este código:"
+      qr_alt: "QR code de %{url}"
+      open_on_phone: "Abra este link no celular ou tablet que tem suas fotos:"
+      no_account: "Você não precisa de conta nem de app. Vai confirmar seu e-mail ou número de celular com um código."
+      link_fallback: "Se o botão não funcionar, abra este link: %{url}"
+      unknown_sender: "Se você não conhece %{organization}, ignore este e-mail."

@@ -1,0 +1,22 @@
+# Events: what guests receive. Translations are in the other files here; keep the
+# %{placeholders} as they are.
+es:
+  events:
+    code_text: "%{code} es tu código para %{event}. Funciona 10 minutos. Responde STOP para no recibir más."
+  event_mailer:
+    code:
+      subject: "Tu código para %{event}"
+      greeting: "Hola, %{name}:"
+      intro: "Tu código para enviar fotos y vídeos a %{event} es:"
+      expires: "Funciona durante 10 minutos. Si no lo pediste, ignora este correo."
+    invitation:
+      subject: "Comparte tus fotos y vídeos: %{event}"
+      invites_html: "%{organization} te invita a compartir tus fotos y vídeos de:"
+      invites_text: "%{organization} te invita a compartir tus fotos y vídeos de %{event}."
+      button: "Añadir mis fotos y vídeos"
+      on_computer: "¿Lees esto en un ordenador? Apunta la cámara de tu móvil a este código:"
+      qr_alt: "Código QR de %{url}"
+      open_on_phone: "Abre este enlace en el móvil o la tableta donde tienes tus fotos:"
+      no_account: "No necesitas una cuenta ni una app. Confirmarás tu correo electrónico o tu número de móvil con un código."
+      link_fallback: "Si el botón no funciona, abre este enlace: %{url}"
+      unknown_sender: "Si no conoces a %{organization}, ignora este correo."

@@ -30,6 +30,10 @@
       "title": "Zonas de envio",
       "summary": "Páginas de envio que etiquetam os arquivos automaticamente e avisam quem as acompanha."
     },
+    "events": {
+      "title": "Eventos",
+      "summary": "Receba fotos e vídeos de convidados sem conta e revise-os antes que entrem na biblioteca."
+    },
     "app-passwords": {
       "title": "Senhas de app",
       "summary": "Por que o Finder e o Windows entram com uma senha de app, e como criar uma."

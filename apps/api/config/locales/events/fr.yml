@@ -1,0 +1,22 @@
+# Événements : ce que reçoivent les invités. Les traductions sont dans les autres
+# fichiers ici ; gardez les %{placeholders} tels quels.
+fr:
+  events:
+    code_text: "%{code} est votre code pour %{event}. Valable 10 min. STOP pour ne plus recevoir de SMS."
+  event_mailer:
+    code:
+      subject: "Votre code pour %{event}"
+      greeting: "Bonjour %{name},"
+      intro: "Votre code pour envoyer des photos et des vidéos à %{event} est :"
+      expires: "Il est valable 10 minutes. Si vous n’avez rien demandé, ignorez cet e-mail."
+    invitation:
+      subject: "Partagez vos photos et vos vidéos : %{event}"
+      invites_html: "%{organization} vous invite à partager vos photos et vos vidéos de :"
+      invites_text: "%{organization} vous invite à partager vos photos et vos vidéos de %{event}."
+      button: "Ajouter mes photos et mes vidéos"
+      on_computer: "Vous lisez ceci sur un ordinateur ? Pointez l’appareil photo de votre téléphone vers ce code :"
+      qr_alt: "Code QR pour %{url}"
+      open_on_phone: "Ouvrez ce lien sur le téléphone ou la tablette qui contient vos photos :"
+      no_account: "Pas besoin de compte ni d’application. Vous confirmerez votre adresse e-mail ou votre numéro de mobile avec un code."
+      link_fallback: "Si le bouton ne fonctionne pas, ouvrez ce lien : %{url}"
+      unknown_sender: "Si vous ne connaissez pas %{organization}, ignorez cet e-mail."

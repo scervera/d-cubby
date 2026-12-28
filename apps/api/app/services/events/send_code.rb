@@ -4,14 +4,17 @@ module Events
   class SendCode
     Result = Struct.new(:ok, :reason, keyword_init: true)
 
-    def self.call(signup, ip:)
+    # locale: the language of the guest's page; anything else gives the organization's.
+    def self.call(signup, ip:, locale: nil)
       return Result.new(ok: false, reason: :limited) unless CodeLimits.claim(event: signup.event, contact: signup.contact, ip: ip)
 
       code = signup.issue_code!
+      locale = Organization::LOCALES.include?(locale) ? locale : signup.event.organization.default_locale
       if signup.channel == "sms"
-        Sms.deliver(to: signup.mobile, text: "#{code} is your code for #{signup.event.name.truncate(60)}. It works for 10 minutes. Reply STOP to opt out.")
+        text = I18n.t("events.code_text", code: code, event: signup.event.name.truncate(60), locale: locale)
+        Sms.deliver(to: signup.mobile, text: text)
       else
-        EventMailer.code(signup, code).deliver_now
+        EventMailer.code(signup, code, locale).deliver_now
       end
       Result.new(ok: true)
     rescue Sms::Error, SocketError, SystemCallError, Timeout::Error, OpenSSL::SSL::SSLError, Net::ProtocolError => e

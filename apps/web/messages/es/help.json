@@ -30,6 +30,10 @@
       "title": "Zonas de subida",
       "summary": "Páginas de subida que etiquetan los archivos automáticamente y avisan a quienes las siguen."
     },
+    "events": {
+      "title": "Eventos",
+      "summary": "Recoge fotos y vídeos de invitados sin cuenta y revísalos antes de que entren en la biblioteca."
+    },
     "app-passwords": {
       "title": "Contraseñas de apps",
       "summary": "Por qué Finder y Windows inician sesión con una contraseña de app, y cómo crear una."

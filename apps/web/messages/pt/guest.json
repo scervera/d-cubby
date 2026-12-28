@@ -1,0 +1,99 @@
+{
+  "metaTitle": "Compartilhe suas fotos: {event}",
+  "metaDescription": "{organization} convida você a adicionar suas fotos e vídeos.",
+  "invitedBy": "{organization} convida você a compartilhar suas fotos e vídeos",
+  "openUntil": "Aberto até {date}",
+  "poweredBy": "Powered by D-cubby",
+  "loadFailed": "Não foi possível carregar o convite. Verifique sua conexão.",
+  "tryAgain": "Tentar novamente",
+  "notFoundTitle": "Convite não encontrado",
+  "notFound": "Confira se você abriu o link inteiro ou peça um novo.",
+  "closedTitle": "Este evento está encerrado",
+  "closed": "Ele não recebe mais fotos nem vídeos. Obrigado por participar.",
+  "onPhone": {
+    "title": "Fotos no seu celular?",
+    "body": "Aponte a câmera do celular para este código para abrir esta página nele.",
+    "qrAlt": "QR code que abre esta página"
+  },
+  "signup": {
+    "title": "Aceite o convite",
+    "name": "Seu nome",
+    "mobile": "Número de celular",
+    "mobilePlaceholder": "+55 11 91234 5678",
+    "email": "E-mail",
+    "contactEither": "Informe um número de celular, um e-mail ou os dois. Vamos enviar um código para confirmar que é seu.",
+    "contactEmail": "Informe seu e-mail. Vamos enviar um código para confirmar que é seu. O número de celular é opcional.",
+    "contactMobile": "Informe seu número de celular. Vamos enviar um código por mensagem de texto para confirmar que é seu. O e-mail é opcional.",
+    "privacy": "Seu nome e seus dados de contato só aparecem para os administradores da organização.",
+    "terms": "Termos",
+    "acceptTerms": "Concordo com os termos",
+    "acceptTexts": "Concordo em receber um código de confirmação por mensagem de texto neste número",
+    "acceptTextsHint": "Podem ser cobradas tarifas de mensagens e de dados. Responda STOP para não receber mais.",
+    "submit": "Enviar um código"
+  },
+  "code": {
+    "title": "Digite seu código",
+    "sentSms": "Enviamos um código de 6 dígitos por mensagem de texto para {contact}. Ele vale por 10 minutos.",
+    "sentEmail": "Enviamos um código de 6 dígitos por e-mail para {contact}. Ele vale por 10 minutos.",
+    "label": "Código",
+    "submit": "Confirmar",
+    "resend": "Enviar um novo código",
+    "resendIn": "Enviar um novo código em {seconds}s",
+    "resent": "Enviamos um novo código. O anterior não vale mais.",
+    "change": "Mudar meus dados"
+  },
+  "upload": {
+    "title": "Adicione suas fotos e vídeos",
+    "hello": "Olá, {name}. Escolha quantos quiser. Eles são enviados a {organization} para revisão.",
+    "choose": "Escolher fotos e vídeos",
+    "chooseMore": "Escolher mais",
+    "keepOpen": "Mantenha esta página aberta até tudo ser enviado.",
+    "offline": "Sem conexão. O envio continua sozinho quando você voltar a ficar online.",
+    "progress": "{done} de {total} enviados",
+    "allSent": "Tudo enviado. Obrigado!",
+    "someFailed": "{count, plural, one {# arquivo não foi enviado} other {# arquivos não foram enviados}}",
+    "earlier": "{count, plural, one {Você já enviou # arquivo antes.} other {Você já enviou # arquivos antes.}}",
+    "limits": "Até {files, number} arquivos, de {size} cada.",
+    "retry": "Tentar novamente",
+    "retryFile": "Tentar novamente: {name}",
+    "status": {
+      "waiting": "Aguardando",
+      "sending": "Enviando",
+      "paused": "Pausado",
+      "checking": "Verificando",
+      "sent": "Enviado",
+      "failed": "Não enviado"
+    }
+  },
+  "fileErrors": {
+    "too_big": "Maior que {size}",
+    "invalid": "Não é possível adicionar este arquivo",
+    "not_media": "Só é possível adicionar fotos e vídeos",
+    "refused": "Só é possível adicionar fotos e vídeos",
+    "empty": "Este arquivo está vazio",
+    "too_many_files": "Você chegou ao limite de {files, number} arquivos",
+    "unreadable": "Seu dispositivo não conseguiu abrir este arquivo. Escolha-o de novo.",
+    "server_full": "O servidor da organização está sem espaço. Tente de novo mais tarde.",
+    "other": "Algo deu errado"
+  },
+  "fields": {
+    "name": "Informe seu nome.",
+    "email": "Confira o e-mail.",
+    "mobile": "Confira o número e inclua o código do país, como +55. Este servidor pode não enviar mensagens de texto para todos os países.",
+    "terms_accepted_at": "Concorde com os termos para participar.",
+    "texts_accepted_at": "Concorde em receber uma mensagem de texto, ou deixe o número de celular em branco e use o e-mail."
+  },
+  "errors": {
+    "contact_needed": "Informe um número de celular ou um e-mail para onde possamos enviar um código.",
+    "terms_changed": "Os termos mudaram. Leia-os e concorde de novo.",
+    "not_sent": "Não foi possível enviar o código. Confira o que você digitou ou tente de novo mais tarde.",
+    "too_many": "Foram pedidos códigos demais. Tente de novo mais tarde.",
+    "wrong_code": "Este código está errado ou expirou.",
+    "already_confirmed": "Este cadastro já foi confirmado. Comece de novo para usar este dispositivo.",
+    "not_found": "Este cadastro expirou. Comece de novo.",
+    "removed": "Você não pode enviar arquivos para este evento.",
+    "signed_out": "Este dispositivo foi desconectado. Cadastre-se de novo para enviar mais.",
+    "network": "Sem conexão. Verifique e tente de novo.",
+    "other": "Algo deu errado. Tente de novo."
+  }
+}

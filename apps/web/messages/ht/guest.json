@@ -1,0 +1,99 @@
+{
+  "metaTitle": "Pataje foto: {event}",
+  "metaDescription": "{organization} envite ou pou ajoute foto ak videyo ou yo.",
+  "invitedBy": "{organization} envite ou pou pataje foto ak videyo ou yo",
+  "openUntil": "Louvri jiska {date}",
+  "poweredBy": "Fèt ak D-cubby",
+  "loadFailed": "Nou pa t ka chaje envitasyon an. Verifye koneksyon ou.",
+  "tryAgain": "Eseye ankò",
+  "notFoundTitle": "Nou pa jwenn envitasyon an",
+  "notFound": "Verifye si ou louvri lyen an nèt, oswa mande yon nouvo.",
+  "closedTitle": "Evènman sa a fèmen",
+  "closed": "Li pa pran foto ak videyo ankò. Mèsi paske ou te patisipe.",
+  "onPhone": {
+    "title": "Foto yo sou telefòn ou?",
+    "body": "Pwente kamera telefòn ou sou kòd sa a pou louvri paj sa a sou li.",
+    "qrAlt": "Kòd QR ki louvri paj sa a"
+  },
+  "signup": {
+    "title": "Aksepte envitasyon an",
+    "name": "Non ou",
+    "mobile": "Nimewo telefòn mobil",
+    "mobilePlaceholder": "+1 555 123 4567",
+    "email": "Imèl",
+    "contactEither": "Antre yon nimewo telefòn mobil, yon adrès imèl oswa tou de. N ap voye yon kòd pou konfime se pa w li ye.",
+    "contactEmail": "Antre adrès imèl ou. N ap voye yon kòd pou konfime se pa w li ye. Nimewo telefòn mobil la opsyonèl.",
+    "contactMobile": "Antre nimewo telefòn mobil ou. N ap voye yon kòd pa tèks pou konfime se pa w li ye. Adrès imèl la opsyonèl.",
+    "privacy": "Se sèlman administratè òganizasyon an ki wè non ou ak enfòmasyon kontak ou yo.",
+    "terms": "Kondisyon",
+    "acceptTerms": "Mwen dakò ak kondisyon yo",
+    "acceptTexts": "Mwen dakò pou m resevwa yon kòd konfimasyon pa mesaj tèks sou nimewo sa a",
+    "acceptTextsHint": "Yo ka aplike frè mesaj ak done. Reponn STOP pou w sispann resevwa yo.",
+    "submit": "Voye yon kòd ban mwen"
+  },
+  "code": {
+    "title": "Antre kòd ou",
+    "sentSms": "Nou voye yon kòd 6 chif pa tèks bay {contact}. Li bon pandan 10 minit.",
+    "sentEmail": "Nou voye yon kòd 6 chif pa imèl bay {contact}. Li bon pandan 10 minit.",
+    "label": "Kòd",
+    "submit": "Konfime",
+    "resend": "Voye yon nouvo kòd",
+    "resendIn": "Voye yon nouvo kòd nan {seconds}s",
+    "resent": "Nou voye yon nouvo kòd. Premye a pa bon ankò.",
+    "change": "Chanje enfòmasyon mwen yo"
+  },
+  "upload": {
+    "title": "Ajoute foto ak videyo ou yo",
+    "hello": "Bonjou {name}. Chwazi otan ou vle. Y ap voye bay {organization} pou revizyon.",
+    "choose": "Chwazi foto ak videyo",
+    "chooseMore": "Chwazi plis",
+    "keepOpen": "Kite paj sa a louvri jiskaske tout voye.",
+    "offline": "Pa gen koneksyon. Voye a ap kontinye poukont li lè ou retounen sou entènèt.",
+    "progress": "{done} sou {total} voye",
+    "allSent": "Tout voye. Mèsi!",
+    "someFailed": "{count, plural, one {# fichye pa t voye} other {# fichye pa t voye}}",
+    "earlier": "{count, plural, one {Ou te voye # fichye deja.} other {Ou te voye # fichye deja.}}",
+    "limits": "Jiska {files, number} fichye, {size} chak.",
+    "retry": "Eseye ankò",
+    "retryFile": "Eseye ankò: {name}",
+    "status": {
+      "waiting": "Ap tann",
+      "sending": "Ap voye",
+      "paused": "Sispann pou kounye a",
+      "checking": "Ap verifye",
+      "sent": "Voye",
+      "failed": "Pa voye"
+    }
+  },
+  "fileErrors": {
+    "too_big": "Pi gwo pase {size}",
+    "invalid": "Nou pa ka ajoute fichye sa a",
+    "not_media": "Se sèlman foto ak videyo ou ka ajoute",
+    "refused": "Se sèlman foto ak videyo ou ka ajoute",
+    "empty": "Fichye sa a vid",
+    "too_many_files": "Ou rive nan limit {files, number} fichye",
+    "unreadable": "Aparèy ou a pa t ka louvri fichye sa a. Chwazi l ankò.",
+    "server_full": "Sèvè òganizasyon an pa gen espas ankò. Eseye ankò pita.",
+    "other": "Gen yon bagay ki pa mache"
+  },
+  "fields": {
+    "name": "Antre non ou.",
+    "email": "Verifye adrès imèl la.",
+    "mobile": "Verifye nimewo a epi mete kòd peyi a, tankou +1. Sèvè sa a ka pa voye tèks nan tout peyi.",
+    "terms_accepted_at": "Aksepte kondisyon yo pou w ka patisipe.",
+    "texts_accepted_at": "Dakò pou w resevwa yon tèks, oswa kite nimewo telefòn mobil la vid epi sèvi ak imèl."
+  },
+  "errors": {
+    "contact_needed": "Antre yon nimewo telefòn mobil oswa yon adrès imèl nou ka voye yon kòd ba li.",
+    "terms_changed": "Kondisyon yo chanje. Li yo epi aksepte yo ankò.",
+    "not_sent": "Nou pa t ka voye kòd la. Verifye sa ou antre a, oswa eseye ankò pita.",
+    "too_many": "Yo mande twòp kòd. Eseye ankò pita.",
+    "wrong_code": "Kòd sa a pa bon oswa li ekspire.",
+    "already_confirmed": "Enskripsyon sa a deja konfime. Rekòmanse pou itilize aparèy sa a.",
+    "not_found": "Enskripsyon sa a ekspire. Rekòmanse.",
+    "removed": "Ou pa ka voye fichye bay evènman sa a.",
+    "signed_out": "Aparèy sa a dekonekte. Enskri ankò pou voye plis.",
+    "network": "Pa gen koneksyon. Verifye l epi eseye ankò.",
+    "other": "Gen yon bagay ki pa mache. Eseye ankò."
+  }
+}

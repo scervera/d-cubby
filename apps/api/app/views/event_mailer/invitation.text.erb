@@ -1,13 +1,13 @@
-<%= @org_name %> invites you to share your photos and videos from <%= @event.name %>.
+<%= t(".invites_text", organization: @org_name, event: @event.name) %>
 <% if @event.description.present? %>
 
 <%= @event.description %>
 <% end %>
 
-Open this link on the phone or tablet that has your photos:
+<%= t(".open_on_phone") %>
 
 <%= @event.url %>
 
-You don't need an account or an app. You'll confirm your email address or mobile number with a code.
+<%= t(".no_account") %>
 
-If you don't know <%= @org_name %>, ignore this email.
+<%= t(".unknown_sender", organization: @org_name) %>

@@ -30,6 +30,10 @@
       "title": "Ablagebereiche",
       "summary": "Upload-Seiten, die Dateien automatisch taggen und alle benachrichtigen, die ihnen folgen."
     },
+    "events": {
+      "title": "Events",
+      "summary": "Sammle Fotos und Videos von Gästen ohne Konto und prüfe sie, bevor sie in die Bibliothek kommen."
+    },
     "app-passwords": {
       "title": "App-Passwörter",
       "summary": "Warum sich Finder und Windows mit einem App-Passwort anmelden und wie du eines erstellst."

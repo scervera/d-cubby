@@ -18,7 +18,7 @@ module Api
         end
 
         # POST /api/v1/guest/events/:token/signups
-        #   { name, email, mobile, terms_version, accept_terms, accept_texts }
+        #   { name, email, mobile, terms_version, accept_terms, accept_texts, locale }
         def create
           event = find_event
           return render_closed unless event.open?
@@ -37,7 +37,7 @@ module Api
           send_code(signup, :created)
         end
 
-        # POST /api/v1/guest/signups/:uid/code — another code; the earlier one stops working.
+        # POST /api/v1/guest/signups/:uid/code { locale } — another code; the earlier one stops working.
         def resend
           signup = EventSignup.find_by!(uid: params[:uid])
           return render_closed unless signup.event.open?
@@ -65,7 +65,7 @@ module Api
         def accepted?(name) = ActiveModel::Type::Boolean.new.cast(params[name]) == true
 
         def send_code(signup, status)
-          result = Events::SendCode.call(signup, ip: request.remote_ip)
+          result = Events::SendCode.call(signup, ip: request.remote_ip, locale: params[:locale].to_s)
           return render(json: { signup: signup.uid, channel: signup.channel, sent_to: signup.contact }, status: status) if result.ok
           return too_many_requests if result.reason == :limited
 

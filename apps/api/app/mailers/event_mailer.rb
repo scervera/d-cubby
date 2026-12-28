@@ -5,18 +5,23 @@ class EventMailer < ApplicationMailer
   end
   self.delivery_job = DeliveryJob
 
-  # The code that confirms a guest's email address.
-  def code(signup, code)
+  # The code that confirms a guest's email address, in the language of the guest's page.
+  def code(signup, code, locale)
     @signup = signup
     @code = code
-    mail(to: signup.email, subject: "Your code for #{signup.event.name}")
+    I18n.with_locale(locale) do
+      mail(to: signup.email, subject: t(".subject", event: signup.event.name))
+    end
   end
 
-  # The invitation link and its QR code, for opening it on a phone.
+  # The invitation link and its QR code, for opening it on a phone. In the organization's
+  # language: the invited people's own isn't known.
   def invitation(event, email)
     @event = event
     @org_name = event.organization.name
     attachments.inline["invitation-qr.png"] = { mime_type: "image/png", content: Events::QrCode.png(event.url) }
-    mail(to: email, subject: "Share your photos and videos: #{event.name}")
+    I18n.with_locale(event.organization.default_locale) do
+      mail(to: email, subject: t(".subject", event: event.name))
+    end
   end
 end

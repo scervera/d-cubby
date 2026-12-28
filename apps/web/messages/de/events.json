@@ -1,0 +1,181 @@
+{
+  "title": "Events",
+  "subtitle": "Lade Personen ohne Konto ein, Fotos und Videos zu senden. Du prüfst sie, bevor sie in die Bibliothek kommen.",
+  "subtitleReview": "Fotos und Videos, die Gäste gesendet haben. Prüfe sie, bevor sie in die Bibliothek kommen.",
+  "create": "Event erstellen",
+  "emptyTitle": "Noch keine Events",
+  "emptyBody": "Erstelle ein Event und teile dann den Link oder QR-Code mit deinen Gästen.",
+  "emptyBodyReview": "Ein Administrator hat noch keine Events erstellt.",
+  "back": "Alle Events",
+  "status": {
+    "draft": "Entwurf",
+    "open": "Offen",
+    "closed": "Geschlossen"
+  },
+  "closesOn": "Offen bis {date}",
+  "closedOn": "Geschlossen am {date}",
+  "toReview": "{count, plural, one {# Datei zu prüfen} other {# Dateien zu prüfen}}",
+  "actions": {
+    "edit": "Bearbeiten",
+    "publish": "Veröffentlichen",
+    "reopen": "Wieder öffnen",
+    "close": "Event schließen",
+    "delete": "Event löschen",
+    "more": "Weitere Aktionen"
+  },
+  "tabs": {
+    "label": "Bereiche des Events",
+    "review": "Prüfen",
+    "guests": "Gäste",
+    "invite": "Einladen"
+  },
+  "publishPanel": {
+    "ready": "Bereit zum Veröffentlichen",
+    "readyBody": "Sobald das Event veröffentlicht ist, kann sich jeder mit dem Link anmelden und Dateien senden, bis das Event geschlossen wird.",
+    "notReady": "Bevor du veröffentlichen kannst"
+  },
+  "problems": {
+    "terms": "Füge die Teilnahmebedingungen hinzu, denen Gäste zustimmen müssen.",
+    "closing_date": "Wähle ein Enddatum in der Zukunft.",
+    "no_codes": "Richte auf dem Server E-Mail oder Textnachrichten ein, damit Gäste einen Bestätigungscode erhalten können. Der Systemstatus zeigt, was eingerichtet ist.",
+    "not_public": "Gäste können diesen Server nicht über das Internet erreichen. Er braucht eine öffentliche Adresse mit HTTPS."
+  },
+  "form": {
+    "createTitle": "Event erstellen",
+    "editTitle": "Event bearbeiten",
+    "name": "Name",
+    "nameHint": "Gäste sehen ihn. Freigegebene Dateien erhalten ihn als Tag.",
+    "description": "Beschreibung",
+    "descriptionHint": "Optional. Gäste sehen sie in der Einladung.",
+    "closesAt": "Enddatum",
+    "closesAtHint": "Danach können Gäste keine Dateien mehr senden. In deiner Zeitzone.",
+    "maxFiles": "Dateien pro Gast",
+    "maxSize": "Größte Datei (MB)",
+    "terms": "Teilnahmebedingungen",
+    "termsHint": "Gäste müssen diesen zustimmen, bevor sie etwas senden können. D-cubby speichert die Version und den Zeitpunkt der Zustimmung jedes Gasts.",
+    "termsHintSignedUp": "Gäste, die sich schon angemeldet haben, behalten die Version, der sie zugestimmt haben. Neue Gäste sehen deine Änderungen.",
+    "useStarter": "Mustertext verwenden",
+    "starterNote": "Der Mustertext ist keine Rechtsberatung. Passe ihn an dein Event an und lass ihn von jemandem prüfen, der sich mit dem Recht vor Ort auskennt, vor allem wenn Kinder auf den Bildern zu sehen sein könnten.",
+    "save": "Speichern",
+    "saveFailed": "Das Event konnte nicht gespeichert werden"
+  },
+  "starterTerms": "Indem du Fotos und Videos an {organization} sendest, stimmst du Folgendem zu.\n\n1. Deine Dateien. Du hast die Fotos und Videos selbst aufgenommen oder die Erlaubnis der Person, die sie aufgenommen hat.\n\n2. Personen darauf. Die Personen, die zu erkennen sind, haben der Aufnahme und dieser Verwendung zugestimmt. Bei Personen unter 18 Jahren hat ein Elternteil oder Erziehungsberechtigter zugestimmt.\n\n3. Wie sie verwendet werden dürfen. Deine Rechte bleiben bei dir. Du erlaubst {organization}, die Dateien kostenlos und ohne zeitliche Begrenzung zu speichern, zu kopieren, zu bearbeiten, zu veröffentlichen und zu teilen, um die eigene Arbeit zu dokumentieren und zu bewerben, auch auf der Website, in Druckwerken und in sozialen Medien.\n\n4. Was du nicht senden darfst. Sende nichts, was illegal, anstößig oder privat für jemand anderen ist.\n\n5. Prüfung. {organization} prüft, was du sendest, und entscheidet, ob es verwendet wird.\n\n6. Deine Angaben. Dein Name und deine Kontaktdaten werden mit den Dateien gespeichert, die du sendest. Nur die Administratoren von {organization} können sie sehen. Sie werden verwendet, um dich zu deinen Dateien zu kontaktieren.\n\n7. Wenn du es dir anders überlegst. Wenn deine Dateien oder deine Angaben entfernt werden sollen, wende dich an {organization}.",
+  "confirmClose": {
+    "title": "Dieses Event schließen?",
+    "body": "Gäste können sich nicht mehr anmelden und keine Dateien mehr senden, und Dateien, die gerade gesendet werden, werden abgebrochen. Du kannst weiter prüfen und das Event später wieder öffnen."
+  },
+  "confirmDelete": {
+    "title": "Dieses Event löschen?",
+    "body": "Löscht „{name}“ mit seinen Gästen und allen Dateien, die auf Prüfung warten oder abgelehnt wurden. Das lässt sich nicht rückgängig machen."
+  },
+  "review": {
+    "statusLabel": "Anzeigen",
+    "pending": "Zu prüfen",
+    "approved": "Freigegeben",
+    "rejected": "Abgelehnt",
+    "guestFilter": "Gesendet von",
+    "everyone": "Alle",
+    "selectAll": "Alle auf dieser Seite auswählen",
+    "select": "{name} auswählen",
+    "open": "{name} öffnen",
+    "approve": "Freigeben",
+    "reject": "Ablehnen",
+    "restore": "Wiederherstellen",
+    "approveCount": "{count} freigeben",
+    "rejectCount": "{count} ablehnen",
+    "byGuest": "Von einem Gast gesendet",
+    "inRecycleBin": "Aus der Bibliothek gelöscht",
+    "removedOn": "Wird am {date} endgültig entfernt",
+    "receiving": "{count, plural, one {# Datei kommt} other {# Dateien kommen}} noch an.",
+    "empty": {
+      "pending": "Nichts zu prüfen",
+      "pendingBody": "Dateien erscheinen hier, sobald Gäste sie gesendet haben.",
+      "approved": "Noch nichts freigegeben",
+      "approvedBody": "Freigegebene Dateien kommen mit dem Tag des Events in die Bibliothek.",
+      "rejected": "Nichts abgelehnt",
+      "rejectedBody": "Abgelehnte Dateien bleiben hier eine Weile, damit du sie wiederherstellen kannst."
+    },
+    "viewer": {
+      "sentBy": "Gesendet von",
+      "sent": "Gesendet",
+      "size": "Größe",
+      "reviewedBy": "Geprüft von",
+      "download": "Original herunterladen",
+      "openAsset": "In der Bibliothek öffnen",
+      "previous": "Zurück",
+      "next": "Weiter",
+      "noPreview": "Keine Vorschau. Lade das Original herunter, um es zu sehen.",
+      "videoFailed": "Dieser Browser kann das Video nicht abspielen. Lade das Original herunter, um es zu sehen."
+    }
+  },
+  "contact": {
+    "email": "E-Mail",
+    "mobile": "Handy",
+    "confirmed": "Bestätigt",
+    "unconfirmed": "Nicht bestätigt"
+  },
+  "guests": {
+    "name": "Name",
+    "contact": "Kontakt",
+    "signedUp": "Angemeldet",
+    "files": "Dateien",
+    "actions": "Aktionen",
+    "showFiles": "{count, plural, one {# Datei} other {# Dateien}} von {name}",
+    "remove": "Entfernen",
+    "allow": "Wieder zulassen",
+    "removed": "Entfernt",
+    "emptyTitle": "Noch keine Gäste",
+    "emptyBody": "Personen erscheinen hier, sobald sie die Einladung angenommen und ihren Code bestätigt haben.",
+    "privacy": "Nur Eigentümer und Administratoren sehen diese Liste und wer eine Datei gesendet hat.",
+    "confirmTitle": "{name} entfernen?",
+    "confirmBody": "Die Geräte werden abgemeldet, und die Person kann keine weiteren Dateien senden und sich nicht erneut mit derselben E-Mail-Adresse oder Nummer anmelden. Dateien, die sie schon gesendet hat, bleiben."
+  },
+  "invite": {
+    "notOpenTitle": "Der Link ist nicht aktiv",
+    "notOpenDraft": "Veröffentliche das Event, um den Link und den QR-Code zu erhalten.",
+    "notOpenClosed": "Dieses Event ist geschlossen. Öffne es wieder, um erneut Personen einzuladen.",
+    "linkTitle": "Einladungslink",
+    "linkBody": "Teile ihn in einer Nachricht oder setze ihn auf deine Website.",
+    "linkLabel": "Einladungslink",
+    "openLink": "Ansehen, was Gäste sehen",
+    "qrTitle": "QR-Code",
+    "qrBody": "Drucke ihn aus, zeige ihn beim Event oder setze ihn auf deine Website. Handys öffnen den Link mit der Kamera.",
+    "qrAlt": "QR-Code für den Einladungslink",
+    "qrDownload": "QR-Code herunterladen",
+    "emailTitle": "Per E-Mail einladen",
+    "emailBody": "Jede Person erhält eine eigene E-Mail mit dem Link und dem QR-Code. Niemand sieht die anderen Adressen.",
+    "emailLabel": "E-Mail-Adressen",
+    "emailHint": "Trenne sie mit Kommas oder Zeilenumbrüchen. Bis zu {max} auf einmal.",
+    "emailInvalid": "Prüfe diese Adressen: {list}",
+    "emailTooMany": "Das sind {count} Adressen. Sende an höchstens {max} auf einmal.",
+    "send": "{count, plural, =0 {Einladungen senden} one {# Einladung senden} other {# Einladungen senden}}",
+    "sent": "{count, plural, one {# Einladung ist} other {# Einladungen sind}} unterwegs",
+    "sendFailed": "Die Einladungen konnten nicht gesendet werden",
+    "noEmail": "E-Mail ist auf diesem Server nicht eingerichtet, daher kann D-cubby keine Einladungen senden. Du kannst den Link aus deiner eigenen Mail-App senden."
+  },
+  "submitter": {
+    "title": "Von einem Gast gesendet",
+    "event": "Event",
+    "showAll": "Seine Dateien anzeigen"
+  },
+  "toasts": {
+    "loadFailed": "Die Events konnten nicht geladen werden",
+    "loadOneFailed": "Das Event konnte nicht geladen werden",
+    "created": "Event als Entwurf erstellt",
+    "updated": "Event aktualisiert",
+    "published": "Das Event ist offen. Teile den Link.",
+    "publishFailed": "Das Event konnte nicht veröffentlicht werden",
+    "closed": "Event geschlossen",
+    "closeFailed": "Das Event konnte nicht geschlossen werden",
+    "deleted": "Event gelöscht",
+    "deleteFailed": "Das Event konnte nicht gelöscht werden",
+    "reviewFailed": "Deine Entscheidung konnte nicht gespeichert werden",
+    "reviewSomeFailed": "{count, plural, one {# Datei wurde} other {# Dateien wurden}} nicht geändert. Vielleicht hat sie schon jemand geprüft.",
+    "approved": "{count, plural, one {# Datei} other {# Dateien}} zur Bibliothek hinzugefügt",
+    "rejected": "{count, plural, one {# Datei} other {# Dateien}} abgelehnt",
+    "restored": "{count, plural, one {# Datei wartet} other {# Dateien warten}} wieder auf Prüfung",
+    "guestsFailed": "Die Gäste konnten nicht geladen werden",
+    "guestFailed": "Der Gast konnte nicht geändert werden",
+    "assetFailed": "Die Datei konnte nicht in der Bibliothek geöffnet werden"
+  }
+}

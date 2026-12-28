@@ -32,3 +32,5 @@ RSpec.configure do |config|
   config.after { Current.reset }
   WebMock.disable_net_connect!(allow_localhost: true)
 end
+
+RSpec::Matchers.define_negated_matcher :not_start_with, :start_with

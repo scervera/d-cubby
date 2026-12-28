@@ -1,0 +1,22 @@
+# Events: what guests receive. Translations are in the other files here; keep the
+# %{placeholders} as they are.
+ht:
+  events:
+    code_text: "%{code} se kòd ou pou %{event}. Li bon pandan 10 minit. Reponn STOP pou sispann."
+  event_mailer:
+    code:
+      subject: "Kòd ou pou %{event}"
+      greeting: "Bonjou %{name},"
+      intro: "Men kòd ou pou voye foto ak videyo bay %{event}:"
+      expires: "Li bon pandan 10 minit. Si se pa ou ki mande l, inyore imèl sa a."
+    invitation:
+      subject: "Pataje foto ak videyo ou yo: %{event}"
+      invites_html: "%{organization} envite ou pou pataje foto ak videyo ou yo nan:"
+      invites_text: "%{organization} envite ou pou pataje foto ak videyo ou yo nan %{event}."
+      button: "Ajoute foto ak videyo mwen yo"
+      on_computer: "Ou ap li sa sou yon òdinatè? Pwente kamera telefòn ou sou kòd sa a:"
+      qr_alt: "Kòd QR pou %{url}"
+      open_on_phone: "Louvri lyen sa a sou telefòn oswa tablèt ki gen foto ou yo:"
+      no_account: "Ou pa bezwen kont ni aplikasyon. Ou pral konfime adrès imèl ou oswa nimewo telefòn mobil ou ak yon kòd."
+      link_fallback: "Si bouton an pa mache, louvri lyen sa a: %{url}"
+      unknown_sender: "Si ou pa konnen %{organization}, inyore imèl sa a."

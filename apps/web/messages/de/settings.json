@@ -158,6 +158,11 @@
       "title": "E-Mail",
       "description": "Einladungen und Passwort-Zurücksetzungen. Optional."
     },
+    "sms": {
+      "title": "Textnachrichten",
+      "description": "Bestätigungscodes für die Gäste von Events. Optional.",
+      "checkHint": "Der Test prüft nur die Einstellungen. Um eine Test-SMS zu senden, führe dcubby check --test-mobile +15551234567 auf dem Server aus."
+    },
     "ai": {
       "title": "KI-Auto-Tagging",
       "description": "Schlägt Tags für neue Bilder vor. Optional."
@@ -180,7 +185,9 @@
       "location": "Ort",
       "domain": "Domain",
       "drop_address": "Adresse für Ablageordner",
-      "certificate_ends": "Zertifikat gültig bis"
+      "certificate_ends": "Zertifikat gültig bis",
+      "country_codes": "Länder",
+      "missing": "Fehlende Einstellungen"
     },
     "backups": {
       "title": "Backups",

@@ -158,6 +158,11 @@
       "title": "E-mail",
       "description": "Convites e redefinição de senha. Opcional."
     },
+    "sms": {
+      "title": "Mensagens de texto",
+      "description": "Códigos de confirmação para os convidados dos Eventos. Opcional.",
+      "checkHint": "O teste verifica só as configurações. Para enviar uma mensagem de teste, execute dcubby check --test-mobile +15551234567 no servidor."
+    },
     "ai": {
       "title": "Marcação automática por IA",
       "description": "Sugere tags para novas imagens. Opcional."
@@ -180,7 +185,9 @@
       "location": "Local",
       "domain": "Domínio",
       "drop_address": "Endereço das pastas de entrega",
-      "certificate_ends": "O certificado expira"
+      "certificate_ends": "O certificado expira",
+      "country_codes": "Países",
+      "missing": "Configurações ausentes"
     },
     "backups": {
       "title": "Backups",

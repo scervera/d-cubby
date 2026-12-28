@@ -41,6 +41,24 @@ RSpec.describe "Guests signing up for an event", :events, type: :request do
                                                              email_confirmed: false, mobile_confirmed: true)
   end
 
+  it "sends the code in the language of the guest's page, else the organization's" do
+    texts = []
+    stub_request(:post, EventHelpers::TELNYX_URL).to_return { |request| texts << JSON.parse(request.body); { status: 200, body: "{}" } }
+    with_env(EventHelpers::TELNYX) { sign_up(event, mobile: "+1 555 123 4567", accept_texts: true, locale: "es") }
+    code = texts.last["text"][/\A\d{6}/]
+    expect(texts.last["text"]).to eq(I18n.t("events.code_text", code: code, event: "Spring Picnic", locale: :es))
+    expect(texts.last["text"]).not_to include("is your code")
+
+    sign_up(event, email: "fr@example.com", locale: "fr")
+    expect(ActionMailer::Base.deliveries.last.subject).to eq(I18n.t("event_mailer.code.subject", event: "Spring Picnic", locale: :fr))
+
+    event.organization.update!(default_locale: "de")
+    sign_up(event, email: "de@example.com", locale: "xx")
+    mail = ActionMailer::Base.deliveries.last
+    expect(mail.subject).to eq(I18n.t("event_mailer.code.subject", event: "Spring Picnic", locale: :de)).and(not_start_with("Your code"))
+    expect(mail.body.to_s).to include(I18n.t("event_mailer.code.expires", locale: :de))
+  end
+
   it "uses the email address when the server can't send texts, keeping the number" do
     sign_up(event, mobile: "+1 555 123 4567")
     expect(json["channel"]).to eq("email")

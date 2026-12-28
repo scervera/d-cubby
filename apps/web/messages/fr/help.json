@@ -30,6 +30,10 @@
       "title": "Zones de dépôt",
       "summary": "Des pages de téléversement qui étiquettent les fichiers automatiquement et préviennent les personnes qui les suivent."
     },
+    "events": {
+      "title": "Événements",
+      "summary": "Recueillez les photos et les vidéos d’invités sans compte, et examinez-les avant qu’elles rejoignent la bibliothèque."
+    },
     "app-passwords": {
       "title": "Mots de passe d’app",
       "summary": "Pourquoi le Finder et Windows se connectent avec un mot de passe d’app, et comment en créer un."
