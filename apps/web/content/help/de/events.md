@@ -55,4 +55,6 @@ Nur Eigentümer und Administratoren sehen die Namen, E-Mail-Adressen und Handynu
 
 Ein Event schließt sich zu seinem Enddatum oder wenn du im Menü **⋯** **Event schließen** wählst. Danach können Gäste nichts mehr senden, aber du kannst weiter prüfen. **Wieder öffnen** öffnet es erneut, mit einem neuen Enddatum, wenn das alte vorbei ist.
 
+Einige Zeit nach dem Ende eines Events (30 Tage, sofern der Administrator des Servers nichts anderes eingestellt hat) werden die E-Mail-Adressen und Handynummern der Gäste gelöscht. Die Namen bleiben, du siehst also weiterhin, wer welche Datei geschickt hat.
+
 **Event löschen** entfernt es mit seinen Gästen und den Dateien, die auf Prüfung warten. Ein Event mit freigegebenen Dateien kann nicht gelöscht werden, weil die Absender dieser Dateien nur über das Event bekannt sind: Schließe es stattdessen.

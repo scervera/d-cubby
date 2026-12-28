@@ -55,4 +55,6 @@ Solo proprietari e amministratori vedono nomi, indirizzi email e numeri di cellu
 
 Un evento si chiude alla data di chiusura, oppure quando scegli **Chiudi evento** dal menu **⋯**. Dopo la chiusura gli ospiti non possono più inviare nulla, ma tu puoi continuare a controllare i file. **Riapri** lo riapre, con una nuova data di chiusura se quella vecchia è passata.
 
+Qualche tempo dopo la chiusura di un evento (30 giorni, a meno che l’amministratore del server non abbia scelto un altro numero), gli indirizzi email e i numeri di cellulare degli ospiti vengono cancellati. I nomi restano, quindi vedi sempre chi ha inviato ogni file.
+
 **Elimina evento** lo rimuove insieme ai suoi ospiti e ai file in attesa di controllo. Un evento con file approvati non può essere eliminato, perché chi ha inviato quei file è noto solo attraverso di esso: chiudilo invece.

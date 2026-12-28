@@ -30,7 +30,8 @@ module EventPresenter
 
   def guest(guest)
     guest.slice(:id, :name, :email, :mobile, :confirmed_channel, :removed_at, :created_at)
-         .merge(email_confirmed: guest.confirmed_channel == "email", mobile_confirmed: guest.confirmed_channel == "sms")
+         .merge(email_confirmed: guest.confirmed_channel == "email", mobile_confirmed: guest.confirmed_channel == "sms",
+                contact_erased: guest.contact_erased?)
   end
 
   def submission(submission, user)

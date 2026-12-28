@@ -55,4 +55,6 @@ Solo los propietarios y administradores ven los nombres, los correos electrónic
 
 Un evento se cierra en su fecha de cierre, o cuando eliges **Cerrar evento** en su menú **⋯**. Después, los invitados no pueden enviar nada, pero tú puedes seguir revisando. **Reabrir** lo abre de nuevo, con una nueva fecha de cierre si la anterior ya pasó.
 
+Un tiempo después de que cierra un evento (30 días, salvo que el administrador del servidor haya elegido otro número), se borran los correos y los números de móvil de los invitados. Sus nombres se quedan, así que sigues viendo quién envió cada archivo.
+
 **Eliminar evento** lo elimina junto con sus invitados y los archivos pendientes de revisión. Un evento con archivos aprobados no se puede eliminar, porque solo se conoce a quienes enviaron esos archivos a través de él: ciérralo en su lugar.

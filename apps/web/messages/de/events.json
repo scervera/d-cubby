@@ -112,7 +112,8 @@
     "email": "E-Mail",
     "mobile": "Handy",
     "confirmed": "Bestätigt",
-    "unconfirmed": "Nicht bestätigt"
+    "unconfirmed": "Nicht bestätigt",
+    "erased": "E-Mail-Adresse und Handynummer wurden nach dem Ende des Events gelöscht"
   },
   "guests": {
     "name": "Name",

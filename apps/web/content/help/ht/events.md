@@ -55,4 +55,6 @@ Se sèlman pwopriyetè ak administratè ki wè non, adrès imèl ak nimewo telef
 
 Yon evènman fèmen nan dat fèmti li a, oswa lè ou chwazi **Fèmen evènman** nan meni **⋯** li a. Apre sa envite yo pa ka voye anyen, men ou ka kontinye revize. **Louvri ankò** louvri l ankò, ak yon nouvo dat fèmti si ansyen an pase.
 
+Kèk tan apre yon evènman fèmen (30 jou, sòf si administratè sèvè a te chwazi yon lòt kantite), imèl ak nimewo telefòn mobil envite yo efase. Non yo rete, kidonk ou toujou wè kiyès ki voye chak fichye.
+
 **Efase evènman** retire l ak envite li yo ak fichye k ap tann revizyon yo. Yo pa ka efase yon evènman ki gen fichye apwouve, paske se sèlman grasa li yo konnen ki moun ki voye fichye sa yo: fèmen l olye de sa.

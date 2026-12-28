@@ -112,7 +112,8 @@
     "email": "Correo",
     "mobile": "Móvil",
     "confirmed": "Confirmado",
-    "unconfirmed": "Sin confirmar"
+    "unconfirmed": "Sin confirmar",
+    "erased": "El correo y el móvil se borraron después de que cerró el evento"
   },
   "guests": {
     "name": "Nombre",

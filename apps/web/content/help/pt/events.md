@@ -55,4 +55,6 @@ Só proprietários e administradores veem os nomes, e-mails e números de celula
 
 Um evento é encerrado na data de encerramento, ou quando você escolhe **Encerrar evento** no menu **⋯**. Depois disso, os convidados não podem enviar nada, mas você pode continuar revisando. **Reabrir** abre o evento de novo, com uma nova data de encerramento se a antiga já tiver passado.
 
+Algum tempo depois que um evento é encerrado (30 dias, a menos que o administrador do servidor tenha escolhido outro número), os e-mails e os números de celular dos convidados são apagados. Os nomes ficam, então você continua vendo quem enviou cada arquivo.
+
 **Excluir evento** o remove junto com seus convidados e os arquivos aguardando revisão. Um evento com arquivos aprovados não pode ser excluído, porque só se sabe quem enviou esses arquivos por meio dele: encerre-o.

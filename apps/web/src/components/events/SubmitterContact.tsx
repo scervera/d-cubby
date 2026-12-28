@@ -18,6 +18,8 @@ export default function SubmitterContact({ submitter }: { submitter: Submitter }
       </li>
     )
 
+  if (submitter.contact_erased) return <p className="text-meta">{t('erased')}</p>
+
   return (
     <ul className="space-y-1">
       {row('email', submitter.email, submitter.email_confirmed)}

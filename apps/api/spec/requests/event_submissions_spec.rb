@@ -237,4 +237,37 @@ RSpec.describe "Event submissions", :events, type: :request do
     expect(EventSignup.pluck(:email)).to eq([ "ada@example.com" ])
     expect(EventCodeSend.count).to eq(0)
   end
+
+  it "erases guests' contact details once the event has been closed for the retention days" do
+    submit_photo(headers)
+    guest = EventGuest.last
+    other = create_event(name: "Still Open")
+    sign_up(other, email: "bea@example.com")
+    confirm(json["signup"], emailed_code)
+    event.close!
+
+    travel(29.days) { EventHousekeepingJob.perform_now }
+    expect(guest.reload).to have_attributes(email: "ada@example.com", contact_erased?: false)
+
+    travel(31.days) { EventHousekeepingJob.perform_now }
+    expect(guest.reload).to have_attributes(name: "Ada Guest", email: nil, mobile: nil, contact_erased?: true)
+    expect(EventPresenter.guest(guest)).to include("email" => nil, contact_erased: true, email_confirmed: true)
+    expect(EventSignup.where(event: event).pluck(:email, :mobile).flatten.compact).to eq([])
+    expect(EventGuest.find_by(event: other).email).to eq("bea@example.com")
+    expect(guest.submissions.count).to eq(1)
+
+    # Each day after that changes nothing more.
+    expect { travel(32.days) { EventHousekeepingJob.perform_now } }.not_to(change { guest.reload.updated_at })
+  end
+
+  it "keeps contact details for the days EVENT_CONTACT_RETENTION_DAYS sets" do
+    submit_photo(headers)
+    event.update!(closes_at: 1.hour.from_now)
+    with_env("EVENT_CONTACT_RETENTION_DAYS" => "5") do
+      travel(5.days) { EventHousekeepingJob.perform_now }
+      expect(EventGuest.last.contact_erased?).to be(false)
+      travel(6.days + 2.hours) { EventHousekeepingJob.perform_now }
+      expect(EventGuest.last.contact_erased?).to be(true)
+    end
+  end
 end
