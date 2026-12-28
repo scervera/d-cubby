@@ -86,11 +86,13 @@ RSpec.describe "Event submissions", :events, type: :request do
 
     it "refuses files while the disk is nearly full, and says so" do
       allow(FreeSpace).to receive(:bytes).and_return(12.gigabytes)
-      announce(headers, size: 1.gigabyte)
-      expect(response).to have_http_status(:created)
-      # The file on its way counts, and each file is on the disk twice for a moment.
-      announce(headers, size: 1.gigabyte)
-      expect(response).to have_http_status(:insufficient_storage)
+      with_env("STORAGE_PROVIDER" => "local") do
+        announce(headers, size: 1.gigabyte)
+        expect(response).to have_http_status(:created)
+        # The file on its way counts, and each file is on the disk twice for a moment.
+        announce(headers, size: 1.gigabyte)
+        expect(response).to have_http_status(:insufficient_storage)
+      end
       expect(json["code"]).to eq("server_full")
       with_env("STORAGE_PROVIDER" => "s3") { announce(headers, size: 1.gigabyte) }
       expect(response).to have_http_status(:created)
