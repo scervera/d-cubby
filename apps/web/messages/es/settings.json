@@ -158,6 +158,11 @@
       "title": "Correo electrónico",
       "description": "Invitaciones y restablecimiento de contraseñas. Opcional."
     },
+    "sms": {
+      "title": "Mensajes de texto",
+      "description": "Códigos de confirmación para los invitados de Eventos. Opcional.",
+      "checkHint": "La prueba solo comprueba los ajustes. Para enviar un mensaje de prueba, ejecuta dcubby check --test-mobile +15551234567 en el servidor."
+    },
     "ai": {
       "title": "Etiquetado automático con IA",
       "description": "Sugiere etiquetas para las imágenes nuevas. Opcional."
@@ -180,7 +185,9 @@
       "location": "Ubicación",
       "domain": "Dominio",
       "drop_address": "Dirección de las carpetas de entrega",
-      "certificate_ends": "El certificado vence"
+      "certificate_ends": "El certificado vence",
+      "country_codes": "Países",
+      "missing": "Ajustes que faltan"
     },
     "backups": {
       "title": "Copias de seguridad",

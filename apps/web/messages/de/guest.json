@@ -1,0 +1,99 @@
+{
+  "metaTitle": "Fotos teilen: {event}",
+  "metaDescription": "{organization} lädt dich ein, deine Fotos und Videos beizusteuern.",
+  "invitedBy": "{organization} lädt dich ein, deine Fotos und Videos zu teilen",
+  "openUntil": "Offen bis {date}",
+  "poweredBy": "Bereitgestellt von D-cubby",
+  "loadFailed": "Die Einladung konnte nicht geladen werden. Prüfe deine Verbindung.",
+  "tryAgain": "Erneut versuchen",
+  "notFoundTitle": "Einladung nicht gefunden",
+  "notFound": "Prüfe, ob du den ganzen Link geöffnet hast, oder bitte um einen neuen.",
+  "closedTitle": "Dieses Event ist geschlossen",
+  "closed": "Es nimmt keine Fotos und Videos mehr an. Danke fürs Mitmachen.",
+  "onPhone": {
+    "title": "Fotos auf deinem Handy?",
+    "body": "Richte die Kamera deines Handys auf diesen Code, um diese Seite dort zu öffnen.",
+    "qrAlt": "QR-Code, der diese Seite öffnet"
+  },
+  "signup": {
+    "title": "Einladung annehmen",
+    "name": "Dein Name",
+    "mobile": "Handynummer",
+    "mobilePlaceholder": "+49 151 23456789",
+    "email": "E-Mail",
+    "contactEither": "Gib eine Handynummer, eine E-Mail-Adresse oder beides ein. Wir senden dir einen Code, um zu bestätigen, dass sie dir gehört.",
+    "contactEmail": "Gib deine E-Mail-Adresse ein. Wir senden dir einen Code, um zu bestätigen, dass sie dir gehört. Die Handynummer ist optional.",
+    "contactMobile": "Gib deine Handynummer ein. Wir schicken dir einen Code per SMS, um zu bestätigen, dass sie dir gehört. Die E-Mail-Adresse ist optional.",
+    "privacy": "Dein Name und deine Kontaktdaten sind nur für die Administratoren der Organisation sichtbar.",
+    "terms": "Teilnahmebedingungen",
+    "acceptTerms": "Ich stimme den Teilnahmebedingungen zu",
+    "acceptTexts": "Ich bin einverstanden, einen Bestätigungscode per SMS an diese Nummer zu erhalten",
+    "acceptTextsHint": "Es können Kosten für Nachrichten und Daten anfallen. Antworte STOP, um dich abzumelden.",
+    "submit": "Code senden"
+  },
+  "code": {
+    "title": "Gib deinen Code ein",
+    "sentSms": "Wir haben einen 6-stelligen Code per SMS an {contact} geschickt. Er gilt 10 Minuten.",
+    "sentEmail": "Wir haben einen 6-stelligen Code per E-Mail an {contact} geschickt. Er gilt 10 Minuten.",
+    "label": "Code",
+    "submit": "Bestätigen",
+    "resend": "Neuen Code senden",
+    "resendIn": "Neuen Code senden in {seconds} s",
+    "resent": "Wir haben einen neuen Code gesendet. Der frühere gilt nicht mehr.",
+    "change": "Meine Angaben ändern"
+  },
+  "upload": {
+    "title": "Füge deine Fotos und Videos hinzu",
+    "hello": "Hallo {name}. Wähle so viele aus, wie du möchtest. Sie werden zur Prüfung an {organization} gesendet.",
+    "choose": "Fotos und Videos auswählen",
+    "chooseMore": "Mehr auswählen",
+    "keepOpen": "Lass diese Seite offen, bis alles gesendet ist.",
+    "offline": "Keine Verbindung. Das Senden geht von selbst weiter, sobald du wieder online bist.",
+    "progress": "{done} von {total} gesendet",
+    "allSent": "Alles gesendet. Danke!",
+    "someFailed": "{count, plural, one {# Datei wurde nicht gesendet} other {# Dateien wurden nicht gesendet}}",
+    "earlier": "{count, plural, one {Du hast vorher # Datei gesendet.} other {Du hast vorher # Dateien gesendet.}}",
+    "limits": "Bis zu {files, number} Dateien, je {size}.",
+    "retry": "Erneut versuchen",
+    "retryFile": "Erneut versuchen: {name}",
+    "status": {
+      "waiting": "Wartet",
+      "sending": "Wird gesendet",
+      "paused": "Pausiert",
+      "checking": "Wird geprüft",
+      "sent": "Gesendet",
+      "failed": "Nicht gesendet"
+    }
+  },
+  "fileErrors": {
+    "too_big": "Größer als {size}",
+    "invalid": "Diese Datei kann nicht hinzugefügt werden",
+    "not_media": "Es können nur Fotos und Videos hinzugefügt werden",
+    "refused": "Es können nur Fotos und Videos hinzugefügt werden",
+    "empty": "Diese Datei ist leer",
+    "too_many_files": "Du hast das Limit von {files, number} Dateien erreicht",
+    "unreadable": "Dein Gerät konnte diese Datei nicht öffnen. Wähle sie erneut aus.",
+    "server_full": "Der Server der Organisation hat keinen Platz mehr. Versuche es später erneut.",
+    "other": "Etwas ist schiefgelaufen"
+  },
+  "fields": {
+    "name": "Gib deinen Namen ein.",
+    "email": "Prüfe die E-Mail-Adresse.",
+    "mobile": "Prüfe die Nummer und gib die Landesvorwahl an, zum Beispiel +49. Dieser Server sendet vielleicht nicht in jedes Land SMS.",
+    "terms_accepted_at": "Stimme den Teilnahmebedingungen zu, um mitzumachen.",
+    "texts_accepted_at": "Stimme dem Erhalt einer SMS zu, oder lass die Handynummer leer und nutze E-Mail."
+  },
+  "errors": {
+    "contact_needed": "Gib eine Handynummer oder E-Mail-Adresse ein, an die wir einen Code senden können.",
+    "terms_changed": "Die Teilnahmebedingungen haben sich geändert. Lies sie und stimme erneut zu.",
+    "not_sent": "Der Code konnte nicht gesendet werden. Prüfe deine Eingabe oder versuche es später erneut.",
+    "too_many": "Es wurden zu viele Codes angefordert. Versuche es später erneut.",
+    "wrong_code": "Dieser Code ist falsch oder abgelaufen.",
+    "already_confirmed": "Diese Anmeldung ist schon bestätigt. Beginne von vorn, um dieses Gerät zu verwenden.",
+    "not_found": "Diese Anmeldung ist abgelaufen. Beginne von vorn.",
+    "removed": "Du kannst keine Dateien an dieses Event senden.",
+    "signed_out": "Dieses Gerät wurde abgemeldet. Melde dich erneut an, um weitere Dateien zu senden.",
+    "network": "Keine Verbindung. Prüfe sie und versuche es erneut.",
+    "other": "Etwas ist schiefgelaufen. Versuche es erneut."
+  }
+}

@@ -51,17 +51,8 @@ module NetworkDrops
 
   def app_url = ENV["APP_URL"].to_s.chomp("/")
 
-  # Bytes free for drops, or nil when it can't be read. `df -Pk` works with GNU and BusyBox,
-  # and no shell is involved.
-  def free_bytes(path = root)
-    out, status = Open3.capture2("df", "-Pk", path.to_s, err: File::NULL)
-    return unless status.success?
-
-    available_kb = out.lines.last.to_s.split[3]
-    Integer(available_kb, exception: false)&.*(1024)
-  rescue SystemCallError
-    nil
-  end
+  # Bytes free for drops, or nil when it can't be read.
+  def free_bytes(path = root) = FreeSpace.bytes(path)
 
   # Space left free on the drop volume: an upload that would go below it gets 507.
   def reserve_bytes = ENV.fetch("DROP_MIN_FREE_GB", "2").to_f.gigabytes

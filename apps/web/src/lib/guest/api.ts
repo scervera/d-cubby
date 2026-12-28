@@ -73,10 +73,13 @@ async function request<T>(method: string, path: string, { token, json, body, sig
   return data as T
 }
 
+/** The page's language, so the code arrives in it. */
+const pageLocale = () => (typeof document === 'undefined' ? '' : document.documentElement.lang)
+
 export const guestApi = {
   event: (token: string) => request<{ event: GuestEvent }>('GET', `/events/${encodeURIComponent(token)}`).then((r) => r.event),
-  signUp: (token: string, input: SignupInput) => request<PendingSignup>('POST', `/events/${encodeURIComponent(token)}/signups`, { json: input }),
-  resendCode: (signup: string) => request<PendingSignup>('POST', `/signups/${signup}/code`),
+  signUp: (token: string, input: SignupInput) => request<PendingSignup>('POST', `/events/${encodeURIComponent(token)}/signups`, { json: { ...input, locale: pageLocale() } }),
+  resendCode: (signup: string) => request<PendingSignup>('POST', `/signups/${signup}/code`, { json: { locale: pageLocale() } }),
   confirm: (signup: string, code: string) => request<{ token: string; name: string }>('POST', `/signups/${signup}/confirm`, { json: { code } }),
   submissions: (token: string) => request<{ submissions: GuestSubmission[] }>('GET', '/submissions', { token }).then((r) => r.submissions),
   submission: (token: string, id: number) => request<{ submission: GuestSubmission }>('GET', `/submissions/${id}`, { token }).then((r) => r.submission),

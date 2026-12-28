@@ -129,6 +129,13 @@ describe('GuestUploader', () => {
     expect(items).toMatchObject([{ status: 'sent' }, { status: 'failed', error: 'not_media' }, { status: 'sent' }])
   })
 
+  it('tells the guest when the server is full, instead of waiting', async () => {
+    server.announceError = new GuestApiError('server_full', 507)
+    uploader.add([file('a')])
+    await until(allDone)
+    expect(items).toMatchObject([{ status: 'failed', error: 'server_full' }])
+  })
+
   it('stops when the guest is signed out', async () => {
     server.announceError = new GuestApiError('signed_out', 401)
     uploader.add([file('a'), file('b')])

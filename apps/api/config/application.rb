@@ -49,6 +49,12 @@ module DCubby
     # Middleware like session, flash, cookies can be added back manually.
     # Skip views, helpers and assets when generating a new resource.
     config.api_only = true
+
+    # Guests' emails and texts are in their language (config/locales/events). Missing
+    # strings fall back to English.
+    config.i18n.available_locales = %w[en es pt ht fr de it]
+    config.i18n.load_path += Dir[Rails.root.join("config/locales/**/*.yml")]
+    config.i18n.fallbacks = [ :en ]
     config.active_job.queue_adapter = :solid_queue
 
     # STORAGE_PROVIDER=local|s3 (see config/storage.yml).

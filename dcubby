@@ -13,7 +13,8 @@
 #   dcubby reconfigure --specify   pick one group of settings from a list (address, email,
 #                                  backups…) and change only that
 #   dcubby watchers                attach folders for watched folders (only those questions)
-#   dcubby check [--test-email A]  live-test storage, email, AI and face detection
+#   dcubby check [--test-email A] [--test-mobile N]
+#                                 live-test storage, email, texts, AI and face detection
 #   dcubby ca-cert [FILE]          LAN HTTPS: save the root certificate each computer must
 #                                  trust (default ./d-cubby-root-ca.crt) and show its fingerprint
 #   dcubby license add KEY         switch to the Licensed Edition (business use, and

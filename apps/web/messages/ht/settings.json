@@ -158,6 +158,11 @@
       "title": "Imèl",
       "description": "Envitasyon ak reyinisyalizasyon modpas. Opsyonèl."
     },
+    "sms": {
+      "title": "Mesaj tèks",
+      "description": "Kòd konfimasyon pou envite Evènman yo. Opsyonèl.",
+      "checkHint": "Tès la verifye paramèt yo sèlman. Pou voye yon tèks tès, egzekite dcubby check --test-mobile +15551234567 sou sèvè a."
+    },
     "ai": {
       "title": "Etikètaj otomatik ak AI",
       "description": "Sijere etikèt pou nouvo imaj yo. Opsyonèl."
@@ -180,7 +185,9 @@
       "location": "Kote",
       "domain": "Domèn",
       "drop_address": "Adrès dosye depo yo",
-      "certificate_ends": "Sètifika a fini"
+      "certificate_ends": "Sètifika a fini",
+      "country_codes": "Peyi",
+      "missing": "Paramèt ki manke"
     },
     "backups": {
       "title": "Sovgad",

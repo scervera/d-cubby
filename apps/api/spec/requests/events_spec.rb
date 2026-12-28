@@ -104,6 +104,14 @@ RSpec.describe "Managing events", :events, type: :request do
       expect(mail.attachments.first.decoded).to start_with("\x89PNG".b)
     end
 
+    it "writes in the organization's language" do
+      event = create_event
+      event.organization.update!(default_locale: "it")
+      invite(event, [ "ann@example.com" ])
+      expect(mails.last.subject).to eq(I18n.t("event_mailer.invitation.subject", event: event.name, locale: :it)).and(not_start_with("Share"))
+      expect(mails.last.html_part.decoded).to include(I18n.t("event_mailer.invitation.button", locale: :it))
+    end
+
     it "keeps the addresses out of the log" do
       log = StringIO.new
       logger = ActiveJob::Base.logger

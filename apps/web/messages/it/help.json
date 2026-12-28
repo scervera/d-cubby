@@ -30,6 +30,10 @@
       "title": "Zone di rilascio",
       "summary": "Pagine di caricamento che applicano i tag ai file in automatico e avvisano chi le segue."
     },
+    "events": {
+      "title": "Eventi",
+      "summary": "Raccogli foto e video da ospiti senza account e controllali prima che entrino nella libreria."
+    },
     "app-passwords": {
       "title": "Password per app",
       "summary": "Perché Finder e Windows accedono con una password per app e come crearla."

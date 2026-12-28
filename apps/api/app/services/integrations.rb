@@ -57,7 +57,9 @@ module Integrations
   end
 
   def sms_status
-    { configured: Sms.enabled?, provider: Sms.provider, from: ENV["SMS_FROM"].presence }
+    { configured: Sms.enabled?, provider: Sms.provider, from: ENV["SMS_FROM"].presence,
+      country_codes: (Sms.country_codes.map { |code| "+#{code}" }.join(", ") if Sms.provider),
+      missing: Sms.missing_settings.join(", ").presence }
   end
 
   def ai_status

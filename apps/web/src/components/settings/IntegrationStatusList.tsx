@@ -7,10 +7,11 @@ import { CheckCircleIcon, XCircleIcon } from '@heroicons/react/24/outline'
 import Badge from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { LoadingBlock } from '@/components/ui/Spinner'
+import { useAppConfig } from '@/hooks/useAppConfig'
 import { api, apiErrorMessage } from '@/lib/api'
 import { API_ENDPOINTS } from '@/lib/config'
 
-type IntegrationName = 'cloudflare' | 'tunnel' | 'storage' | 'smtp' | 'ai' | 'faces' | 'backups' | 'offsite'
+type IntegrationName = 'cloudflare' | 'tunnel' | 'storage' | 'smtp' | 'sms' | 'ai' | 'faces' | 'backups' | 'offsite'
 
 interface IntegrationStatus {
   configured: boolean
@@ -22,7 +23,7 @@ interface CheckResult {
   message: string
 }
 
-const ORDER: IntegrationName[] = ['cloudflare', 'tunnel', 'storage', 'backups', 'offsite', 'smtp', 'ai', 'faces']
+const ORDER: IntegrationName[] = ['cloudflare', 'tunnel', 'storage', 'backups', 'offsite', 'smtp', 'sms', 'ai', 'faces']
 // Shown only on servers set up that way.
 const HIDDEN_WHEN_OFF: IntegrationName[] = ['cloudflare', 'tunnel']
 // Details shown per integration (never secrets; the API doesn't send any).
@@ -31,6 +32,7 @@ const DETAILS: Record<IntegrationName, string[]> = {
   tunnel: ['domain', 'port'],
   storage: ['provider', 'bucket', 'endpoint', 'region'],
   smtp: ['host', 'port', 'from'],
+  sms: ['provider', 'from', 'country_codes', 'missing'],
   ai: ['provider', 'model', 'error'],
   faces: ['provider', 'region'],
   backups: ['folder'],
@@ -43,6 +45,7 @@ const DETAILS: Record<IntegrationName, string[]> = {
  */
 export default function IntegrationStatusList() {
   const t = useTranslations('settings.system')
+  const { config } = useAppConfig()
   const [status, setStatus] = useState<Record<IntegrationName, IntegrationStatus> | null>(null)
   const [version, setVersion] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -79,16 +82,19 @@ export default function IntegrationStatusList() {
   if (!status) return <LoadingBlock label={t('loading')} />
 
   const optional = (name: IntegrationName) => name !== 'storage'
+  // Texts are only for Events, which can be turned off.
+  const shown = (name: IntegrationName) =>
+    status[name] && (name !== 'sms' || config?.features.events) && (status[name].configured || !HIDDEN_WHEN_OFF.includes(name))
 
   return (
     <div className="space-y-4">
       <ul className="divide-y divide-line">
-        {ORDER.filter((name) => status[name] && (status[name].configured || !HIDDEN_WHEN_OFF.includes(name))).map((name) => {
+        {ORDER.filter(shown).map((name) => {
           const item = status[name]
           const result = results[name]
           // Details describe a configured service (or why it isn't working), not leftovers.
           const details = DETAILS[name]
-            .filter((key) => item.configured || key === 'error')
+            .filter((key) => item.configured || key === 'error' || key === 'missing')
             .map((key) => [key, item[key]] as const)
             .filter(([, value]) => value !== null && value !== undefined && value !== '')
           return (
@@ -113,6 +119,7 @@ export default function IntegrationStatusList() {
                     ))}
                   </dl>
                 )}
+                {name === 'sms' && item.configured && <p className="mt-2 text-xs text-subtle">{t('sms.checkHint')}</p>}
                 {name === 'cloudflare' && item.certificate_warning === true && (
                   <p className="mt-2 text-sm text-warning-text">{t('cloudflare.certificateWarning')}</p>
                 )}

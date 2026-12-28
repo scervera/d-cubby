@@ -8,7 +8,7 @@ module Events
     PER_IP_HOUR = 100
     PER_EVENT_DAY = 500
 
-    def self.per_server_day = ENV.fetch("EVENT_CODES_PER_DAY", 1000).to_i
+    def self.per_server_day = (ENV["EVENT_CODES_PER_DAY"].presence || 1000).to_i
 
     # Counts a code that is about to be sent; false when a limit is reached.
     def self.claim(event:, contact:, ip:) = new(event, contact, ip).claim

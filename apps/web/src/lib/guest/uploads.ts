@@ -193,7 +193,9 @@ export class GuestUploader {
         this.update(key, { status: 'sending' })
         return result
       } catch (error) {
-        const temporary = error instanceof GuestApiError && (error.code === 'network' || error.status >= 500 || error.status === 429)
+        // A full server needs someone to make room: the guest is told, and can try again.
+        const temporary =
+          error instanceof GuestApiError && error.code !== 'server_full' && (error.code === 'network' || error.status >= 500 || error.status === 429)
         if (!temporary) throw error
         this.update(key, { status: 'paused' })
         await this.pause(retryDelay(tries), true)

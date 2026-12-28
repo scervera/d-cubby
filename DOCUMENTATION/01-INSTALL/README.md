@@ -468,12 +468,16 @@ by uploading a small file the way a browser would, and tests it again every 10 m
 rule you add takes effect without a restart. To send every upload through the server
 anyway, set `S3_DIRECT_UPLOADS=false` in `.env` and run `dcubby restart`.
 
+## Text messages (for Events)
+
+Events let guests without an account send photos and videos, after confirming a code sent by text or email. Texts need an account with Telnyx, Twilio or Plivo: see [Text messages for Events](text-messages.md). Events are still being finished, so they're off unless `.env` has `EVENTS_ENABLED='true'`.
+
 ## Everyday commands
 
 | Task | Command |
 |------|---------|
 | Change settings | `dcubby reconfigure` (all of them, in order) · `dcubby reconfigure --specify` (pick one group, such as email or backups) |
-| Test storage, email, AI and faces (and, behind Cloudflare, the proxy and certificate) | `dcubby check --test-email you@example.org` |
+| Test storage, email, texts, AI and faces (and, behind Cloudflare, the proxy and certificate) | `dcubby check --test-email you@example.org --test-mobile +15551234567` |
 | LAN HTTPS: save the certificate computers must trust | `dcubby ca-cert` (or `http://<address>/trust` on each computer) |
 | Upgrade | `dcubby upgrade` |
 | Status / logs | `dcubby status` · `dcubby logs` |
