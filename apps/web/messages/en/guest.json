@@ -73,6 +73,7 @@
     "empty": "This file is empty",
     "too_many_files": "You've reached the limit of {files, number} files",
     "unreadable": "Your device couldn't open this file. Choose it again.",
+    "server_full": "The organization's server is out of space. Try again later.",
     "other": "Something went wrong"
   },
   "fields": {

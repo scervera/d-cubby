@@ -67,6 +67,31 @@ RSpec.describe "Event submissions", :events, type: :request do
       expect(json["code"]).to eq("too_many_files")
     end
 
+    it "refuses files while the disk is nearly full, and says so" do
+      allow(FreeSpace).to receive(:bytes).and_return(12.gigabytes)
+      announce(headers, size: 1.gigabyte)
+      expect(response).to have_http_status(:created)
+      # The file on its way counts, and each file is on the disk twice for a moment.
+      announce(headers, size: 1.gigabyte)
+      expect(response).to have_http_status(:insufficient_storage)
+      expect(json["code"]).to eq("server_full")
+      with_env("STORAGE_PROVIDER" => "s3") { announce(headers, size: 1.gigabyte) }
+      expect(response).to have_http_status(:created)
+
+      allow(FreeSpace).to receive(:bytes).and_return(nil)
+      announce(headers, size: 1.gigabyte)
+      expect(response).to have_http_status(:created)
+    end
+
+    it "keeps what arrived when the disk fills up during an upload" do
+      announce(headers, size: jpeg.bytesize)
+      id = json["submission"]["id"]
+      allow_any_instance_of(Events::Upload).to receive(:append).and_raise(Errno::ENOSPC)
+      send_chunk(headers, id, jpeg)
+      expect(response).to have_http_status(:insufficient_storage)
+      expect(EventSubmission.find(id)).to be_uploading
+    end
+
     it "keeps guests away from each other's files" do
       submission = submit_photo(headers)
       other = guest_headers(event, email: "ben@example.com")

@@ -28,7 +28,10 @@ module Api
             end
 
             submission = @guest.submissions.new(params.permit(:client_id, :filename, :byte_size).merge(event: @signup.event))
-            next render_error(:invalid, submission.errors.full_messages.to_sentence, details: submission.errors.to_hash) unless submission.save
+            next render_error(:invalid, submission.errors.full_messages.to_sentence, details: submission.errors.to_hash) unless submission.valid?
+            next render_server_full unless Events::DiskSpace.room_for?(submission.byte_size)
+
+            submission.save!
 
             render_submission(submission, :created)
           end
@@ -47,6 +50,10 @@ module Api
 
           finish(submission) if submission.upload.complete?
           render_submission(submission.reload)
+        rescue Errno::ENOSPC
+          # What arrived stays; the device goes on from received_bytes when there's room.
+          Rails.logger.error "Events: the disk is full, a guest's upload stopped"
+          render_server_full
         end
 
         private
@@ -63,6 +70,8 @@ module Api
           changed = EventSubmission.where(id: submission.id, status: "uploading").update_all(status: "processing", updated_at: Time.current)
           EventSubmissionJob.perform_later(submission.id) if changed == 1
         end
+
+        def render_server_full = render_error(:server_full, "The server is out of space. Try again later.", :insufficient_storage)
 
         def render_submission(submission, status = :ok)
           render json: { submission: EventPresenter.own_submission(submission) }, status: status
