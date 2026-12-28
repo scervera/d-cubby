@@ -74,6 +74,7 @@
     "too_many_files": "Du hast das Limit von {files, number} Dateien erreicht",
     "unreadable": "Dein Gerät konnte diese Datei nicht öffnen. Wähle sie erneut aus.",
     "server_full": "Der Server der Organisation hat keinen Platz mehr. Versuche es später erneut.",
+    "not_processed": "Der Server konnte diese Datei nicht verarbeiten. Sende sie noch einmal.",
     "other": "Etwas ist schiefgelaufen"
   },
   "fields": {

@@ -9,7 +9,7 @@ import { formatBytes } from '@/lib/format'
 import { guestApi, GuestApiError, type GuestEvent } from '@/lib/guest/api'
 import { GuestUploader, type UploadItem } from '@/lib/guest/uploads'
 
-const FILE_ERRORS = ['too_big', 'invalid', 'not_media', 'refused', 'empty', 'too_many_files', 'unreadable', 'server_full'] as const
+const FILE_ERRORS = ['too_big', 'invalid', 'not_media', 'refused', 'empty', 'too_many_files', 'unreadable', 'server_full', 'not_processed'] as const
 /** Sending these again would fail again. */
 const HOPELESS = ['too_big', 'not_media', 'refused', 'empty']
 

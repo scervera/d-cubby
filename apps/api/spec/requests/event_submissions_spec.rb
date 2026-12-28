@@ -45,8 +45,25 @@ RSpec.describe "Event submissions", :events, type: :request do
 
     it "goes by what a file contains, not its name" do
       submission = submit_photo(headers, body: "<html><script>alert(1)</script></html>", filename: "party.jpg")
-      expect(submission).to have_attributes(status: "failed")
+      expect(submission).to have_attributes(status: "failed", error: "not_media")
       expect(submission.file).not_to be_attached
+    end
+
+    it "tells the guest to send a file again when it can't be processed" do
+      allow(Marcel::MimeType).to receive(:for).and_raise(Errno::EIO)
+      # submit_photo runs the job and each of its tries.
+      submission = submit_photo(headers)
+      expect(submission.reload).to have_attributes(status: "failed", error: "not_processed")
+      expect(submission.upload.path).not_to exist
+      get "/api/v1/guest/submissions/#{submission.id}", headers: headers
+      expect(json["submission"]).to include("status" => "failed", "error" => "not_processed")
+    end
+
+    it "gives up on a file stuck in processing" do
+      submission = submit_photo(headers)
+      submission.update_columns(status: "processing", updated_at: 2.days.ago)
+      EventHousekeepingJob.perform_now
+      expect(submission.reload).to have_attributes(status: "failed", error: "not_processed")
     end
 
     it "starts over when a failed file is sent again" do
@@ -69,11 +86,13 @@ RSpec.describe "Event submissions", :events, type: :request do
 
     it "refuses files while the disk is nearly full, and says so" do
       allow(FreeSpace).to receive(:bytes).and_return(12.gigabytes)
-      announce(headers, size: 1.gigabyte)
-      expect(response).to have_http_status(:created)
-      # The file on its way counts, and each file is on the disk twice for a moment.
-      announce(headers, size: 1.gigabyte)
-      expect(response).to have_http_status(:insufficient_storage)
+      with_env("STORAGE_PROVIDER" => "local") do
+        announce(headers, size: 1.gigabyte)
+        expect(response).to have_http_status(:created)
+        # The file on its way counts, and each file is on the disk twice for a moment.
+        announce(headers, size: 1.gigabyte)
+        expect(response).to have_http_status(:insufficient_storage)
+      end
       expect(json["code"]).to eq("server_full")
       with_env("STORAGE_PROVIDER" => "s3") { announce(headers, size: 1.gigabyte) }
       expect(response).to have_http_status(:created)

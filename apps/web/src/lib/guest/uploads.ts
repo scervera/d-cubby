@@ -8,7 +8,7 @@ export interface UploadItem {
   size: number
   sentBytes: number
   status: UploadStatus
-  /** Why it failed: an API error code, "too_big", "not_media" or "refused". */
+  /** Why it failed: an API error code (the server's check gives "not_media" or "not_processed"), "too_big" or "refused". */
   error: string | null
 }
 
@@ -144,7 +144,7 @@ export class GuestUploader {
     if (!submission) return // stopped
 
     this.update(key, { sentBytes: file.size, status: submission.status === 'sent' ? 'sent' : 'checking' })
-    if (submission.status === 'failed') throw new GuestApiError('refused', 0)
+    if (submission.status === 'failed') throw new GuestApiError(submission.error ?? 'refused', 0)
     // The next file doesn't wait for the server to check this one.
     if (submission.status === 'processing') void this.awaitCheck(key, submission.id)
     else this.files.delete(key)
@@ -181,7 +181,7 @@ export class GuestUploader {
         this.files.delete(key)
         return this.update(key, { status: 'sent' })
       }
-      if (submission?.status === 'failed') return this.update(key, { status: 'failed', error: 'refused' })
+      if (submission?.status === 'failed') return this.update(key, { status: 'failed', error: submission.error ?? 'refused' })
     }
   }
 

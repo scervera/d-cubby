@@ -10,6 +10,7 @@ class FakeServer {
   submissions: (GuestSubmission & { data: Uint8Array })[] = []
   fail: { error: GuestApiError; arrives: number } | null = null
   checkResult: 'sent' | 'failed' = 'sent'
+  checkError: string | null = null
   announceError: GuestApiError | null = null
   chunks = 0
 
@@ -40,7 +41,7 @@ class FakeServer {
 
   submission = async (_token: string, id: number) => {
     const submission = this.submissions[id - 1]
-    if (submission.status === 'processing') submission.status = this.checkResult
+    if (submission.status === 'processing') Object.assign(submission, { status: this.checkResult, error: this.checkResult === 'failed' ? this.checkError : null })
     return { ...submission }
   }
 }
@@ -113,6 +114,14 @@ describe('GuestUploader', () => {
     await until(allDone)
     expect(items.map((item) => item.name)).toEqual(['IMG_1.jpg', 'IMG_1.jpg'])
     expect(server.submissions).toHaveLength(2)
+  })
+
+  it("says why the server's check failed", async () => {
+    server.checkResult = 'failed'
+    server.checkError = 'not_processed'
+    uploader.add([file('bad')])
+    await until(allDone)
+    expect(items).toMatchObject([{ status: 'failed', error: 'not_processed' }])
   })
 
   it('fails one file without stopping the others, and can retry it', async () => {
