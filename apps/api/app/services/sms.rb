@@ -6,13 +6,14 @@
 #   SMS_API_SECRET      Telnyx: API key; Twilio: API key secret; Plivo: Auth Token
 #   SMS_COUNTRY_CODES   countries to text, comma-separated (default 1: US, Canada, Caribbean)
 module Sms
-  # The provider refused a message. Has the HTTP status, never the response: it can quote
-  # the number.
+  # The provider refused a message. Has the HTTP status and the provider's reason (its error
+  # code and words), with phone numbers taken out; never the whole response.
   class Error < StandardError
-    attr_reader :status
+    attr_reader :status, :reason
 
-    def initialize(message, status: nil)
+    def initialize(message, status: nil, reason: nil)
       @status = status
+      @reason = reason
       super(message)
     end
   end

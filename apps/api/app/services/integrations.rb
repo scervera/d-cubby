@@ -31,11 +31,12 @@ module Integrations
   def check(name, **options)
     raise ArgumentError, "unknown check #{name}" unless NAMES.include?(name.to_s)
 
-    "Integrations::#{name.to_s.camelize}Check".constantize.new(**options).call
-  rescue ArgumentError
-    raise
-  rescue StandardError => e
-    Result.new(ok: false, message: "#{e.class}: #{e.message}")
+    begin
+      "Integrations::#{name.to_s.camelize}Check".constantize.new(**options).call
+    rescue StandardError => e
+      # Libraries' errors too (the mail gem raises ArgumentError for a missing password).
+      Result.new(ok: false, message: "#{e.class}: #{e.message}")
+    end
   end
 
   def storage_provider = ENV.fetch("STORAGE_PROVIDER", "local")

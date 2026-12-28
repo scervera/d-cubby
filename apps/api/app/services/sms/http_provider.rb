@@ -12,7 +12,26 @@ module Sms
       end
       return if response.is_a?(Net::HTTPSuccess)
 
-      raise Error.new("The text message provider refused the message (HTTP #{response.code})", status: response.code.to_i)
+      reason = self.class.reason(response.body)
+      raise Error.new("The text message provider refused the message (HTTP #{response.code}#{": #{reason}" if reason})",
+                      status: response.code.to_i, reason: reason)
+    end
+
+    # Why, in the provider's words: Telnyx {"errors": [{"code", "title", "detail"}]}, Twilio
+    # {"code", "message"}, Plivo {"error"}. Phone numbers are taken out, as the words can
+    # quote them.
+    def self.reason(body)
+      json = JSON.parse(body.to_s)
+      return unless json.is_a?(Hash)
+
+      error = Array(json["errors"]).first
+      text = if error.is_a?(Hash) then [ error["code"], error["title"], error["detail"] ]
+      elsif json["message"] then [ json["code"], json["message"] ]
+      else [ json["error"] ]
+      end
+      text.compact.join(" ").gsub(/\+?\d[\d\s().-]{6,}\d/, "[number]").squish.truncate(300).presence
+    rescue JSON::ParserError
+      nil
     end
 
     private
