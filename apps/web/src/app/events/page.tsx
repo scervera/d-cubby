@@ -58,7 +58,7 @@ export default function EventsPage() {
 
   return (
     <SharedLayout currentPage="events">
-      <PageHeader title={t('title')} description={admin ? t('subtitle') : t('subtitleReview')} actions={admin && createButton} />
+      <PageHeader title={t('title')} description={admin ? t('subtitle') : t('subtitleReview')} help="events" actions={admin && createButton} />
 
       {!events ? (
         <LoadingBlock />

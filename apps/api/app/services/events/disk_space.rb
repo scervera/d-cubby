@@ -6,7 +6,7 @@ module Events
   module DiskSpace
     module_function
 
-    def reserve_bytes = ENV.fetch("EVENT_MIN_FREE_GB", "10").to_f.gigabytes
+    def reserve_bytes = (ENV["EVENT_MIN_FREE_GB"].presence || 10).to_f.gigabytes
 
     def room_for?(byte_size)
       Upload.root.mkpath

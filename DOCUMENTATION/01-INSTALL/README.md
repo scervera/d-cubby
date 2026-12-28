@@ -468,6 +468,10 @@ by uploading a small file the way a browser would, and tests it again every 10 m
 rule you add takes effect without a restart. To send every upload through the server
 anyway, set `S3_DIRECT_UPLOADS=false` in `.env` and run `dcubby restart`.
 
+## Text messages (for Events)
+
+Events let guests without an account send photos and videos, after confirming a code sent by text or email. Texts need an account with Telnyx, Twilio or Plivo: see [Text messages for Events](text-messages.md). Events are still being finished, so they're off unless `.env` has `EVENTS_ENABLED='true'`.
+
 ## Everyday commands
 
 | Task | Command |

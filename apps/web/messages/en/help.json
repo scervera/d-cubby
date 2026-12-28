@@ -30,6 +30,10 @@
       "title": "Drop zones",
       "summary": "Upload pages that tag files automatically and notify the people who follow them."
     },
+    "events": {
+      "title": "Events",
+      "summary": "Collect photos and videos from guests without an account, and review them before they join the library."
+    },
     "app-passwords": {
       "title": "App passwords",
       "summary": "Why Finder and Windows sign in with an app password, and how to make one."
