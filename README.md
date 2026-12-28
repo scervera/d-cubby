@@ -223,7 +223,7 @@ add. See the [install guide](DOCUMENTATION/01-INSTALL/README.md#s3-storage).
 | Task | Command |
 |------|---------|
 | Change settings | `dcubby reconfigure` (all of them, in order) · `dcubby reconfigure --specify` (pick one group, such as email or backups) |
-| Test storage, email, AI and faces | `dcubby check --test-email you@example.org` |
+| Test storage, email, texts, AI and faces | `dcubby check --test-email you@example.org --test-mobile +15551234567` |
 | LAN HTTPS: save the certificate computers must trust | `dcubby ca-cert` |
 | Back up now / list / restore | `dcubby backup` · `dcubby backup list` · `dcubby restore` (see [Backups](#backups)) |
 | Upgrade | `dcubby upgrade` |

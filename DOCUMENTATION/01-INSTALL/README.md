@@ -473,7 +473,7 @@ anyway, set `S3_DIRECT_UPLOADS=false` in `.env` and run `dcubby restart`.
 | Task | Command |
 |------|---------|
 | Change settings | `dcubby reconfigure` (all of them, in order) · `dcubby reconfigure --specify` (pick one group, such as email or backups) |
-| Test storage, email, AI and faces (and, behind Cloudflare, the proxy and certificate) | `dcubby check --test-email you@example.org` |
+| Test storage, email, texts, AI and faces (and, behind Cloudflare, the proxy and certificate) | `dcubby check --test-email you@example.org --test-mobile +15551234567` |
 | LAN HTTPS: save the certificate computers must trust | `dcubby ca-cert` (or `http://<address>/trust` on each computer) |
 | Upgrade | `dcubby upgrade` |
 | Status / logs | `dcubby status` · `dcubby logs` |

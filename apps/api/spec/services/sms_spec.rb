@@ -38,6 +38,16 @@ RSpec.describe Sms do
     with_env("SMS_PROVIDER" => nil) { expect(described_class).not_to be_enabled }
   end
 
+  it "tells System status what's set up, without the secrets" do
+    with_env("SMS_PROVIDER" => "twilio", "SMS_FROM" => "+15550001111", "SMS_ACCOUNT_ID" => "AC1", "SMS_API_KEY" => nil,
+             "SMS_API_SECRET" => "hush", "SMS_COUNTRY_CODES" => "1, 44") do
+      status = Integrations.sms_status
+      expect(status).to eq(configured: false, provider: "twilio", from: "+15550001111", country_codes: "+1, +44", missing: "SMS_API_KEY")
+      expect(status.to_s).not_to include("hush", "AC1")
+    end
+    with_env("SMS_PROVIDER" => nil) { expect(Integrations.sms_status).to include(configured: false, country_codes: nil, missing: nil) }
+  end
+
   it "reads phone numbers" do
     with_env("SMS_COUNTRY_CODES" => nil) do
       expect(described_class.normalize_number("(555) 123-4567")).to eq("+15551234567")

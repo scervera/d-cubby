@@ -43,6 +43,8 @@
 #                     this user run it. Needs root or sudo. Without this option an
 #                     interactive install asks, and --non-interactive stops
 #   --test-email ADDR address for the SMTP test email (--check / --non-interactive)
+#   --test-mobile NUM mobile number for a test text message, with the country code, like
+#                     +15551234567 (--check / --non-interactive)
 #   --ca-cert FILE    LAN HTTPS: save the root certificate that computers must trust to FILE,
 #                     and print its fingerprint
 #   --origin-cert FILE, --origin-key FILE
@@ -188,7 +190,7 @@ trap 'rm -f "$PENDING_FILE" "$PROBE_FILE"; [ -z "$WORK_DIR" ] || rm -rf "$WORK_D
 # ---------------------------------------------------------------------------------------
 # Options
 # ---------------------------------------------------------------------------------------
-MODE=install; INTERACTIVE=true; BUILD=false; START=true; RUN_TESTS=true; TEST_EMAIL=""; VERSION_OPT=""
+MODE=install; INTERACTIVE=true; BUILD=false; START=true; RUN_TESTS=true; TEST_EMAIL=""; TEST_MOBILE=""; VERSION_OPT=""
 SPECIFY=false; CA_FILE_OPT=""; ORIGIN_CERT_OPT=""; ORIGIN_KEY_OPT=""; REMOVE_ORIGIN=false; KEEP_LOCAL_CA=""; RESET=false; ASSUME_YES=false; LICENSE_OPT=""; FROM_OPT=""; BACKUP_ID_OPT=""; WITH_SETTINGS=false; OFFSITE=false
 # Kept when .env is loaded, so OPTIONAL_GEMS=sync ./install.sh --build still means the private build.
 SHELL_OPTIONAL_GEMS="${OPTIONAL_GEMS:-}"
@@ -210,6 +212,7 @@ while [ $# -gt 0 ]; do
         --skip-tests) RUN_TESTS=false ;;
         --install-docker) INSTALL_DOCKER=true ;;
         --test-email) [ -n "${2:-}" ] || die "--test-email needs an address"; TEST_EMAIL="$2"; shift ;;
+        --test-mobile) [ -n "${2:-}" ] || die "--test-mobile needs a number"; TEST_MOBILE="$2"; shift ;;
         --reset) RESET=true ;;
         --yes) ASSUME_YES=true ;;
         --upgrade) MODE=upgrade ;;
@@ -254,11 +257,12 @@ BACKUP_HOST_PATH BACKUP_PASSPHRASE
 BACKUP_OFFSITE_ENDPOINT BACKUP_OFFSITE_REGION BACKUP_OFFSITE_BUCKET BACKUP_OFFSITE_PREFIX
 BACKUP_OFFSITE_ACCESS_KEY_ID BACKUP_OFFSITE_SECRET_ACCESS_KEY BACKUP_OFFSITE_FORCE_PATH_STYLE
 SMTP_HOST SMTP_PORT SMTP_USERNAME SMTP_PASSWORD SMTP_TLS SMTP_FROM
+SMS_PROVIDER SMS_FROM SMS_ACCOUNT_ID SMS_API_KEY SMS_API_SECRET SMS_COUNTRY_CODES
 DAM_AI_PROVIDER DAM_AI_API_KEY DAM_AI_MODEL DAM_AI_BASE_URL
 DAM_FACE_DETECTION_ENABLED AWS_REGION AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY
 DAM_SYNC_LICENSE OPTIONAL_GEMS EVENTS_ENABLED
 WEB_CONCURRENCY RAILS_MAX_THREADS JOB_CONCURRENCY"
-SECRET_KEYS=" CADDY_LOCAL_CA CLOUDFLARE_ORIGIN_KEY SECRET_KEY_BASE JWT_SECRET_KEY POSTGRES_PASSWORD SETUP_TOKEN S3_SECRET_ACCESS_KEY SMTP_PASSWORD DAM_AI_API_KEY AWS_SECRET_ACCESS_KEY DAM_SYNC_LICENSE BACKUP_PASSPHRASE BACKUP_OFFSITE_SECRET_ACCESS_KEY "
+SECRET_KEYS=" CADDY_LOCAL_CA CLOUDFLARE_ORIGIN_KEY SECRET_KEY_BASE JWT_SECRET_KEY POSTGRES_PASSWORD SETUP_TOKEN S3_SECRET_ACCESS_KEY SMTP_PASSWORD SMS_API_SECRET DAM_AI_API_KEY AWS_SECRET_ACCESS_KEY DAM_SYNC_LICENSE BACKUP_PASSPHRASE BACKUP_OFFSITE_SECRET_ACCESS_KEY "
 
 is_secret() { case "$SECRET_KEYS" in *" $1 "*) return 0 ;; esac; return 1; }
 
@@ -1789,6 +1793,60 @@ configure_smtp() {
     done
 }
 
+# Text messages send Events' confirmation codes. Asked only while Events are on
+# (EVENTS_ENABLED=true), as they're still being finished.
+configure_texts() {
+    [ "${EVENTS_ENABLED:-false}" = true ] || return 0
+    while true; do
+        step "Text messages (optional)"
+        echo "Events can text guests a code that confirms their mobile number. Without texts, guests"
+        echo "confirm their email address instead (if email is set up). You need an account with a"
+        echo "text provider and a number allowed to send texts: see"
+        echo "DOCUMENTATION/01-INSTALL/text-messages.md."
+        local provider="${SMS_PROVIDER:-none}"
+        choose provider "Text provider" "none|Off" "telnyx|Telnyx" "twilio|Twilio" "plivo|Plivo"
+        if [ "$provider" = none ]; then
+            SMS_PROVIDER=""; SMS_FROM=""; SMS_ACCOUNT_ID=""; SMS_API_KEY=""; SMS_API_SECRET=""
+            return
+        fi
+        # Another provider's keys mean nothing to this one.
+        [ "$provider" != "${SMS_PROVIDER:-}" ] && { SMS_ACCOUNT_ID=""; SMS_API_KEY=""; SMS_API_SECRET=""; }
+        SMS_PROVIDER="$provider"
+        case "$provider" in
+            telnyx)
+                ask SMS_FROM "Sending number, with the country code (e.g. +15551234567)" "${SMS_FROM:-}"
+                SMS_ACCOUNT_ID=""; SMS_API_KEY=""
+                ask_secret SMS_API_SECRET "Telnyx API key" ;;
+            twilio)
+                ask SMS_FROM "Sending number (e.g. +15551234567) or Messaging Service SID (MG…)" "${SMS_FROM:-}"
+                ask SMS_ACCOUNT_ID "Account SID (AC…)" "${SMS_ACCOUNT_ID:-}"
+                ask SMS_API_KEY "API key SID (SK…)" "${SMS_API_KEY:-}"
+                ask_secret SMS_API_SECRET "API key secret" ;;
+            plivo)
+                ask SMS_FROM "Sending number, with the country code (e.g. +15551234567)" "${SMS_FROM:-}"
+                ask SMS_ACCOUNT_ID "Auth ID" "${SMS_ACCOUNT_ID:-}"
+                SMS_API_KEY=""
+                ask_secret SMS_API_SECRET "Auth Token" ;;
+        esac
+        ask SMS_COUNTRY_CODES "Countries to text, by calling code, comma-separated (1 = US, Canada, Caribbean)" "${SMS_COUNTRY_CODES:-1}"
+        local missing=""
+        [ -n "${SMS_FROM:-}" ] || missing="$missing, sending number"
+        [ "$provider" = telnyx ] || [ -n "${SMS_ACCOUNT_ID:-}" ] || missing="$missing, account ID"
+        [ "$provider" != twilio ] || [ -n "${SMS_API_KEY:-}" ] || missing="$missing, API key SID"
+        [ -n "${SMS_API_SECRET:-}" ] || missing="$missing, secret"
+        if [ -n "$missing" ]; then
+            [ "$INTERACTIVE" = true ] || die "Text messages need these settings too: ${missing#, }"
+            warn "Still needed: ${missing#, }"
+            continue
+        fi
+        local to="$TEST_MOBILE"
+        if [ "$RUN_TESTS" = true ]; then
+            ask to "Send a test text to (a mobile number with the country code; Enter to skip)" "$to"
+        fi
+        test_integration sms -e "TO=$to" && return
+    done
+}
+
 configure_ai() {
     while true; do
         step "AI auto-tagging (optional)"
@@ -2482,13 +2540,15 @@ all_settings() {
 # --reconfigure --specify: a list of the groups of settings, with what each is set to now.
 # Only the chosen group's questions are asked; then another group, or done.
 specify_settings() {
-    local group storage backups email ai faces watched
+    local group storage backups email ai faces watched texts
     while true; do
         storage="this server's disk${STORAGE_HOST_PATH:+ ($STORAGE_HOST_PATH)}"
         [ "${STORAGE_PROVIDER:-local}" = s3 ] && storage="S3 bucket ${S3_BUCKET:-}"
         backups="off"
         [ -n "${BACKUP_HOST_PATH:-}" ] && backups="$BACKUP_HOST_PATH${BACKUP_OFFSITE_BUCKET:+, off-site copy}"
         email="${SMTP_HOST:-not set up}"
+        texts=()
+        [ "${EVENTS_ENABLED:-false}" = true ] && texts=("texts|Text messages for Events — ${SMS_PROVIDER:-off}")
         ai="off"; [ -n "${DAM_AI_PROVIDER:-}" ] && ai="$DAM_AI_PROVIDER"
         faces="off"; [ "${DAM_FACE_DETECTION_ENABLED:-false}" = true ] && faces="on"
         watched="none"
@@ -2503,6 +2563,7 @@ specify_settings() {
             "watched|Watched folders — $watched" \
             "backups|Backups and the off-site copy — $backups" \
             "email|Email (SMTP) — $email" \
+            ${texts[@]+"${texts[@]}"} \
             "ai|AI tagging — $ai" \
             "faces|Face detection — $faces"
         case "$group" in
@@ -2513,6 +2574,7 @@ specify_settings() {
             watched) configure_watched ;;
             backups) configure_backups ;;
             email) configure_smtp ;;
+            texts) configure_texts ;;
             ai) configure_ai ;;
             faces) configure_faces ;;
         esac
@@ -3014,6 +3076,10 @@ if [ "$MODE" = check ]; then
         if [ -n "$TEST_EMAIL" ]; then run_check smtp -e "TO=$TEST_EMAIL" || status=1
         else echo "SKIP smtp: pass --test-email you@example.org to send a test email"; fi
     fi
+    if [ -n "${SMS_PROVIDER:-}" ]; then
+        run_check sms -e "TO=$TEST_MOBILE" || status=1
+        [ -n "$TEST_MOBILE" ] || echo "     (pass --test-mobile +15551234567 to send a test text)"
+    fi
     [ -n "${DAM_AI_PROVIDER:-}" ] && { run_check ai || status=1; }
     [ "${DAM_FACE_DETECTION_ENABLED:-false}" = true ] && { run_check faces || status=1; }
     [ -n "${BACKUP_HOST_PATH:-}" ] && { run_check backups || status=1; }
@@ -3256,6 +3322,7 @@ else
     configure_watched
     configure_backups
     configure_smtp
+    configure_texts
     configure_ai
     configure_faces
 fi
