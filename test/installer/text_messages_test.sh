@@ -75,6 +75,7 @@ expect "the settings reach .env" "$(
 )" "SMS_PROVIDER='plivo' SMS_ACCOUNT_ID='MA1' SMS_API_SECRET='token' "
 
 # --reconfigure's menu, answered "2) Address" then "no": the menu itself is what's tested.
+# shellcheck disable=SC2329  # the configure_address stub is called by specify_settings
 menu() { printf '2\nn\n' | (INTERACTIVE=true EVENTS_ENABLED="$1"; configure_address() { :; }; specify_settings) 2>&1 | grep -c "Text messages for Events" || true; }
 expect "reconfigure offers texts while Events are on" "$(menu true)" "1"
 expect "and not while they're off" "$(menu false)" "0"
