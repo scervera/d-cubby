@@ -114,10 +114,11 @@ So that a public invitation link can't run up your bill, D-cubby limits the code
 
 ## If texts don't arrive
 
+- If the test says the provider **refused** the message, the provider's error code and reason follow (phone numbers are left out). With Telnyx, a refused test usually means the sending number isn't assigned to a **Messaging Profile**, isn't enabled for messaging, or isn't in the same account as the API key.
 - Check that the registration or verification is **approved**, not only submitted.
 - Check that the provider account has credit.
 - Check that the guest hasn't replied STOP to your number.
-- Look the message up in the provider's message log for the exact error. D-cubby's own log names the kind of error, never the number.
+- Look the message up in the provider's message log for the exact error. D-cubby's own log has the provider's error code and reason, never the number.
 - Check that the guest's country code is in `SMS_COUNTRY_CODES`.
 
 ## Sources

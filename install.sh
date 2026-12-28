@@ -1780,8 +1780,17 @@ configure_smtp() {
         local tls_default=starttls; [ "$SMTP_PORT" = 465 ] && tls_default=tls
         SMTP_TLS="${SMTP_TLS:-$tls_default}"
         choose SMTP_TLS "Encryption" "starttls|STARTTLS (usually port 587)" "tls|TLS (usually port 465)" "none|None (local relay only)"
-        ask SMTP_USERNAME "Username (empty if none)" "${SMTP_USERNAME:-}"
-        [ -n "$SMTP_USERNAME" ] && ask_secret SMTP_PASSWORD "Password"
+        ask SMTP_USERNAME "SMTP login (empty if the server needs none)" "${SMTP_USERNAME:-}"
+        if [ -n "$SMTP_USERNAME" ]; then
+            ask_secret SMTP_PASSWORD "Password or SMTP key (hidden as you type)"
+            if [ -z "${SMTP_PASSWORD:-}" ]; then
+                [ "$INTERACTIVE" = true ] || die "SMTP_USERNAME is set, so SMTP_PASSWORD is needed too (for Brevo and similar services, an SMTP key)"
+                warn "A login needs its password: for Brevo and similar services, an SMTP key (not an API key)."
+                continue
+            fi
+        else
+            SMTP_PASSWORD=""
+        fi
         ask SMTP_FROM "From address (e.g. Acme Media <dam@example.org>)" "${SMTP_FROM:-}"
         [ -n "$SMTP_HOST" ] && [ -n "$SMTP_FROM" ] || die "SMTP needs a server and a From address"
         local to="$TEST_EMAIL"

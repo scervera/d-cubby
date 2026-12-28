@@ -30,6 +30,22 @@ RSpec.describe Sms do
     expect(request).to have_been_requested
   end
 
+  it "says why the provider refused, in its words, without phone numbers" do
+    stub_request(:post, "https://api.telnyx.com/v2/messages").to_return(status: 400, body: {
+      errors: [ { code: "40305", title: "Invalid 'from' address", detail: "+1 555 000 1111 isn't enabled for messaging." } ]
+    }.to_json)
+    expect { deliver("telnyx") }.to raise_error(Sms::Error) { |error|
+      expect(error.message).to eq("The text message provider refused the message (HTTP 400: 40305 Invalid 'from' address [number] isn't enabled for messaging.)")
+      expect(error.reason).not_to include("555")
+    }
+
+    stub_request(:post, %r{api\.twilio\.com}).to_return(status: 400, body: { code: 21_608, message: "The number +15551234567 is unverified." }.to_json)
+    expect { deliver("twilio") }.to raise_error(Sms::Error, /21608 The number \[number\] is unverified/)
+
+    stub_request(:post, %r{api\.plivo\.com}).to_return(status: 401, body: "<html>Unauthorized</html>")
+    expect { deliver("plivo") }.to raise_error(Sms::Error, "The text message provider refused the message (HTTP 401)")
+  end
+
   it "is off until every setting is there" do
     with_env(settings.merge("SMS_PROVIDER" => "twilio", "SMS_API_KEY" => nil)) do
       expect(described_class).not_to be_enabled

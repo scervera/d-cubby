@@ -19,7 +19,7 @@ module Events
       Result.new(ok: true)
     rescue Sms::Error, SocketError, SystemCallError, Timeout::Error, OpenSSL::SSL::SSLError, Net::ProtocolError => e
       # The provider's message can quote the number, so only the kind of error is logged.
-      Rails.logger.error "Event #{signup.event_id}: couldn't send a code by #{signup.channel} (#{e.class}#{" #{e.status}" if e.is_a?(Sms::Error)})"
+      Rails.logger.error "Event #{signup.event_id}: couldn't send a code by #{signup.channel} (#{e.class}#{" #{e.status} #{e.reason}".rstrip if e.is_a?(Sms::Error)})"
       Result.new(ok: false, reason: :not_sent)
     end
   end
