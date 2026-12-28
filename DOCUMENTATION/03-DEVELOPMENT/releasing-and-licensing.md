@@ -50,6 +50,11 @@ and only downloads (installing or upgrading the licensed image) go through the W
 
 From an up-to-date `main` that's green in CI:
 
+If the release changes uploads, downloads, streaming or backups (a new `dam` gem version
+counts), first run the API tests against a test bucket on R2:
+[Testing with S3 storage](s3-storage-tests.md#against-r2). CI already runs them on Garage,
+but only R2 shows what R2 does differently.
+
 ```bash
 bin/release 0.3.1
 ```

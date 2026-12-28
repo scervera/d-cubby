@@ -46,6 +46,48 @@ jobs:
       - run: bundle exec rspec
       - run: bundle exec rubocop
 
+  # The same specs with files in an S3 bucket (Garage), as on servers with R2, AWS S3 or B2:
+  # disk storage never reaches their code paths (dam 0.12.1 broke every upload on them while
+  # every test passed). See DOCUMENTATION/03-DEVELOPMENT/s3-storage-tests.md.
+  api-s3:
+    name: API on S3 storage (RSpec on Garage)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/api
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: d_cubby_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
+    env:
+      RAILS_ENV: test
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/d_cubby_test
+      JWT_SECRET_KEY: ci-only-secret
+      PG_BIN_DIR: /usr/lib/postgresql/17/bin
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install system dependencies (libvips, exiftool, ffmpeg for the dam gem)
+        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libvips libimage-exiftool-perl ffmpeg
+      - name: Install PostgreSQL 17 client tools
+        run: sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y && sudo apt-get install --no-install-recommends -y postgresql-client-17
+      - uses: ruby/setup-ruby@v1
+        with:
+          working-directory: apps/api
+          bundler-cache: true
+      - name: Start Garage with the test bucket
+        run: ../../bin/test-garage start && ../../bin/test-garage env | sed 's/^export //' >> "$GITHUB_ENV"
+      - run: bin/rails db:prepare
+      - run: bundle exec rspec
+      - name: Garage logs on failure
+        if: failure()
+        run: docker logs --tail 200 d-cubby-test-garage
+
   web:
     name: Web (lint + design tokens + typecheck + build)
     runs-on: ubuntu-latest
@@ -70,7 +112,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: shellcheck -x install.sh dcubby packaging/get-dcubby.sh packaging/make-release-assets.sh bin/publish-private-image bin/release bin/dev bin/dev-stop bin/dev-logs bin/restart bin/cloudflare-ranges apps/api/bin/docker-entrypoint test/installer/*.sh
+      - run: shellcheck -x install.sh dcubby packaging/get-dcubby.sh packaging/make-release-assets.sh bin/publish-private-image bin/release bin/dev bin/dev-stop bin/dev-logs bin/restart bin/cloudflare-ranges bin/test-garage apps/api/bin/docker-entrypoint test/installer/*.sh
       - name: Installer tests (public beta notice; unattended installs never ask)
         run: test/installer/beta_notice_test.sh
       - name: Licensed Edition version tests (a missing version is caught before the questions)

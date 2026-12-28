@@ -58,7 +58,21 @@ RSpec.describe "DAM inside D-cubby", type: :request do
     expect(response).to have_http_status(:unauthorized)
   end
 
-  it "hands out stream URLs that stream one asset and stop working when the user is disabled" do
+  it "serves the stored file at the asset's file and download URLs" do
+    upload(editor)
+    get "/api/v1/assets/#{Dam::Asset.sole.id}", headers: auth_headers(viewer)
+    asset_json = response.body
+
+    %w[file_url download_url].each do |field|
+      url = URI(asset_json[/"#{field}":"([^"]+)"/, 1] || raise("no #{field} in #{asset_json}"))
+      get url.request_uri, headers: auth_headers(viewer)
+      follow_redirect! while response.redirect?
+      expect(response).to have_http_status(:ok), "#{field}: #{response.status}"
+      expect(response.body.b).to eq(file_fixture("sample.png").binread)
+    end
+  end
+
+  it "hands out stream URLs that stream one asset and stop working when the user is disabled", :disk_storage do
     upload(editor)
     upload(editor, name: "other.png")
     asset, other = Dam::Asset.order(:id).to_a
@@ -86,6 +100,22 @@ RSpec.describe "DAM inside D-cubby", type: :request do
     viewer.disable!
     get stream_url.request_uri
     expect(response).to have_http_status(:unauthorized)
+  end
+
+  # With S3 storage a stream URL is a link signed by the bucket, which serves the file itself.
+  it "hands out stream URLs signed by the bucket", :s3_storage do
+    upload(editor)
+    token = AuthToken.issue(viewer)
+
+    get "/api/v1/assets/#{Dam::Asset.sole.id}/stream_url", headers: { "Authorization" => "Bearer #{token}" }
+    expect(response).to have_http_status(:ok)
+    url = URI(json["url"])
+    expect(json["url"]).to start_with(ENV["S3_PUBLIC_ENDPOINT"].presence || ENV.fetch("S3_ENDPOINT"))
+    expect(json["url"]).not_to include(token)
+
+    answer = Net::HTTP.get_response(url)
+    expect(answer).to be_a(Net::HTTPSuccess)
+    expect(answer.body.b).to eq(file_fixture("sample.png").binread)
   end
 
   it "requires a login for stream URLs" do

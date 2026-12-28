@@ -52,6 +52,7 @@ Open http://localhost:4080 only. Next.js proxies `/api` and `/rails/active_stora
 |------|---------|
 | Migrate / seed | `bin/rails db:migrate` / `bin/rails db:seed` |
 | Test | `bundle exec rspec` (the backup specs need pg_dump 17: `PG_BIN_DIR=/opt/homebrew/opt/postgresql@17/bin` on a Mac with an older one) |
+| Test with files in an S3 bucket (Garage in Docker; CI's "API on S3 storage" job) | `bin/test-garage rspec [ARGS]` from the repo root; `:disk_storage` / `:s3_storage` tags, R2 before a release: `DOCUMENTATION/03-DEVELOPMENT/s3-storage-tests.md` |
 | Lint | `bundle exec rubocop` |
 | With desktop sync (private `dam-sync` gem, off by default) | prefix commands with `BUNDLE_WITH=sync RAILS_GROUPS=sync` (also `bin/dev`); private image `d-cubby-api-sync` (never push it publicly): see README "Private build with desktop sync" |
 

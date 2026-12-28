@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# A throwaway Garage (S3-compatible) server for running the API tests with files in a bucket,
+# as on servers with S3 storage (R2, AWS S3, B2). See DOCUMENTATION/03-DEVELOPMENT/s3-storage-tests.md.
+#
+#   bin/test-garage start        start Garage and create the test bucket and key
+#   bin/test-garage env          print the settings the tests need (eval "$(bin/test-garage env)")
+#   bin/test-garage rspec [ARGS] start Garage if needed, then run bundle exec rspec in apps/api on it
+#   bin/test-garage stop         remove the container and everything in it
+#
+# GARAGE_PORT (default 3910) is the S3 port on 127.0.0.1; GARAGE_CONTAINER names the container.
+# The key below is for this test server only.
+set -euo pipefail
+
+REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+CONTAINER=${GARAGE_CONTAINER:-d-cubby-test-garage}
+PORT=${GARAGE_PORT:-3910}
+IMAGE=dxflrs/garage:v2.6.0
+BUCKET=d-cubby-test
+KEY_ID=GK00000000000000000000d0c0
+SECRET=00000000000000000000000000000000000000000000000000000000000d0c0b
+
+garage() { docker exec -e RUST_LOG=warn "$CONTAINER" /garage "$@"; }
+
+print_env() {
+  cat <<EOF
+export STORAGE_PROVIDER=s3
+export S3_ENDPOINT=http://127.0.0.1:$PORT
+export S3_REGION=garage
+export S3_BUCKET=$BUCKET
+export S3_ACCESS_KEY_ID=$KEY_ID
+export S3_SECRET_ACCESS_KEY=$SECRET
+export OFFSITE_TEST_ENDPOINT=http://127.0.0.1:$PORT
+export OFFSITE_TEST_REGION=garage
+export OFFSITE_TEST_BUCKET=$BUCKET
+export OFFSITE_TEST_KEY=$KEY_ID
+export OFFSITE_TEST_SECRET=$SECRET
+EOF
+}
+
+running() { [ "$(docker inspect -f '{{.State.Running}}' "$CONTAINER" 2>/dev/null)" = true ]; }
+
+start() {
+  if ! running; then
+    docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
+    docker run -d --name "$CONTAINER" -p "127.0.0.1:$PORT:3900" \
+      -e GARAGE_RPC_SECRET="$(openssl rand -hex 32)" -e GARAGE_ADMIN_TOKEN="$(openssl rand -hex 32)" \
+      -v "$REPO_ROOT/test/garage/garage.toml:/etc/garage.toml:ro" "$IMAGE" >/dev/null
+  fi
+
+  for _ in $(seq 1 60); do
+    garage status >/dev/null 2>&1 && break
+    sleep 1
+  done
+  garage status >/dev/null
+
+  if garage layout show 2>/dev/null | grep -q "No nodes currently have a role"; then
+    node_id=$(garage node id -q | cut -d@ -f1)
+    garage layout assign -z dc1 -c 1G "$node_id" >/dev/null
+    version=$(garage layout show | sed -n 's/.*apply --version \([0-9]*\).*/\1/p' | head -1)
+    garage layout apply --version "${version:-1}" >/dev/null
+  fi
+  garage key info "$KEY_ID" >/dev/null 2>&1 || garage key import --yes -n d-cubby-test "$KEY_ID" "$SECRET" >/dev/null
+  garage bucket info "$BUCKET" >/dev/null 2>&1 || garage bucket create "$BUCKET" >/dev/null
+  garage bucket allow --read --write --owner "$BUCKET" --key "$KEY_ID" >/dev/null
+  echo "Garage ready at http://127.0.0.1:$PORT (bucket $BUCKET)" >&2
+}
+
+case "${1:-}" in
+  start) start ;;
+  env) print_env ;;
+  stop) docker rm -f "$CONTAINER" >/dev/null 2>&1 || true ;;
+  rspec)
+    shift
+    start
+    eval "$(print_env)"
+    cd "$REPO_ROOT/apps/api"
+    exec bundle exec rspec "$@"
+    ;;
+  *)
+    sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'
+    exit 64
+    ;;
+esac
