@@ -1,5 +1,5 @@
-# Daily: removes rejected submissions that are due, uploads nobody finished, signups that
-# were never confirmed, and old code counts.
+# Daily: removes rejected submissions that are due and uploads nobody finished, gives up on
+# files stuck in processing, and removes signups that were never confirmed and old code counts.
 class EventHousekeepingJob < ApplicationJob
   ABANDONED_AFTER = 3.days
   # Longer than the longest window in Events::CodeLimits.
@@ -13,6 +13,8 @@ class EventHousekeepingJob < ApplicationJob
 
       submission.destroy!
     end
+    # A job that died with its process is run again by the queue; this is the last resort.
+    EventSubmission.processing.where(updated_at: ..1.day.ago).find_each { |submission| EventSubmissionJob.fail_with(submission, "not_processed") }
     EventSignup.where(confirmed_at: nil, updated_at: ..1.day.ago).delete_all
     EventCodeSend.where(created_at: ..CODE_SENDS_KEPT.ago).delete_all
   end

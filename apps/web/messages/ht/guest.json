@@ -74,6 +74,7 @@
     "too_many_files": "Ou rive nan limit {files, number} fichye",
     "unreadable": "Aparèy ou a pa t ka louvri fichye sa a. Chwazi l ankò.",
     "server_full": "Sèvè òganizasyon an pa gen espas ankò. Eseye ankò pita.",
+    "not_processed": "Sèvè a pa t ka trete fichye sa a. Voye l ankò.",
     "other": "Gen yon bagay ki pa mache"
   },
   "fields": {
