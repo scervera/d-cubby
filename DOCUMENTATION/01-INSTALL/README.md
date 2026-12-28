@@ -468,9 +468,17 @@ by uploading a small file the way a browser would, and tests it again every 10 m
 rule you add takes effect without a restart. To send every upload through the server
 anyway, set `S3_DIRECT_UPLOADS=false` in `.env` and run `dcubby restart`.
 
-## Text messages (for Events)
+## Events and text messages
 
-Events let guests without an account send photos and videos, after confirming a code sent by text or email. Texts need an account with Telnyx, Twilio or Plivo: see [Text messages for Events](text-messages.md). Events are still being finished, so they're off unless `.env` has `EVENTS_ENABLED='true'`.
+Events let guests without an account send photos and videos, after confirming a code sent by text or email. They're off until you turn them on: run `dcubby reconfigure --specify` and choose **Events**. The same step sets:
+
+| Setting | Default | What it does |
+|---------|---------|--------------|
+| `EVENT_CONTACT_RETENTION_DAYS` | `30` | Days to keep guests' email addresses and mobile numbers after an event closes. Then they're erased; names stay. `0` erases them at the next daily cleanup. |
+| `EVENT_MIN_FREE_GB` | `10` | Guests' files are refused while less disk space than this would be left. |
+| `EVENT_CODES_PER_DAY` | `1000` | Most confirmation codes sent in a day, for all events together. |
+
+Texts need an account with Telnyx, Twilio or Plivo: see [Text messages for Events](text-messages.md).
 
 ## Everyday commands
 
