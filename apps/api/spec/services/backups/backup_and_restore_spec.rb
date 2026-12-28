@@ -35,7 +35,9 @@ RSpec.describe "Backups", :pg_tools do
     Backups::Create.new(root: root, passphrase: passphrase, **options).call
   end
 
-  def disk_path(blob) = ActiveStorage::Blob.service.path_for(blob.key)
+  # Through the storage service, so these run on disk and in an S3 bucket alike.
+  def storage = ActiveStorage::Blob.service
+  def stored(blob) = storage.download(blob.key)
 
   describe Backups::Create do
     it "saves the database, the encrypted settings and every stored file" do
@@ -73,7 +75,7 @@ RSpec.describe "Backups", :pg_tools do
 
     it "reports a file that no longer matches its checksum, and still keeps it" do
       asset = make_asset("a.txt", "first file")
-      File.write(disk_path(asset.file.blob), "damaged!!!")
+      storage.upload(asset.file.blob.key, StringIO.new("damaged!!!"))
 
       result = backup
 
@@ -123,13 +125,13 @@ RSpec.describe "Backups", :pg_tools do
       gone = make_asset("a.txt", "first file")
       kept = make_asset("b.txt", "second file")
       backup
-      File.delete(disk_path(gone.file.blob))
+      storage.delete(gone.file.blob.key)
 
       result = Backups::Restore.new(source: root).restore_files
 
       expect(result).to include(files_restored: 1, files_present: 1, missing: [])
-      expect(File.read(disk_path(gone.file.blob))).to eq("first file")
-      expect(File.read(disk_path(kept.file.blob))).to eq("second file")
+      expect(stored(gone.file.blob)).to eq("first file")
+      expect(stored(kept.file.blob)).to eq("second file")
     end
 
     it "refuses a backup made by a newer D-cubby" do

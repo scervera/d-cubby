@@ -221,12 +221,13 @@ end
 #   docker run -d -p 9000:9000 minio/minio server /data
 #   OFFSITE_TEST_ENDPOINT=http://localhost:9000 OFFSITE_TEST_BUCKET=test \
 #   OFFSITE_TEST_KEY=minioadmin OFFSITE_TEST_SECRET=minioadmin bundle exec rspec spec/services/backups/offsite_spec.rb
+# bin/test-garage rspec sets these for its Garage server (OFFSITE_TEST_REGION=garage).
 RSpec.describe Backups::Offsite::S3Store do
   before { skip "set OFFSITE_TEST_ENDPOINT to test against a real S3-compatible server" if ENV["OFFSITE_TEST_ENDPOINT"].blank? }
 
   let(:store) do
     described_class.new(bucket: ENV.fetch("OFFSITE_TEST_BUCKET", "test"), prefix: "spec-#{SecureRandom.hex(4)}",
-                        endpoint: ENV["OFFSITE_TEST_ENDPOINT"], region: "us-east-1", force_path_style: true,
+                        endpoint: ENV["OFFSITE_TEST_ENDPOINT"], region: ENV.fetch("OFFSITE_TEST_REGION", "us-east-1"), force_path_style: true,
                         access_key_id: ENV.fetch("OFFSITE_TEST_KEY", "minioadmin"),
                         secret_access_key: ENV.fetch("OFFSITE_TEST_SECRET", "minioadmin"))
   end
