@@ -474,6 +474,10 @@ export OPTIONAL_GEMS=sync DAM_SYNC_GITHUB_TOKEN="$(gh auth token)"   # your gh l
 
 ## Troubleshooting
 
+- **Downloading the images fails with "denied" or "incorrect username or password":** a saved
+  Docker sign-in is wrong or expired, and Docker sends it even for public images. Run
+  `docker logout ghcr.io` (D-cubby's images) or `docker logout` (Docker Hub: Caddy and
+  PostgreSQL), then try again.
 - **The site doesn't load over HTTPS:** check that the domain's DNS points at the server
   and that ports 80 and 443 are open; `docker compose logs caddy` shows certificate errors.
 - **LAN HTTPS: "not secure", or an App Transport Security error in the Mac app:** the

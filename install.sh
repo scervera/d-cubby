@@ -592,39 +592,85 @@ dc() {
     D_CUBBY_ENV_FILE="$env_file" docker compose --env-file "$env_file" $(compose_files) "$@"
 }
 
+# The registry sign-ins Docker has saved for this user. Docker sends a saved sign-in with every
+# download, even of a public image, and the registry refuses the download when the sign-in is
+# wrong or expired ("denied", "incorrect username or password"). D-cubby's images and the
+# ones it uses (Caddy, PostgreSQL) are public: they need no sign-in at all.
+saved_registry_logins() {
+    local config="${DOCKER_CONFIG:-$HOME/.docker}/config.json"
+    [ -f "$config" ] || return 0
+    grep -q '"ghcr.io"' "$config" && echo ghcr.io
+    grep -Eq '"(https://)?(index\.)?docker\.io(/v1/?)?"' "$config" && echo "Docker Hub"
+    return 0
+}
+
+# Printed when a download or build fails: says which saved sign-ins to remove, if any.
+registry_login_hint() {
+    local logins registry
+    logins="$(saved_registry_logins)"
+    if [ -z "$logins" ]; then
+        warn "The usual causes: no internet connection, or a version that doesn't exist (see"
+        warn "https://github.com/scervera/d-cubby/releases)."
+        return 0
+    fi
+    warn "Docker has saved sign-ins for: $(echo "$logins" | paste -sd, - | sed 's/,/, /g')."
+    warn "D-cubby's images are public and need no sign-in, but Docker sends a saved one anyway,"
+    warn "and the registry refuses the download when it's wrong or expired (\"denied\" or"
+    warn "\"incorrect username or password\" above). Sign out, then run this again:"
+    while IFS= read -r registry; do
+        case "$registry" in
+            ghcr.io) warn "    docker logout ghcr.io" ;;
+            *)       warn "    docker logout" ;;
+        esac
+    done <<< "$logins"
+}
+
+# pull_services EXCLUDED... — the services to download: all of them (the override and
+# profiles can add some) except the ones named, which are built or loaded here instead.
+pull_services() {
+    local svc out=""
+    for svc in $(dc "$PENDING_FILE" config --services); do
+        case " $* " in *" $svc "*) ;; *) out="$out $svc" ;; esac
+    done
+    echo "$out"
+}
+
 images_ready=false
 prepare_images() {
     [ "$images_ready" = true ] && return
     write_env_file "$PENDING_FILE"
+    local skip="" pull
     if [ "$BUILD" = true ]; then
         info "Building images from this checkout (first build takes a few minutes)…"
         if ! dc "$PENDING_FILE" build api web dav; then
-            warn "The usual causes: a dropped connection (try again), or a Docker Hub sign-in"
-            warn "Docker can't use (sign out with: docker logout, or in Docker Desktop)."
+            registry_login_hint
             die "couldn't build the images (see Docker's messages above)"
         fi
-    else
-        local pull="api web dav"
-        if is_private; then
-            WORK_DIR="${WORK_DIR:-$(mktemp -d)}"  # made here, so the EXIT trap removes it
-            # In a subshell, so a refused key or failed download can be answered (see
-            # licensed_image_failed) rather than ending the installer.
-            until ( fetch_private_image ); do
-                licensed_image_failed || break
-            done
-            write_env_file "$PENDING_FILE"  # the edition or key may have changed
-            if is_private; then pull="web dav"; fi
-        fi
-        info "Downloading D-cubby ${APP_VERSION} images…"
-        # shellcheck disable=SC2086
-        if ! dc "$PENDING_FILE" pull --quiet $pull; then
-            if docker image inspect "$(api_image)" "ghcr.io/scervera/d-cubby-web:${APP_VERSION}" \
-                    "ghcr.io/scervera/d-cubby-dav:${APP_VERSION}" >/dev/null 2>&1; then
-                warn "Couldn't download ${APP_VERSION}; using the copies already on this server."
-            else
-                die "couldn't pull the images (check the version tag and your internet connection)"
-            fi
-        fi
+        skip="api worker web dav bonjour"
+    elif is_private; then
+        WORK_DIR="${WORK_DIR:-$(mktemp -d)}"  # made here, so the EXIT trap removes it
+        # In a subshell, so a refused key or failed download can be answered (see
+        # licensed_image_failed) rather than ending the installer.
+        until ( fetch_private_image ); do
+            licensed_image_failed || break
+        done
+        write_env_file "$PENDING_FILE"  # the edition or key may have changed
+        if is_private; then skip="api worker"; fi
+    fi
+    # Every image is downloaded here, not left to 'docker compose up', so a failed download
+    # stops with a reason rather than partway through starting.
+    # shellcheck disable=SC2086  # skip is a list of service names
+    pull="$(pull_services $skip)"
+    info "Downloading D-cubby ${APP_VERSION} images…"
+    # shellcheck disable=SC2086
+    if ! dc "$PENDING_FILE" pull --quiet $pull; then
+        local image missing=false
+        for image in $(dc "$PENDING_FILE" config --images); do
+            docker image inspect "$image" >/dev/null 2>&1 || missing=true
+        done
+        registry_login_hint
+        [ "$missing" = false ] || die "couldn't download the images (see Docker's messages above)"
+        warn "Couldn't download ${APP_VERSION}; using the copies already on this server."
     fi
     images_ready=true
 }
