@@ -717,6 +717,12 @@ When `cloudflared` runs on another machine, such as the host of D-cubby's VM, ad
 
 ## Troubleshooting
 
+- **Downloading the images fails with "denied" or "incorrect username or password":**
+  Docker has a saved sign-in for the registry that's wrong or expired, and it sends that
+  sign-in even for public images. D-cubby's images (on `ghcr.io`) and Caddy and PostgreSQL
+  (on Docker Hub) are public and need no sign-in. Sign out with `docker logout ghcr.io`, or
+  `docker logout` for Docker Hub, then run the installer or `dcubby upgrade` again. The
+  installer names the saved sign-ins when a download fails.
 - **The site doesn't load over HTTPS:** check that the domain's DNS points at the server
   and that ports 80 and 443 are open; `docker compose logs caddy` shows certificate errors.
 - **Behind Cloudflare: "Too many redirects" (`ERR_TOO_MANY_REDIRECTS`):** Cloudflare's
