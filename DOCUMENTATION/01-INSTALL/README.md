@@ -360,7 +360,10 @@ Send your D-cubby name to `http://localhost:80` (or the port you chose):
 - **A tunnel managed in Cloudflare's dashboard:** open **Zero Trust → Networks → Tunnels**,
   choose your tunnel, then **Edit**. Add a public hostname (also called a published
   application route) with your D-cubby name, and the service `http://localhost:80`.
-  Cloudflare adds the DNS record for the name.
+  Cloudflare adds the DNS record for the name: a CNAME to `<tunnel ID>.cfargotunnel.com`.
+  Delete any A or AAAA record for the name first. If Cloudflare doesn't add the CNAME (it
+  can't, for example, when the tunnel and the domain are in different accounts), add it
+  yourself in the domain's DNS records, **Proxied**.
 - **A tunnel set up in `cloudflared`'s `config.yml`:** add these lines under `ingress:`,
   above the last rule (the catch-all), then restart `cloudflared`:
 
@@ -427,8 +430,11 @@ after a restart.
 
 `dcubby check`, and the **Cloudflare Tunnel** test in **Settings → System status**, check
 that the site answers through Cloudflare. When it doesn't, they say why: the name doesn't go
-through Cloudflare yet, the tunnel isn't running (error 1033), the tunnel can't reach D-cubby
-(error 502), or the tunnel has no route for the name (404). `dcubby check` also checks that
+through Cloudflare yet, the name has no DNS record, its DNS record is an A record instead of
+the tunnel's CNAME (errors 520 to 526), the tunnel isn't running (error 1033), the tunnel
+can't reach D-cubby (error 502), or the tunnel has no route for the name (404). The installer
+runs the same test after it starts D-cubby, and, when it fails, offers to run it again once
+you've fixed the tunnel or DNS. `dcubby check` also checks that
 D-cubby answers on `127.0.0.1` and not on the server's network address, or, with `cloudflared`
 on another machine, that it answers on its network address.
 
@@ -760,6 +766,16 @@ When `cloudflared` runs on another machine, such as the host of D-cubby's VM, ad
   VM, D-cubby must be installed with *On another machine* (it listens on `127.0.0.1` only
   otherwise), and the route, or the reverse proxy, must send the name to the VM's address,
   as in [A tunnel on another machine](#a-tunnel-on-another-machine).
+- **Through a Cloudflare Tunnel: error 525 (or 520 to 526), or the browser offers to download
+  a file instead of opening D-cubby:** the name's DNS record is an A or AAAA record, so
+  Cloudflare goes to a server's address instead of through the tunnel. Delete it, then add
+  the name to the tunnel as in [Adding D-cubby to your tunnel](#adding-d-cubby-to-your-tunnel),
+  so its record is a CNAME to the tunnel. (Some browsers offer to download Cloudflare's empty
+  error response.)
+- **Through a Cloudflare Tunnel: the name doesn't resolve ("Name or service not known"):**
+  it has no DNS record: add the tunnel's CNAME as in
+  [Adding D-cubby to your tunnel](#adding-d-cubby-to-your-tunnel). After you add it, DNS can
+  keep the old "no such name" answer for up to 30 minutes.
 - **Through a Cloudflare Tunnel: a 404 page from Cloudflare:** the tunnel has no route for
   the name. Add it as in [Adding D-cubby to your tunnel](#adding-d-cubby-to-your-tunnel); in
   `config.yml`, above the catch-all rule.
@@ -790,5 +806,6 @@ When `cloudflared` runs on another machine, such as the host of D-cubby's VM, ad
   `password authentication failed` in `docker compose logs api`:** the database was created
   by an earlier install with a different `.env`. Run `./install.sh` again (without a `.env`
   in the folder) and pick one of the options it offers; see Upgrading.
-- **Lost the setup token:** it's `SETUP_TOKEN` in `.env`. It stops working once the
-  first account exists.
+- **Lost the setup token:** `dcubby status` shows it, with the setup address, until the first
+  account exists. It's also `SETUP_TOKEN` in `.env`. It stops working once the first account
+  exists.

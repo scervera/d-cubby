@@ -79,6 +79,27 @@ RSpec.describe CloudflareTunnel do
       through_tunnel { expect(line).to include("refused this server's own test").and include("203.0.113.9") }
     end
 
+    it "explains a domain with no DNS record" do
+      stub_request(:get, "https://dam.example.org/health")
+        .to_raise(Socket::ResolutionError.new("getaddrinfo(3): Name or service not known"))
+      through_tunnel do
+        expect(line).to start_with("dam.example.org has no DNS record.")
+          .and include("public hostname with the service http://localhost:8080")
+          .and include("cfargotunnel.com").and include("30 minutes")
+      end
+    end
+
+    [ 520, 521, 522, 523, 525, 526 ].each do |code|
+      it "explains Cloudflare going to a server's address instead of the tunnel (#{code})" do
+        stub_site(status: code, headers: { "cf-ray" => "a724-MIA" }, body: "")
+        through_tunnel do
+          expect(line).to include("error #{code}").and include("A or AAAA record")
+            .and include("delete the A and AAAA records for dam.example.org")
+          expect(line).not_to include("security settings")
+        end
+      end
+    end
+
     it "fails when the site can't be reached" do
       stub_request(:get, "https://dam.example.org/health").to_timeout
       through_tunnel { expect(line).to start_with("Couldn't open https://dam.example.org/health") }

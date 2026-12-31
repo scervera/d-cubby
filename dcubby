@@ -33,7 +33,7 @@
 #                                  --offsite downloads it from the off-site bucket first.
 #                                  --with-settings also restores the settings saved in it
 #                                  (asks for the backup passphrase); use on a new server
-#   dcubby status                  versions and containers
+#   dcubby status                  versions and containers; the setup token until setup is done
 #   dcubby logs [SERVICE]          follow the logs
 #   dcubby start | stop | restart
 #   dcubby compose ARGS...         docker compose, with this install's files
@@ -528,6 +528,13 @@ case "$COMMAND" in
         else echo "Backups:        not set up (dcubby backup setup)"; fi
         if [ -n "$(env_value BACKUP_OFFSITE_BUCKET)" ]; then echo "Off-site copy:  to bucket $(env_value BACKUP_OFFSITE_BUCKET) (list them: dcubby backup list --offsite)"
         elif [ -n "$(env_value BACKUP_HOST_PATH)" ]; then echo "Off-site copy:  not set up (dcubby backup offsite)"; fi
+        # Until the first account exists, how to make it: the installer prints the token only
+        # once, at the end of a run that starts D-cubby.
+        case "$(compose exec -T api curl -fsS http://127.0.0.1:3000/api/v1/setup 2>/dev/null || true)" in
+            *'"needed":true'*)
+                echo "Setup:          not finished. Create the first account at $(env_value APP_URL)/setup"
+                echo "                with the setup token $(env_value SETUP_TOKEN) (keep it private)" ;;
+        esac
         echo ""
         compose ps
         ;;

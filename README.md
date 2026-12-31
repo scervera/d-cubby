@@ -496,8 +496,9 @@ export OPTIONAL_GEMS=sync DAM_SYNC_GITHUB_TOKEN="$(gh auth token)"   # your gh l
   `password authentication failed` in `docker compose logs api`:** the database was created
   by an earlier install with a different `.env`. Run `./install.sh` again (without a `.env`
   in the folder) and pick one of the options it offers; see [Upgrading](#upgrading).
-- **Lost the setup token:** it's `SETUP_TOKEN` in `.env`. It stops working once the
-  first account exists.
+- **Lost the setup token:** `dcubby status` shows it, with the setup address, until the first
+  account exists. It's also `SETUP_TOKEN` in `.env`. It stops working once the first account
+  exists.
 
 The same guide, packaged with each release, is in
 [DOCUMENTATION/01-INSTALL/README.md](DOCUMENTATION/01-INSTALL/README.md).

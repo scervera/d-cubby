@@ -1409,7 +1409,8 @@ tunnel_steps() {
     echo -e "    ${BOLD}${domain}  ->  ${service}${NC}"
     echo "  - In Cloudflare's dashboard: Zero Trust > Networks > Tunnels > your tunnel > Edit, then"
     echo "    add a public hostname (published application route) with that name and service."
-    echo "    Cloudflare adds the DNS record for it."
+    echo "    Cloudflare adds the DNS record for it: a CNAME to the tunnel. Delete any A or AAAA"
+    echo "    record for ${domain} first; it would send Cloudflare to a server instead of the tunnel."
     echo "  - Or, with a tunnel set up in cloudflared's config.yml, add these lines under ingress:,"
     echo "    above the last rule, then restart cloudflared:"
     echo "      - hostname: ${domain}"
@@ -1427,6 +1428,25 @@ tunnel_steps() {
     fi
     echo "  Network drops (Finder, Windows Explorer) are limited to 100 MB a file through the tunnel."
     echo -e "  Then check it with: ${BOLD}$(cli_hint check)${NC}"
+}
+
+# After starting with a tunnel: the site through Cloudflare, so a missing DNS record or one
+# that isn't the tunnel's (an A record) shows now, not as a browser error later. A proxied
+# CNAME and a proxied A record look the same in DNS (both give Cloudflare's addresses), so
+# this asks the site itself (CloudflareTunnel in the API says which it is). An interactive
+# install can fix it in Cloudflare and check again.
+tunnel_site_check() {
+    [ "${CADDY_TLS:-}" = tunnel ] || return 0
+    echo ""
+    while true; do
+        info "Checking ${APP_URL} through Cloudflare…"
+        dc "$ENV_FILE" exec -T -e RAILS_LOG_LEVEL=warn api bin/rails d_cubby:check:tunnel 2>&1 && return 0
+        if [ "$INTERACTIVE" != true ]; then
+            warn "Fix it in Cloudflare, then check again with: $(cli_hint check)"
+            return 0
+        fi
+        yes_no "Check again (after changing the tunnel or DNS in Cloudflare)?" y || return 0
+    done
 }
 
 # Through a tunnel on this machine, D-cubby must answer on 127.0.0.1 (where cloudflared sends
@@ -3444,6 +3464,7 @@ ok "D-cubby is running at ${BOLD}${APP_URL}${NC}"
 ca_cert_hint
 cloudflare_steps
 tunnel_steps
+tunnel_site_check
 if [ "$RAILS_DISABLE_SSL" = true ]; then
     echo "  Open it by typing the whole address, http:// included, then bookmark it."
 fi

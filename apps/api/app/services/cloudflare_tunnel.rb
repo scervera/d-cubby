@@ -52,13 +52,36 @@ module CloudflareTunnel
     elsif code == 404 && !CloudflareOrigin.from_d_cubby?(response)
       [ false, "The tunnel doesn't send #{domain} to D-cubby (404). Add a public hostname for #{domain} with the " \
                "service #{service}; in config.yml, above the last rule." ]
+    elsif DIRECT_ERRORS.include?(code)
+      [ false, direct_line(code) ]
     elsif !CloudflareOrigin.from_d_cubby?(response)
       [ false, CloudflareOrigin.blocked_line(response, domain) ]
     else
       [ false, "#{url} answered #{code} through Cloudflare." ]
     end
   rescue StandardError => e
+    # The name doesn't resolve (Socket::ResolutionError, a SocketError naming getaddrinfo).
+    return [ false, no_dns_line ] if e.is_a?(SocketError) && e.message.include?("getaddrinfo")
     [ false, "Couldn't open #{url} from this server: #{e.message}" ]
+  end
+
+  # Errors Cloudflare gives only when it connects to a server's own address: never through a
+  # tunnel, whose errors are 502 and 530 (1033). So the domain's DNS record isn't the tunnel's.
+  DIRECT_ERRORS = [ 520, 521, 522, 523, 525, 526 ].freeze
+
+  def direct_line(code)
+    "Cloudflare went straight to a server's address for #{domain} (error #{code}), not through the tunnel: " \
+      "its DNS record is an A or AAAA record instead of the tunnel's CNAME. In Cloudflare's DNS records, " \
+      "delete the A and AAAA records for #{domain}, then add #{domain} to your tunnel as a public hostname " \
+      "with the service #{service}. Cloudflare then makes the CNAME."
+  end
+
+  def no_dns_line
+    "#{domain} has no DNS record. Add it to your tunnel as a public hostname with the service #{service}: " \
+      "Cloudflare then makes a CNAME record to <tunnel ID>.cfargotunnel.com. If the hostname is in the " \
+      "tunnel already and there's still no record, add that CNAME yourself in Cloudflare's DNS records " \
+      "(Proxied). A record added in the last 30 minutes may not be seen here yet: DNS remembers for " \
+      "a while that a name had none."
   end
 
   def bad_gateway_line
