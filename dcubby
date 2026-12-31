@@ -25,9 +25,12 @@
 #   dcubby backup setup            choose the backup folder and the backup passphrase
 #   dcubby backup offsite          set up (or change) the off-site copy: an S3-compatible
 #                                  bucket each backup is also copied to
-#   dcubby backup list [--from DIR | --offsite]
+#   dcubby backup list [--from DIR | --offsite] [--json]
 #                                  list the backups (DIR: another backup folder; --offsite:
 #                                  the backups in the off-site bucket)
+#   dcubby backup show [BACKUP] [--from DIR | --offsite] --json
+#                                  one backup as JSON; with RESTORE_PASSPHRASE in the
+#                                  environment, also where its settings keep the files
 #   dcubby restore [BACKUP] [--from DIR] [--offsite] [--with-settings] [--migrate-storage]
 #                                  put a backup back (default: the newest); asks first.
 #                                  --offsite downloads it from the off-site bucket first.
@@ -35,11 +38,20 @@
 #                                  (asks for the backup passphrase); use on a new server.
 #                                  --migrate-storage moves the library into this server's
 #                                  storage (disk or bucket), copying the files from the backup
-#   dcubby status                  versions and containers; the setup token until setup is done
+#   dcubby storage set             change where new files are stored (this server's disk or a
+#                                  bucket); then move the library with restore --migrate-storage
+#   dcubby status [--json]         versions and containers; the setup token until setup is done
+#                                  (--json: the install, for programs such as the Mac app)
 #   dcubby logs [SERVICE]          follow the logs
 #   dcubby start | stop | restart
 #   dcubby compose ARGS...         docker compose, with this install's files
 #   dcubby version | help
+#
+# For programs (the Mac app): backup setup, backup offsite (--off turns it off) and storage
+# set run unattended with --non-interactive, taking their settings from the environment
+# (BACKUP_HOST_PATH, BACKUP_PASSPHRASE; BACKUP_OFFSITE_*; STORAGE_PROVIDER, STORAGE_HOST_PATH,
+# S3_*); storage set and restore also need --yes. Exit status: 0 done; 1 failed, nothing
+# changed; 2 wrong backup passphrase (backup show); 3 a restore stopped with D-cubby stopped.
 #
 # Every command takes --home DIR: the folder that holds the install's settings (.env) and
 # Compose files. install and upgrade remember it, so it's needed only once. Without it: the
@@ -502,7 +514,19 @@ case "$COMMAND" in
             setup) installer --backups "$@" ;;
             offsite) installer --backup-offsite "$@" ;;
             list) installer --list-backups "$@" ;;
-            *) die "usage: dcubby backup | backup setup | backup offsite | backup list [--from DIR | --offsite]" ;;
+            show)
+                PASS=()
+                while [ $# -gt 0 ]; do
+                    case "$1" in
+                        --from|--backup-id) [ -n "${2:-}" ] || die "$1 needs a value"; PASS+=("$1" "$2"); shift ;;
+                        -*) PASS+=("$1") ;;
+                        *) PASS+=(--backup-id "$1") ;;
+                    esac
+                    shift
+                done
+                installer --show-backup ${PASS[@]+"${PASS[@]}"}
+                ;;
+            *) die "usage: dcubby backup | backup setup | backup offsite [--off] | backup list [--from DIR | --offsite] | backup show [BACKUP] --json" ;;
         esac
         ;;
 
@@ -521,8 +545,17 @@ case "$COMMAND" in
         installer --restore ${PASS[@]+"${PASS[@]}"}
         ;;
 
+    storage)
+        need_install
+        need_current_files
+        [ "${1:-}" = set ] || die "usage: dcubby storage set [--non-interactive --yes]"
+        shift
+        installer --storage "$@"
+        ;;
+
     status)
         need_install
+        if [ "${1:-}" = --json ]; then need_current_files; installer --status --json; exit; fi
         echo "D-cubby:        $(env_value APP_VERSION) ($( [ "$(env_value OPTIONAL_GEMS)" = sync ] && echo "Licensed Edition, with desktop sync" || echo "Community Edition"))"
         echo "Address:        $(env_value APP_URL)"
         echo "dcubby:         $SELF_VERSION"

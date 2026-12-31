@@ -787,8 +787,8 @@ new storage from the backup, so the backup folder must hold a complete backup.
 1. Make a backup: `dcubby backup`. Anything added after it is lost in the move, so stop
    people from uploading until you're done.
 2. Set up the new storage: on a new server, choose it when you install (`dcubby install`);
-   on this server, `dcubby reconfigure --specify`, then *File storage*. For a bucket, create
-   it first.
+   on this server, `dcubby storage set` (it asks, tests the storage, and restarts D-cubby).
+   For a bucket, create it first.
 3. Restore, moving the library into it:
 
 ```bash
@@ -810,6 +810,24 @@ Without `--migrate-storage`, a restore that would put the files back into anothe
 storage than this server's asks first (or, unattended, stops and names the option). With
 `--with-settings` and a different bucket, it asks which storage to keep; unattended, it
 brings back the backup's.
+
+### Commands for programs
+
+The D-cubby Mac app's server tools run these on the Mac the server runs on. Scripts can use
+them too:
+
+- `dcubby status --json`, `dcubby backup list --json` (`--from DIR`, `--offsite`) and
+  `dcubby backup show [BACKUP] --json` print JSON on stdout, and never a secret. With the
+  backup passphrase in `RESTORE_PASSPHRASE`, `backup show` also says where the backup's
+  settings keep the files, and whether that's this server's storage.
+- With `--non-interactive`, `dcubby backup setup`, `dcubby backup offsite` (`--off` turns it
+  off) and `dcubby storage set` take their settings from the environment, over `.env`:
+  `BACKUP_HOST_PATH` and `BACKUP_PASSPHRASE`; the `BACKUP_OFFSITE_*` names; `STORAGE_PROVIDER`,
+  `STORAGE_HOST_PATH` and the `S3_*` names. Each tests them before saving. `storage set` and
+  `restore` also need `--yes`.
+- Exit status: `0` done; `1` failed, nothing changed; `2` the passphrase doesn't open the
+  backup's settings (`backup show`); `3` a restore stopped after D-cubby was stopped. D-cubby
+  then stays stopped: fix the problem and run the same restore again.
 
 Without dcubby: `./install.sh --backups`, `--backup-offsite`, `--backup`, `--list-backups`
 and `--restore` (`--backup-id ID`, `--from DIR`, `--offsite`, `--with-settings`,

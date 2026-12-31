@@ -129,6 +129,8 @@ jobs:
         run: test/installer/bonjour_and_build_test.sh
       - name: Restore storage tests (--migrate-storage keeps this server's storage, tested first)
         run: test/installer/restore_storage_test.sh
+      - name: Commands for programs (JSON, settings from the environment, exit status)
+        run: test/installer/cli_json_test.sh
       - name: Installer text message settings
         run: test/installer/text_messages_test.sh
       - name: Installer email settings
@@ -185,6 +187,35 @@ jobs:
             | grep -q '"token"'
           docker compose exec -T api ls /watched/inbox/sample.png
           ./install.sh --check
+      # What the Mac app runs on a server on its Mac: unattended, with settings from the
+      # environment and JSON on stdout. --build: these restart D-cubby with the images built above.
+      - name: Backups and restore, unattended (the Mac app's commands)
+        env:
+          BACKUP_HOST_PATH: ${{ runner.temp }}/d-cubby-backups
+          BACKUP_PASSPHRASE: ci-backup-passphrase
+        run: |
+          set -x
+          field() { python3 -c 'import json,sys
+          v = json.load(sys.stdin)
+          for k in sys.argv[1].split("."): v = v[int(k)] if isinstance(v, list) else v[k]
+          print(json.dumps(v))' "$1"; }
+          # The app's uid in the containers (1000) writes there.
+          mkdir -p "$BACKUP_HOST_PATH" && chmod 777 "$BACKUP_HOST_PATH"
+          [ "$(./install.sh --status --json </dev/null | field backups.configured)" = false ]
+          ./install.sh --backups --non-interactive --build </dev/null   # also makes the first backup
+          status_json="$(./install.sh --status --json </dev/null)"
+          [ "$(echo "$status_json" | field backups.configured)" = true ]
+          [ "$(echo "$status_json" | field running)" = true ]
+          list="$(./install.sh --list-backups --json </dev/null)"
+          [ "$(echo "$list" | field backups.0.has_settings)" = true ]
+          id="$(echo "$list" | field backups.0.id | tr -d '"')"
+          shown="$(RESTORE_PASSPHRASE="$BACKUP_PASSPHRASE" ./install.sh --show-backup --json --backup-id "$id" </dev/null)"
+          [ "$(echo "$shown" | field settings.same_storage)" = true ]
+          status=0; RESTORE_PASSPHRASE=not-the-passphrase ./install.sh --show-backup --json </dev/null || status=$?
+          [ "$status" = 2 ]
+          ./install.sh --restore --non-interactive --yes --build --backup-id "$id" </dev/null
+          curl -fsS http://localhost:8080/health
+          curl -fsS http://localhost:8080/api/v1/setup | grep -q '"needed":false'
       - name: Logs on failure
         if: failure()
         run: docker compose logs --tail 200

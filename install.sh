@@ -32,6 +32,23 @@
 #                                    --migrate-storage: move the library into this server's
 #                                    storage (its disk, or the bucket it's set up with),
 #                                    copying every stored file there from the backup
+#   ./install.sh --storage           change where new files are stored (this server's disk or
+#                                    an S3-compatible bucket); move the library's files there
+#                                    afterwards with --restore --migrate-storage
+#   ./install.sh --status --json     this install as JSON (address, version, edition, storage,
+#                                    backups), for programs such as the Mac app
+#   ./install.sh --show-backup       one backup (--backup-id ID; --from DIR or --offsite) as
+#                                    JSON; with RESTORE_PASSPHRASE, also where its settings keep
+#                                    the files. --list-backups --json lists them as JSON
+#
+# Unattended, --backups, --backup-offsite and --storage take their settings from the
+# environment, over .env: BACKUP_HOST_PATH and BACKUP_PASSPHRASE; the BACKUP_OFFSITE_* names
+# (--backup-offsite --off turns the off-site copy off); STORAGE_PROVIDER, STORAGE_HOST_PATH
+# and the S3_* names. --storage also needs --yes.
+#
+# Exit status: 0 done; 1 failed, nothing changed; 2 the backup passphrase doesn't open the
+# backup's settings (--show-backup); 3 a restore stopped after D-cubby was stopped (D-cubby
+# stays stopped: fix the problem and run the same restore again).
 #
 # Most people run these through the dcubby command (dcubby install, dcubby upgrade,
 # dcubby license add KEY), which keeps this folder's files up to date.
@@ -109,7 +126,7 @@ if [ -t 1 ]; then
 else
     RED=''; GREEN=''; YELLOW=''; BLUE=''; BOLD=''; DIM=''; NC=''
 fi
-die()  { echo -e "${RED}✗ $*${NC}" >&2; exit 1; }
+die()  { echo -e "${RED}✗ $*${NC}" >&2; exit "${DIE_STATUS:-1}"; }
 warn() { echo -e "${YELLOW}! $*${NC}" >&2; }
 info() { echo -e "${BLUE}$*${NC}"; }
 ok()   { echo -e "${GREEN}✓ $*${NC}"; }
@@ -188,13 +205,16 @@ PROBE_FILE="$ROOT/.env.probe"
 PROJECT="${COMPOSE_PROJECT_NAME:-d-cubby}"
 
 WORK_DIR=""
-trap 'rm -f "$PENDING_FILE" "$PROBE_FILE"; [ -z "$WORK_DIR" ] || rm -rf "$WORK_DIR"; [ -z "${STTY_HIDDEN:-}" ] || stty echo' EXIT
+# DIE_STATUS=3 while a restore has D-cubby stopped: any failure then exits with 3.
+DIE_STATUS=1
+# shellcheck disable=SC2154  # __status is set in the trap itself
+trap '__status=$?; rm -f "$PENDING_FILE" "$PROBE_FILE"; [ -z "$WORK_DIR" ] || rm -rf "$WORK_DIR"; [ -z "${STTY_HIDDEN:-}" ] || stty echo; if [ "$__status" -ne 0 ] && [ "$DIE_STATUS" = 3 ]; then exit 3; fi' EXIT
 
 # ---------------------------------------------------------------------------------------
 # Options
 # ---------------------------------------------------------------------------------------
 MODE=install; INTERACTIVE=true; BUILD=false; START=true; RUN_TESTS=true; TEST_EMAIL=""; TEST_MOBILE=""; VERSION_OPT=""
-SPECIFY=false; CA_FILE_OPT=""; ORIGIN_CERT_OPT=""; ORIGIN_KEY_OPT=""; REMOVE_ORIGIN=false; KEEP_LOCAL_CA=""; RESET=false; ASSUME_YES=false; LICENSE_OPT=""; FROM_OPT=""; BACKUP_ID_OPT=""; WITH_SETTINGS=false; MIGRATE_STORAGE=false; OFFSITE=false
+SPECIFY=false; CA_FILE_OPT=""; ORIGIN_CERT_OPT=""; ORIGIN_KEY_OPT=""; REMOVE_ORIGIN=false; KEEP_LOCAL_CA=""; RESET=false; ASSUME_YES=false; LICENSE_OPT=""; FROM_OPT=""; BACKUP_ID_OPT=""; WITH_SETTINGS=false; MIGRATE_STORAGE=false; OFFSITE=false; JSON=false; OFFSITE_OFF=false
 # Kept when .env is loaded, so OPTIONAL_GEMS=sync ./install.sh --build still means the private build.
 SHELL_OPTIONAL_GEMS="${OPTIONAL_GEMS:-}"
 INSTALL_DOCKER=false
@@ -231,6 +251,11 @@ while [ $# -gt 0 ]; do
         --backup-id) [ -n "${2:-}" ] || die "--backup-id needs a backup (see --list-backups)"; BACKUP_ID_OPT="$2"; shift ;;
         --with-settings) WITH_SETTINGS=true ;;
         --migrate-storage) MIGRATE_STORAGE=true ;;
+        --storage) MODE=storage ;;
+        --status) MODE=status ;;
+        --show-backup) MODE=show-backup ;;
+        --json) JSON=true ;;
+        --off) OFFSITE_OFF=true ;;
         -h|--help) sed -n '2,/^$/p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) die "unknown option: $1 (see --help)" ;;
     esac
@@ -244,9 +269,23 @@ done
 # --license with an existing install (and no other mode) only adds the license.
 [ -n "$LICENSE_OPT" ] && [ "$MODE" = install ] && [ -f "$ENV_FILE" ] && MODE=license
 # Upgrading and adding a license keep every setting, so they ask nothing.
-case "$MODE" in upgrade|license|backup|list-backups|ca-cert) INTERACTIVE=false ;; esac
-[ "$OFFSITE" = true ] && [ "$MODE" != list-backups ] && [ "$MODE" != restore ] && die "--offsite goes with --list-backups or --restore"
+case "$MODE" in upgrade|license|backup|list-backups|ca-cert|status|show-backup) INTERACTIVE=false ;; esac
+case "$MODE" in list-backups|restore|show-backup) ;; *) [ "$OFFSITE" = true ] && die "--offsite goes with --list-backups, --show-backup or --restore" ;; esac
 [ "$MIGRATE_STORAGE" = true ] && [ "$MODE" != restore ] && die "--migrate-storage goes with --restore"
+case "$MODE" in status|list-backups|show-backup) ;; *) [ "$JSON" = true ] && die "--json goes with --status, --list-backups or --show-backup" ;; esac
+[ "$MODE" = status ] && [ "$JSON" != true ] && die "--status needs --json (for people: dcubby status)"
+[ "$MODE" = show-backup ] && [ "$JSON" != true ] && die "--show-backup needs --json"
+[ "$OFFSITE_OFF" = true ] && [ "$MODE" != backup-offsite ] && die "--off goes with --backup-offsite"
+
+# Settings that --backups, --backup-offsite and --storage take from the environment when
+# unattended (see take_env_settings). Remembered now, before .env is read over them.
+ENV_INPUT_KEYS="BACKUP_HOST_PATH BACKUP_PASSPHRASE BACKUP_OFFSITE_ENDPOINT BACKUP_OFFSITE_REGION BACKUP_OFFSITE_BUCKET
+BACKUP_OFFSITE_PREFIX BACKUP_OFFSITE_ACCESS_KEY_ID BACKUP_OFFSITE_SECRET_ACCESS_KEY BACKUP_OFFSITE_FORCE_PATH_STYLE
+STORAGE_PROVIDER STORAGE_HOST_PATH S3_ENDPOINT S3_REGION S3_BUCKET S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY
+S3_FORCE_PATH_STYLE S3_PUBLIC_ENDPOINT S3_DIRECT_UPLOADS"
+for __key in $ENV_INPUT_KEYS; do
+    if [ "${!__key+set}" = set ]; then printf -v "__env_$__key" '%s' "${!__key}"; printf -v "__envset_$__key" '%s' 1; fi
+done
 
 # ---------------------------------------------------------------------------------------
 # Settings storage: every setting is a shell variable named like its .env key.
@@ -2462,6 +2501,18 @@ offsite_task() {
 
 list_backups() {
     local dir lines id created version assets files bytes where
+    if [ "$JSON" = true ]; then
+        if [ "$OFFSITE" = true ]; then
+            where="$(offsite_location)"
+            lines="$(offsite_task list -e FORMAT=json)" || die "Couldn't list the backups in $where."
+        else
+            dir="$(backup_dir)"
+            where="$dir"
+            lines="$(backup_tool "$dir" list-json)" || die "Couldn't read the backups in $dir."
+        fi
+        printf '{"location":%s,"backups":%s}\n' "$(json_string "$where")" "$lines"
+        return 0
+    fi
     if [ "$OFFSITE" = true ]; then
         where="$(offsite_location)"
         lines="$(offsite_task list)" || die "Couldn't list the backups in $where."
@@ -2487,6 +2538,29 @@ list_backups() {
     elif [ -n "$FROM_OPT" ]; then hint="$hint --from $dir"; fi
     echo ""
     echo "Restore one with: $hint"
+}
+
+# --show-backup --json: one backup, and this server's storage; with RESTORE_PASSPHRASE, also
+# where the backup's settings keep the files. Exits 2 when the passphrase doesn't open them.
+show_backup() {
+    local dir out status=0 id="${BACKUP_ID_OPT:-latest}"
+    if [ "$OFFSITE" = true ]; then
+        if [ -n "${RESTORE_PASSPHRASE:-}" ]; then
+            out="$(printf '%s\n' "$RESTORE_PASSPHRASE" | offsite_task show -e BACKUP_ID="$id")" || status=$?
+        else
+            out="$(offsite_task show -e BACKUP_ID="$id" < /dev/null)" || status=$?
+        fi
+    else
+        dir="$(backup_dir)"
+        if [ -n "${RESTORE_PASSPHRASE:-}" ]; then
+            out="$(printf '%s\n' "$RESTORE_PASSPHRASE" | backup_tool "$dir" show-json "$id")" || status=$?
+        else
+            out="$(backup_tool "$dir" show-json "$id" < /dev/null)" || status=$?
+        fi
+    fi
+    [ $status -ne 2 ] || exit 2
+    [ $status -eq 0 ] || die "Couldn't read backup $id. See: $(cli_hint list-backups)"
+    printf '%s\n' "$out"
 }
 
 # decrypt_settings DIR ID FILE — writes the backup's settings to FILE, asking for the backup
@@ -2524,6 +2598,50 @@ apply_restored_settings() {
     for key in $keep; do printf -v "__keep_$key" '%s' "${!key:-}"; done
     load_env_file "$file"
     for key in $keep; do saved="__keep_$key"; printf -v "$key" '%s' "${!saved}"; done
+}
+
+# take_env_settings KEY... — unattended, the settings given in the environment win over
+# .env (only those set there; an empty value counts). A new endpoint without its own
+# path-style setting has it worked out again.
+take_env_settings() {
+    local key set
+    [ "$INTERACTIVE" = true ] && return 0
+    for key in "$@"; do
+        set="__envset_$key"
+        [ "${!set:-}" = 1 ] || continue
+        set="__env_$key"; printf -v "$key" '%s' "${!set}"
+    done
+    if [ "${__envset_BACKUP_OFFSITE_ENDPOINT:-}" = 1 ] && [ "${__envset_BACKUP_OFFSITE_FORCE_PATH_STYLE:-}" != 1 ]; then
+        BACKUP_OFFSITE_FORCE_PATH_STYLE=""
+    fi
+    if [ "${__envset_S3_ENDPOINT:-}" = 1 ] && [ "${__envset_S3_FORCE_PATH_STYLE:-}" != 1 ]; then S3_FORCE_PATH_STYLE=""; fi
+    return 0
+}
+
+# JSON for programs (--json): a string, or null when empty.
+json_string() {
+    local s="$1"
+    s="${s//\\/\\\\}"; s="${s//\"/\\\"}"
+    s="${s//$'\n'/\\n}"; s="${s//$'\r'/\\r}"; s="${s//$'\t'/\\t}"
+    printf '"%s"' "$s"
+}
+json_or_null() { if [ -n "$1" ]; then json_string "$1"; else printf null; fi; }
+json_bool() { if [ "$1" = true ]; then printf true; else printf false; fi; }
+
+# --status --json: this install, for programs (the Mac app). Never a secret.
+status_json() {
+    local running=false edition=community backups=false offsite=false provider=local
+    api_running && running=true
+    [ "${OPTIONAL_GEMS:-}" = sync ] && edition=licensed
+    [ -n "${BACKUP_HOST_PATH:-}" ] && [ -n "${BACKUP_PASSPHRASE:-}" ] && backups=true
+    [ -n "${BACKUP_OFFSITE_BUCKET:-}" ] && offsite=true
+    [ "${STORAGE_PROVIDER:-local}" = s3 ] && provider=s3
+    printf '{"home":%s,"version":%s,"edition":"%s","url":%s,"running":%s,' \
+        "$(json_string "$ROOT")" "$(json_or_null "${APP_VERSION:-}")" "$edition" "$(json_or_null "${APP_URL:-}")" "$running"
+    printf '"storage":{"provider":"%s","description":%s},' "$provider" "$(json_string "$(storage_description)")"
+    printf '"backups":{"configured":%s,"folder":%s,"offsite":{"configured":%s,"location":%s}}}\n' \
+        "$backups" "$(json_or_null "${BACKUP_HOST_PATH:-}")" "$offsite" \
+        "$(if [ "$offsite" = true ]; then json_string "$(offsite_location)"; else printf null; fi)"
 }
 
 # Where the files are kept, by the storage settings now loaded: "the server's disk" or
@@ -2679,14 +2797,16 @@ restore_backup() {
     fi
 
     step "Restoring"
+    DIE_STATUS=3  # from here, a failure leaves D-cubby stopped
     dc "$ENV_FILE" stop api worker
     dc "$ENV_FILE" up -d postgres
     wait_healthy postgres 120 || die "The database didn't start. See: docker compose logs postgres"
     if ! dc "$ENV_FILE" run --rm --no-deps -T -v "$dir:/restore:ro" -e RESTORE_FROM=/restore -e BACKUP_ID="$id" \
         ${migrate_env[@]+"${migrate_env[@]}"} -e RAILS_LOG_LEVEL=warn api bin/rails d_cubby:backup:restore 2> >(drop_compose_noise); then
-        die "The restore stopped (see above). D-cubby is stopped, and its database may be incomplete: fix the problem, then run $(cli_hint restore) again."
+        die "The restore stopped (see above). D-cubby is stopped, and its database may be incomplete: fix the problem, then run the same restore again."
     fi
     start_stack
+    DIE_STATUS=1
     echo ""
     ok "Restored backup $id. D-cubby is running at ${BOLD}${APP_URL}${NC}"
     if [ "$with_settings" = true ]; then echo "  Test the restored settings with: $(cli_hint check)"; fi
@@ -3353,6 +3473,8 @@ elif [ "$MODE" = install ] && [ ! -f "$ENV_FILE" ]; then
     if [ "$INTERACTIVE" = true ]; then
         yes_no "Continue installing the D-cubby beta?" y || { info "Nothing was installed."; exit 0; }
     fi
+elif [ "$JSON" = true ]; then
+    banner plain >&2  # stdout carries only the JSON
 else
     banner plain
     [ "$MODE" = upgrade ] && beta_notice short
@@ -3474,7 +3596,8 @@ fi
 # Backups: --backups sets them up (then restarts D-cubby so its containers see the folder),
 # --backup-offsite sets up only the off-site copy, --backup makes one now, --list-backups
 # lists them and --restore puts one back.
-if [ "$MODE" = backups ] || [ "$MODE" = backup-offsite ] || [ "$MODE" = backup ] || [ "$MODE" = list-backups ] || [ "$MODE" = restore ]; then
+if [ "$MODE" = backups ] || [ "$MODE" = backup-offsite ] || [ "$MODE" = backup ] || [ "$MODE" = list-backups ] || [ "$MODE" = restore ] \
+    || [ "$MODE" = show-backup ] || [ "$MODE" = status ]; then
     [ -f "$ENV_FILE" ] || die "D-cubby isn't installed here (no .env). On a new server, install it first ($(cli_hint install)), then restore."
     load_env_file "$ENV_FILE"
     [ -n "$SHELL_OPTIONAL_GEMS" ] && OPTIONAL_GEMS="$SHELL_OPTIONAL_GEMS"
@@ -3483,16 +3606,24 @@ if [ "$MODE" = backups ] || [ "$MODE" = backup-offsite ] || [ "$MODE" = backup ]
     case "$MODE" in
         backup) make_backup ;;
         list-backups) list_backups ;;
+        show-backup) show_backup ;;
+        status) status_json ;;
         restore) preflight; restore_backup ;;
         backups|backup-offsite)
-            [ "$INTERACTIVE" = true ] || die "Setting up backups asks questions: run it in a terminal."
             preflight
             before="$(backup_settings)"
             if [ "$MODE" = backups ]; then
+                take_env_settings BACKUP_HOST_PATH BACKUP_PASSPHRASE
                 configure_backups
             else
                 [ -n "${BACKUP_HOST_PATH:-}" ] || die "Each backup is made in a folder on this server, then copied off-site. Set up backups first: $(cli_hint backups)"
-                configure_offsite
+                if [ "$OFFSITE_OFF" = true ]; then
+                    clear_offsite
+                else
+                    take_env_settings BACKUP_OFFSITE_ENDPOINT BACKUP_OFFSITE_REGION BACKUP_OFFSITE_BUCKET BACKUP_OFFSITE_PREFIX \
+                        BACKUP_OFFSITE_ACCESS_KEY_ID BACKUP_OFFSITE_SECRET_ACCESS_KEY BACKUP_OFFSITE_FORCE_PATH_STYLE
+                    configure_offsite
+                fi
             fi
             if [ "$(backup_settings)" = "$before" ]; then
                 ok "Nothing changed."
@@ -3513,6 +3644,46 @@ if [ "$MODE" = backups ] || [ "$MODE" = backup-offsite ] || [ "$MODE" = backup ]
             fi
             ;;
     esac
+    exit 0
+fi
+
+# --storage changes where new files are stored. Files already in the library stay where they
+# are: a restore with --migrate-storage moves them (from a backup made before the change).
+if [ "$MODE" = storage ]; then
+    [ -f "$ENV_FILE" ] || die "D-cubby isn't installed here (no .env). Install it first: $(cli_hint install)"
+    load_env_file "$ENV_FILE"
+    [ -n "$SHELL_OPTIONAL_GEMS" ] && OPTIONAL_GEMS="$SHELL_OPTIONAL_GEMS"
+    [ -n "$VERSION_OPT" ] && APP_VERSION="$VERSION_OPT"
+    APP_VERSION="${APP_VERSION:-latest}"
+    preflight
+    storage_settings() { local key; for key in $STORAGE_KEYS STORAGE_HOST_PATH; do printf '%s|' "${!key:-}"; done; }
+    before="$(storage_settings)"
+    was="$(storage_description)"
+    # shellcheck disable=SC2086  # STORAGE_KEYS is a list of names
+    take_env_settings $STORAGE_KEYS STORAGE_HOST_PATH
+    configure_storage
+    if [ "$(storage_settings)" = "$before" ]; then
+        ok "Nothing changed."
+        exit 0
+    fi
+    echo ""
+    echo -e "${BOLD}New files will go to $(storage_description).${NC} Files already in the library stay in"
+    echo "$was, and D-cubby may not open them until they're moved. Move them right after this"
+    echo "change: restore a backup made before it with $(cli_hint restore) --migrate-storage."
+    if [ "$INTERACTIVE" = true ]; then
+        yes_no "Change where files are stored?" n || die "Nothing changed."
+    elif [ "$ASSUME_YES" != true ]; then
+        die "Refusing to change the storage without --yes (non-interactive mode). Nothing changed."
+    fi
+    cp "$ENV_FILE" "$ENV_FILE.bak"; chmod 600 "$ENV_FILE.bak"
+    write_env_file "$ENV_FILE"
+    write_override
+    ok "Settings saved to .env (the old ones are in .env.bak)."
+    [ "$START" = true ] || { info "Restart D-cubby to use them: docker compose up -d"; exit 0; }
+    start_stack
+    echo ""
+    ok "New files go to $(storage_description)."
+    echo "  Move the library's files there: $(cli_hint restore) --migrate-storage"
     exit 0
 fi
 

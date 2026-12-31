@@ -208,8 +208,8 @@ RSpec.describe "Backups", :pg_tools do
   end
 
   describe "bin/backup-tool" do
-    def tool(*args, stdin: "")
-      Open3.capture3(Rails.root.join("bin/backup-tool").to_s, *args, stdin_data: stdin)
+    def tool(*args, stdin: "", env: {})
+      Open3.capture3(env, Rails.root.join("bin/backup-tool").to_s, *args, stdin_data: stdin)
     end
 
     it "lists backups and shows one" do
@@ -222,6 +222,42 @@ RSpec.describe "Backups", :pg_tools do
 
       out, = tool("show", root, "latest")
       expect(out).to include("ID=#{id}\n", "SETTINGS=yes\n", "STORAGE=#{Integrations.storage_provider}\n")
+    end
+
+    it "lists backups as JSON, with whether each holds settings" do
+      make_asset("a.txt", "first file")
+      id = backup.snapshot.id
+
+      out, _err, status = tool("list-json", root)
+
+      expect(status).to be_success
+      expect(JSON.parse(out)).to contain_exactly(include("id" => id, "assets" => 1, "app_version" => DCubby::VERSION,
+                                                         "storage_provider" => Integrations.storage_provider, "has_settings" => true))
+    end
+
+    it "shows a backup as JSON, with where its settings keep the files only once they're opened" do
+      make_asset("a.txt", "first file")
+      bucket = { "STORAGE_PROVIDER" => "s3", "S3_ENDPOINT" => "https://acct.r2.cloudflarestorage.com", "S3_BUCKET" => "media",
+                 "S3_SECRET_ACCESS_KEY" => "very-secret" }
+      id = with_env(bucket) { backup.snapshot.id }
+      this_server = { "STORAGE_PROVIDER" => "local", "STORAGE_HOST_PATH" => "/srv/files" }
+
+      out, _err, status = tool("show-json", root, id, env: this_server)
+      expect(status).to be_success
+      shown = JSON.parse(out)
+      expect(shown["backup"]).to include("id" => id, "has_settings" => true)
+      expect(shown["this_server"]).to eq("storage" => { "provider" => "local", "description" => "the server's disk (/srv/files)" })
+      expect(shown).not_to have_key("settings")
+
+      out, _err, status = tool("show-json", root, id, stdin: "#{passphrase}\n", env: this_server)
+      expect(status).to be_success
+      expect(JSON.parse(out)["settings"]).to eq("opened" => true, "same_storage" => false,
+                                                 "storage" => { "provider" => "s3", "description" => "bucket media at acct.r2.cloudflarestorage.com" })
+      expect(out).not_to include("very-secret")
+
+      out, _err, status = tool("show-json", root, id, stdin: "wrong passphrase!!\n", env: this_server)
+      expect(status.exitstatus).to eq(2)
+      expect(out).to be_empty
     end
 
     it "opens the settings only with the right passphrase" do
