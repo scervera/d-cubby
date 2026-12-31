@@ -40,6 +40,10 @@
 #   ./install.sh --show-backup       one backup (--backup-id ID; --from DIR or --offsite) as
 #                                    JSON; with RESTORE_PASSPHRASE, also where its settings keep
 #                                    the files. --list-backups --json lists them as JSON
+#   ./install.sh --helper on|off     the server helper (Licensed Edition), through which the
+#                                    D-cubby Mac app manages backups and restores from any Mac.
+#                                    Run through dcubby (dcubby helper on), which keeps it
+#                                    running; --no-agent: you run dcubby helper run yourself
 #
 # Unattended, --backups, --backup-offsite and --storage take their settings from the
 # environment, over .env: BACKUP_HOST_PATH and BACKUP_PASSPHRASE; the BACKUP_OFFSITE_* names
@@ -215,6 +219,7 @@ trap '__status=$?; rm -f "$PENDING_FILE" "$PROBE_FILE"; [ -z "$WORK_DIR" ] || rm
 # ---------------------------------------------------------------------------------------
 MODE=install; INTERACTIVE=true; BUILD=false; START=true; RUN_TESTS=true; TEST_EMAIL=""; TEST_MOBILE=""; VERSION_OPT=""
 SPECIFY=false; CA_FILE_OPT=""; ORIGIN_CERT_OPT=""; ORIGIN_KEY_OPT=""; REMOVE_ORIGIN=false; KEEP_LOCAL_CA=""; RESET=false; ASSUME_YES=false; LICENSE_OPT=""; FROM_OPT=""; BACKUP_ID_OPT=""; WITH_SETTINGS=false; MIGRATE_STORAGE=false; OFFSITE=false; JSON=false; OFFSITE_OFF=false
+HELPER_OPT=""; NO_AGENT=false
 # Kept when .env is loaded, so OPTIONAL_GEMS=sync ./install.sh --build still means the private build.
 SHELL_OPTIONAL_GEMS="${OPTIONAL_GEMS:-}"
 INSTALL_DOCKER=false
@@ -256,6 +261,8 @@ while [ $# -gt 0 ]; do
         --show-backup) MODE=show-backup ;;
         --json) JSON=true ;;
         --off) OFFSITE_OFF=true ;;
+        --helper) [ -n "${2:-}" ] || die "--helper needs on or off"; MODE=helper; HELPER_OPT="$2"; shift ;;
+        --no-agent) NO_AGENT=true ;;
         -h|--help) sed -n '2,/^$/p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) die "unknown option: $1 (see --help)" ;;
     esac
@@ -276,6 +283,8 @@ case "$MODE" in status|list-backups|show-backup) ;; *) [ "$JSON" = true ] && die
 [ "$MODE" = status ] && [ "$JSON" != true ] && die "--status needs --json (for people: dcubby status)"
 [ "$MODE" = show-backup ] && [ "$JSON" != true ] && die "--show-backup needs --json"
 [ "$OFFSITE_OFF" = true ] && [ "$MODE" != backup-offsite ] && die "--off goes with --backup-offsite"
+[ "$NO_AGENT" = true ] && [ "$HELPER_OPT" != on ] && die "--no-agent goes with --helper on"
+case "$MODE" in helper) INTERACTIVE=false ;; esac
 
 # Settings that --backups, --backup-offsite and --storage take from the environment when
 # unattended (see take_env_settings). Remembered now, before .env is read over them.
@@ -291,7 +300,7 @@ done
 # Settings storage: every setting is a shell variable named like its .env key.
 # ---------------------------------------------------------------------------------------
 KEYS="APP_VERSION APP_URL CADDY_SITE_ADDRESS CADDY_TLS CADDY_LOCAL_CA CADDY_LOCAL_CA_FINGERPRINT CADDY_EXTRA_NAMES
-CADDY_DEFAULT_SNI RAILS_DISABLE_SSL HTTP_PORT HTTPS_PORT BONJOUR BONJOUR_NAME BONJOUR_INSTANCE COMPOSE_PROFILES
+CADDY_DEFAULT_SNI RAILS_DISABLE_SSL HTTP_PORT HTTPS_PORT BONJOUR BONJOUR_NAME BONJOUR_INSTANCE COMPOSE_PROFILES SERVER_HELPER
 CLOUDFLARE_ORIGIN_CERT CLOUDFLARE_ORIGIN_KEY DROP_ADDRESS DROP_SITE TUNNEL_CONNECTOR
 SECRET_KEY_BASE JWT_SECRET_KEY POSTGRES_PASSWORD SETUP_TOKEN
 STORAGE_PROVIDER STORAGE_HOST_PATH S3_ENDPOINT S3_REGION S3_BUCKET S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY S3_FORCE_PATH_STYLE
@@ -983,6 +992,15 @@ else
     BONJOUR_AGENT_LABEL="org.dcubby.bonjour.$(printf '%s' "$PROJECT" | tr -c 'A-Za-z0-9.-' '-')"
 fi
 
+# The server helper's folder, LaunchAgent (macOS) and systemd unit (Linux): one per install.
+HELPER_DIR="$ROOT/helper"
+if [ "$PROJECT" = d-cubby ]; then
+    HELPER_AGENT_LABEL=org.dcubby.helper; HELPER_UNIT=dcubby-helper.service
+else
+    HELPER_AGENT_LABEL="org.dcubby.helper.$(printf '%s' "$PROJECT" | tr -c 'A-Za-z0-9.-' '-')"
+    HELPER_UNIT="dcubby-helper-$(printf '%s' "$PROJECT" | tr -c 'A-Za-z0-9.-' '-').service"
+fi
+
 # BONJOUR is on or off; true/false, yes/no and 1/0 mean the same. Anything else stops the
 # installer rather than guessing.
 normalize_bonjour() {
@@ -1143,6 +1161,177 @@ bonjour_running() {
     [ -n "$(docker ps -q --filter "label=com.docker.compose.project=$PROJECT" \
         --filter "label=com.docker.compose.service=bonjour" 2>/dev/null || true)" ]
 }
+
+# ---------------------------------------------------------------------------------------
+# Server helper (Licensed Edition): a small process on this server, outside Docker, that runs
+# a few dcubby commands (backups, restores, storage) when the server's owner asks for them in
+# the D-cubby Mac app, from any Mac. It opens no network port: the API writes each request
+# into the helper folder (mounted into the api container only) and reads the job's status
+# and log back from it. SERVER_HELPER: off; on (kept running by a LaunchAgent or a systemd
+# unit); manual (on, but you keep `dcubby helper run` running yourself).
+# ---------------------------------------------------------------------------------------
+helper_on() { case "${SERVER_HELPER:-off}" in on|manual) return 0 ;; esac; return 1; }
+
+# Makes the helper folder before D-cubby starts (Docker would otherwise make it, as root).
+# The API runs as uid 1000 in its container and writes the requests.
+prepare_helper_dir() {
+    mkdir -p "$HELPER_DIR/requests" "$HELPER_DIR/jobs"
+    chmod 700 "$HELPER_DIR" "$HELPER_DIR/requests"
+    chmod 755 "$HELPER_DIR/jobs"
+    if ! is_macos && [ "$(id -u)" != 1000 ]; then
+        chown 1000:1000 "$HELPER_DIR" "$HELPER_DIR/requests" "$HELPER_DIR/jobs" 2>/dev/null ||
+            warn "Couldn't hand $HELPER_DIR to uid 1000 (the app's account): sudo chown -R 1000:1000 '$HELPER_DIR'"
+    fi
+    return 0
+}
+
+# The PATH the helper runs with: where docker is, then the usual places.
+helper_path() {
+    local docker_dir=""
+    docker_dir="$(dirname "$(command -v docker 2>/dev/null || echo /usr/local/bin/docker)")"
+    printf '%s:/usr/local/bin:/opt/homebrew/bin:/Applications/Docker.app/Contents/Resources/bin:/usr/bin:/bin:/usr/sbin:/sbin' "$docker_dir"
+}
+
+helper_agent_plist() {
+    local arg args=""
+    for arg in "$DCUBBY_SELF" --home "$ROOT" helper run; do
+        args="$args
+		<string>$(xml_escape "$arg")</string>"
+    done
+    cat <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>$HELPER_AGENT_LABEL</string>
+	<key>ProgramArguments</key>
+	<array>$args
+	</array>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>PATH</key>
+		<string>$(xml_escape "$(helper_path)")</string>
+	</dict>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<true/>
+	<key>ThrottleInterval</key>
+	<integer>10</integer>
+	<key>StandardOutPath</key>
+	<string>$(xml_escape "$HELPER_DIR/helper.log")</string>
+	<key>StandardErrorPath</key>
+	<string>$(xml_escape "$HELPER_DIR/helper.log")</string>
+</dict>
+</plist>
+PLIST
+}
+
+# macOS: a LaunchAgent, so the helper runs while you're logged in (as Docker Desktop does).
+helper_agent_mac() {
+    local plist="$HOME/Library/LaunchAgents/$HELPER_AGENT_LABEL.plist" domain new
+    domain="gui/$(id -u)"
+    if [ "${SERVER_HELPER:-off}" != on ]; then
+        [ -f "$plist" ] || return 0
+        launchctl bootout "$domain/$HELPER_AGENT_LABEL" >/dev/null 2>&1 || true
+        rm -f "$plist"
+        ok "Stopped the server helper."
+        return 0
+    fi
+    new="$(helper_agent_plist)"
+    if [ -f "$plist" ] && [ "$(cat "$plist")" = "$new" ] &&
+        launchctl print "$domain/$HELPER_AGENT_LABEL" >/dev/null 2>&1; then
+        return 0
+    fi
+    mkdir -p "$(dirname "$plist")"
+    launchctl bootout "$domain/$HELPER_AGENT_LABEL" >/dev/null 2>&1 || true
+    printf '%s\n' "$new" > "$plist"
+    if launchctl bootstrap "$domain" "$plist" >/dev/null 2>&1; then
+        ok "The server helper is running: the D-cubby Mac app can manage this server."
+    else
+        warn "Couldn't start the server helper (launchctl refused; are you logged in to this Mac's"
+        warn "desktop?). It starts at your next login: $plist"
+    fi
+}
+
+# Linux: a systemd unit. As root, a system unit; otherwise a user unit, kept running after
+# you log out (loginctl enable-linger).
+helper_unit_file() {
+    if [ "$(id -u)" = 0 ]; then echo "/etc/systemd/system/$HELPER_UNIT"
+    else echo "${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/$HELPER_UNIT"; fi
+}
+helper_systemctl() { if [ "$(id -u)" = 0 ]; then systemctl "$@"; else systemctl --user "$@"; fi; }
+helper_unit() {
+    local target=default.target
+    [ "$(id -u)" = 0 ] && target=multi-user.target
+    cat <<UNIT
+[Unit]
+Description=D-cubby server helper ($ROOT)
+After=docker.service
+
+[Service]
+ExecStart="$DCUBBY_SELF" --home "$ROOT" helper run
+Environment="PATH=$(helper_path)"
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=$target
+UNIT
+}
+helper_agent_linux() {
+    local unit new
+    command -v systemctl >/dev/null 2>&1 || {
+        [ "${SERVER_HELPER:-off}" = on ] && warn "No systemd here: keep the server helper running yourself with: dcubby helper run"
+        return 0
+    }
+    unit="$(helper_unit_file)"
+    if [ "${SERVER_HELPER:-off}" != on ]; then
+        [ -f "$unit" ] || return 0
+        helper_systemctl disable --now "$HELPER_UNIT" >/dev/null 2>&1 || true
+        rm -f "$unit"
+        helper_systemctl daemon-reload >/dev/null 2>&1 || true
+        ok "Stopped the server helper."
+        return 0
+    fi
+    case "$DCUBBY_SELF$ROOT" in *'"'*|*\\*|*'%'*|*'$'*)
+        warn "The server helper can't be started from a folder whose name has \" \\ % or \$ in it: run dcubby helper run yourself"
+        return 0 ;;
+    esac
+    new="$(helper_unit)"
+    if [ -f "$unit" ] && [ "$(cat "$unit")" = "$new" ] && helper_systemctl is-active --quiet "$HELPER_UNIT" 2>/dev/null; then
+        return 0
+    fi
+    mkdir -p "$(dirname "$unit")"
+    printf '%s\n' "$new" > "$unit"
+    if [ "$(id -u)" != 0 ]; then
+        loginctl enable-linger "$(id -un)" >/dev/null 2>&1 ||
+            warn "Couldn't keep your services running after you log out: sudo loginctl enable-linger $(id -un)"
+    fi
+    if helper_systemctl daemon-reload >/dev/null 2>&1 && helper_systemctl enable "$HELPER_UNIT" >/dev/null 2>&1 &&
+        helper_systemctl restart "$HELPER_UNIT" >/dev/null 2>&1; then
+        ok "The server helper is running: the D-cubby Mac app can manage this server."
+    else
+        warn "Couldn't start the server helper with systemd ($unit). Start it with: dcubby helper run"
+    fi
+}
+
+# Brings the helper in line with SERVER_HELPER: starts, updates or stops it.
+apply_helper() {
+    # Run by the helper itself (a restore from the Mac app): leave it running.
+    [ -n "${DCUBBY_HELPER_JOB:-}" ] && return 0
+    helper_on && prepare_helper_dir
+    if [ "${SERVER_HELPER:-off}" = on ] && [ -z "${DCUBBY_SELF:-}" ]; then
+        warn "The server helper is on, but this wasn't run through dcubby, so it can't be started: dcubby helper on"
+        return 0
+    fi
+    if is_macos; then helper_agent_mac; else helper_agent_linux; fi
+    return 0
+}
+
+# Has the helper written its heartbeat in the last minute? For --check and --status.
+helper_running() { [ -f "$HELPER_DIR/heartbeat" ] && [ -n "$(find "$HELPER_DIR/heartbeat" -mmin -1 2>/dev/null)" ]; }
 
 # The address of the public page that hands out the LAN HTTPS root certificate.
 trust_url() { printf 'http://%s/trust' "${CADDY_SITE_ADDRESS:-localhost}"; }
@@ -1837,13 +2026,14 @@ configure_watched() {
 }
 
 write_override() {
-    local entry name path svc
-    if [ -z "${WATCHED_MOUNTS:-}" ] && [ -z "${BACKUP_HOST_PATH:-}" ] && [ "${CADDY_TLS:-}" != tunnel ]; then
+    local entry name path svc helper=false
+    helper_on && helper=true
+    if [ -z "${WATCHED_MOUNTS:-}" ] && [ -z "${BACKUP_HOST_PATH:-}" ] && [ "${CADDY_TLS:-}" != tunnel ] && [ "$helper" = false ]; then
         rm -f "$OVERRIDE_FILE"
         return
     fi
     {
-        echo "# Generated by install.sh from WATCHED_MOUNTS, BACKUP_HOST_PATH and CADDY_TLS in .env — don't edit; rerun ./install.sh --reconfigure."
+        echo "# Generated by install.sh from WATCHED_MOUNTS, BACKUP_HOST_PATH, CADDY_TLS and SERVER_HELPER in .env — don't edit; rerun ./install.sh --reconfigure."
         echo "services:"
         # Through a Cloudflare Tunnel, Caddy answers only over plain HTTP. With cloudflared on
         # this server, only this server may reach it: nothing on the network can get around
@@ -1857,14 +2047,24 @@ write_override() {
                 echo "      - \"127.0.0.1:${HTTP_PORT:-80}:80\""
             fi
         fi
-        [ -n "${WATCHED_MOUNTS:-}" ] || [ -n "${BACKUP_HOST_PATH:-}" ] || return 0
+        [ -n "${WATCHED_MOUNTS:-}" ] || [ -n "${BACKUP_HOST_PATH:-}" ] || [ "$helper" = true ] || return 0
         for svc in api worker; do
+            # The worker needs none of this when only the server helper is on.
+            [ "$svc" = worker ] && [ -z "${WATCHED_MOUNTS:-}" ] && [ -z "${BACKUP_HOST_PATH:-}" ] && continue
             echo "  $svc:"
-            if [ -n "${BACKUP_HOST_PATH:-}" ]; then
+            if [ -n "${BACKUP_HOST_PATH:-}" ] || { [ "$helper" = true ] && [ "$svc" = api ]; }; then
                 echo "    environment:"
-                echo "      BACKUP_PATH: /backups"
+                if [ -n "${BACKUP_HOST_PATH:-}" ]; then echo "      BACKUP_PATH: /backups"; fi
+                # The server helper's folder, through which the API asks it to run dcubby
+                # commands (only the API: it's the one that writes requests).
+                if [ "$helper" = true ] && [ "$svc" = api ]; then echo "      SERVER_HELPER_PATH: /helper"; fi
             fi
             echo "    volumes:"
+            if [ "$helper" = true ] && [ "$svc" = api ]; then
+                echo "      - type: bind"
+                echo "        source: \"$ROOT/helper\""
+                echo "        target: /helper"
+            fi
             if [ -n "${BACKUP_HOST_PATH:-}" ]; then
                 echo "      - type: bind"
                 echo "        source: \"$BACKUP_HOST_PATH\""
@@ -2192,7 +2392,7 @@ MIN_PASSPHRASE=12
 # the folder, passphrase and off-site bucket it was set up with).
 SERVER_KEYS="APP_VERSION APP_URL CADDY_SITE_ADDRESS CADDY_EXTRA_NAMES CADDY_DEFAULT_SNI CADDY_TLS RAILS_DISABLE_SSL HTTP_PORT HTTPS_PORT
 CLOUDFLARE_ORIGIN_CERT CLOUDFLARE_ORIGIN_KEY DROP_ADDRESS DROP_SITE TUNNEL_CONNECTOR
-BONJOUR BONJOUR_NAME BONJOUR_INSTANCE COMPOSE_PROFILES POSTGRES_PASSWORD
+BONJOUR BONJOUR_NAME BONJOUR_INSTANCE COMPOSE_PROFILES SERVER_HELPER POSTGRES_PASSWORD
 STORAGE_HOST_PATH WATCHED_MOUNTS WATCHED_FOLDER_KEEP_ORIGINALS BACKUP_HOST_PATH BACKUP_PASSPHRASE
 BACKUP_OFFSITE_ENDPOINT BACKUP_OFFSITE_REGION BACKUP_OFFSITE_BUCKET BACKUP_OFFSITE_PREFIX
 BACKUP_OFFSITE_ACCESS_KEY_ID BACKUP_OFFSITE_SECRET_ACCESS_KEY BACKUP_OFFSITE_FORCE_PATH_STYLE
@@ -2639,6 +2839,8 @@ status_json() {
     printf '{"home":%s,"version":%s,"edition":"%s","url":%s,"running":%s,' \
         "$(json_string "$ROOT")" "$(json_or_null "${APP_VERSION:-}")" "$edition" "$(json_or_null "${APP_URL:-}")" "$running"
     printf '"storage":{"provider":"%s","description":%s},' "$provider" "$(json_string "$(storage_description)")"
+    printf '"helper":{"setting":%s,"running":%s},' "$(json_string "${SERVER_HELPER:-off}")" \
+        "$(if helper_on && helper_running; then echo true; else echo false; fi)"
     printf '"backups":{"configured":%s,"folder":%s,"offsite":{"configured":%s,"location":%s}}}\n' \
         "$backups" "$(json_or_null "${BACKUP_HOST_PATH:-}")" "$offsite" \
         "$(if [ "$offsite" = true ]; then json_string "$(offsite_location)"; else printf null; fi)"
@@ -3180,6 +3382,7 @@ start_stack() {
     local restart_caddy=false
     sync_local_ca && restart_caddy=true
     sync_origin_cert && restart_caddy=true
+    if helper_on; then prepare_helper_dir; fi
     dc "$ENV_FILE" up -d --remove-orphans
     [ "$restart_caddy" = true ] && dc "$ENV_FILE" restart caddy 2> >(drop_compose_noise)
     info "Waiting for the app to be ready (first start creates the database)…"
@@ -3192,6 +3395,7 @@ start_stack() {
     done
     save_local_ca
     apply_bonjour
+    apply_helper
     if [ "$RAILS_DISABLE_SSL" = true ]; then
         if curl -fsS -o /dev/null "http://127.0.0.1:${HTTP_PORT}/health" 2>/dev/null; then ok "Reachable through the proxy on port $HTTP_PORT"
         else warn "The proxy on port $HTTP_PORT didn't answer from this machine; check a firewall."; fi
@@ -3554,6 +3758,11 @@ if [ "$MODE" = check ]; then
             echo "FAIL bonjour: the announcement isn't running (start D-cubby with $(cli_hint start))"; status=1
         fi
     fi
+    if helper_on; then
+        if helper_running; then echo "OK   helper: the server helper is running (the D-cubby Mac app can manage this server)"
+        elif [ "$SERVER_HELPER" = manual ]; then echo "FAIL helper: the server helper isn't running (start it: dcubby helper run)"; status=1
+        else echo "FAIL helper: the server helper isn't running (start it again: dcubby helper on)"; status=1; fi
+    fi
     if [ $status -eq 0 ]; then ok "All configured integrations work."; else die "Some checks failed (see above)."; fi
     exit 0
 fi
@@ -3684,6 +3893,55 @@ if [ "$MODE" = storage ]; then
     echo ""
     ok "New files go to $(storage_description)."
     echo "  Move the library's files there: $(cli_hint restore) --migrate-storage"
+    exit 0
+fi
+
+# --helper on|off turns the server helper on or off (see "Server helper" above).
+if [ "$MODE" = helper ]; then
+    [ -f "$ENV_FILE" ] || die "D-cubby isn't installed here (no .env). Install it first: $(cli_hint install)"
+    load_env_file "$ENV_FILE"
+    [ -n "$SHELL_OPTIONAL_GEMS" ] && OPTIONAL_GEMS="$SHELL_OPTIONAL_GEMS"
+    [ -n "$VERSION_OPT" ] && APP_VERSION="$VERSION_OPT"
+    APP_VERSION="${APP_VERSION:-latest}"
+    case "$HELPER_OPT" in
+        on)
+            is_private || die "The server helper comes with the Licensed Edition (it lets the D-cubby Mac app manage this server). Add a license first: dcubby license add KEY"
+            if [ "$NO_AGENT" = true ]; then
+                new_helper=manual
+            else
+                [ -n "${DCUBBY_SELF:-}" ] || die "Turn the server helper on with dcubby: dcubby helper on"
+                if ! is_macos; then
+                    command -v systemctl >/dev/null 2>&1 ||
+                        die "No systemd here to keep the helper running. Use --no-agent and keep dcubby helper run running yourself."
+                    case "$(id -u)" in 0|1000) ;; *)
+                        die "On Linux the helper runs as root or as uid 1000 (the app's account), to share its folder with D-cubby. Run it with sudo, or use --no-agent and run dcubby helper run as one of those." ;;
+                    esac
+                fi
+                new_helper=on
+            fi
+            ;;
+        off) new_helper=off ;;
+        *) die "--helper is on or off" ;;
+    esac
+    if [ "${SERVER_HELPER:-off}" = "$new_helper" ]; then
+        apply_helper
+        ok "Nothing changed: the server helper is already $new_helper."
+        exit 0
+    fi
+    preflight
+    SERVER_HELPER="$new_helper"
+    helper_on && prepare_helper_dir
+    cp "$ENV_FILE" "$ENV_FILE.bak"; chmod 600 "$ENV_FILE.bak"
+    write_env_file "$ENV_FILE"
+    write_override
+    ok "Settings saved to .env."
+    if [ "$START" = true ]; then start_stack; else apply_helper; info "Restart D-cubby to use them: docker compose up -d"; fi
+    echo ""
+    case "$SERVER_HELPER" in
+        on) ok "The server helper is on: sign in to the D-cubby Mac app as the owner to manage this server's backups." ;;
+        manual) ok "The server helper is on. Keep it running yourself: dcubby helper run" ;;
+        off) ok "The server helper is off: the Mac app can no longer manage this server." ;;
+    esac
     exit 0
 fi
 

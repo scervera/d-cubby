@@ -18,7 +18,8 @@ module Api
           password_reset_by_email: Integrations.smtp_enabled?,
           # Read by the Mac app before it signs in.
           # events: whether Events are turned on (EVENTS_ENABLED), so the web app shows them.
-          features: { desktop_sync: Dam.feature_flags[:desktop_sync] == true, events: DCubby.events_enabled? },
+          features: { desktop_sync: Dam.feature_flags[:desktop_sync] == true, events: DCubby.events_enabled?,
+                      server_helper: ServerHelper.enabled? },
           # LAN HTTPS: the public page that hands out the root certificate to trust.
           ca_trust_url: ca_trust_url
         }

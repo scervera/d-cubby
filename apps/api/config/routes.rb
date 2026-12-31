@@ -36,6 +36,9 @@ Rails.application.routes.draw do
     get "backups", to: "backups#show"
     post "backups", to: "backups#create"
     patch "backups/schedule", to: "backups#schedule"
+    get "server_helper", to: "server_helper#show"
+    post "server_helper/jobs", to: "server_helper#create"
+    get "server_helper/jobs/:id", to: "server_helper#job"
 
     # Events: guests without an account send photos and videos, which are reviewed here.
     # Only with EVENTS_ENABLED=true (DCubby.events_enabled?); when off, these paths answer 404.

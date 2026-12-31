@@ -42,6 +42,11 @@
 #                                  bucket); then move the library with restore --migrate-storage
 #   dcubby status [--json]         versions and containers; the setup token until setup is done
 #                                  (--json: the install, for programs such as the Mac app)
+#   dcubby helper on|off|status    the server helper (Licensed Edition): lets the D-cubby Mac
+#                                  app run backups, restores and storage changes on this
+#                                  server from any Mac, for the owner. on keeps it running
+#                                  (LaunchAgent on macOS, systemd on Linux); --no-agent: you
+#                                  keep dcubby helper run running yourself
 #   dcubby logs [SERVICE]          follow the logs
 #   dcubby start | stop | restart
 #   dcubby compose ARGS...         docker compose, with this install's files
@@ -101,6 +106,13 @@ resolve() {  # follows symlinks (macOS readlink has no -f)
 SELF="$(resolve "${BASH_SOURCE[0]}")"
 PAYLOAD="$(dirname "$SELF")"
 SELF_VERSION="$( [ -f "$PAYLOAD/VERSION" ] && tr -d '[:space:]' < "$PAYLOAD/VERSION" || echo dev)"
+# How to start this command again after an upgrade (for the server helper's LaunchAgent or
+# systemd unit): the dcubby on PATH when it is this one (a link that upgrades move along),
+# else this file.
+LAUNCH="$SELF"
+if __on_path="$(command -v dcubby 2>/dev/null)" && [ -n "$__on_path" ] && [ "$(resolve "$__on_path")" = "$SELF" ]; then
+    LAUNCH="$__on_path"
+fi
 
 # brew: Homebrew. get: get-dcubby.sh (<lib>/d-cubby/<version>/, with a marker file next
 # to the versions). other: a release bundle or a checkout, run in place.
@@ -269,7 +281,7 @@ need_current_files() {
 }
 
 # The folder the command was typed in goes along, for file names given relative to it.
-installer() { (caller="$PWD"; cd "$D_HOME" && DCUBBY_CLI=1 DCUBBY_CALLER_DIR="$caller" exec bash ./install.sh "$@"); }
+installer() { (caller="$PWD"; cd "$D_HOME" && DCUBBY_CLI=1 DCUBBY_CALLER_DIR="$caller" DCUBBY_SELF="$LAUNCH" exec bash ./install.sh "$@"); }
 
 # docker compose with this install's settings and files.
 compose() {
@@ -371,6 +383,310 @@ then run dcubby upgrade again (your install and its settings are kept)."
 # ---------------------------------------------------------------------------------------
 usage() { sed -n '2,/^$/p' "$SELF" | sed 's/^# \{0,1\}//'; }
 
+# ---------------------------------------------------------------------------------------
+# Server helper: runs the dcubby commands the server's owner asks for in the D-cubby Mac
+# app. The API writes each request to helper/requests/<id>.req (KEY=base64 lines: COMMAND,
+# BY, P_* values and S_* secrets); the helper runs it and writes helper/jobs/<id>/status
+# (STATE, COMMAND, EXIT, STARTED_AT, FINISHED_AT), log and, for commands that print JSON,
+# output. It checks every request again here, against its own list: the API is not trusted
+# to have done so.
+# ---------------------------------------------------------------------------------------
+HELPER_ENV_KEYS="BACKUP_HOST_PATH BACKUP_PASSPHRASE BACKUP_OFFSITE_ENDPOINT BACKUP_OFFSITE_REGION BACKUP_OFFSITE_BUCKET
+BACKUP_OFFSITE_PREFIX BACKUP_OFFSITE_ACCESS_KEY_ID BACKUP_OFFSITE_SECRET_ACCESS_KEY BACKUP_OFFSITE_FORCE_PATH_STYLE
+STORAGE_PROVIDER STORAGE_HOST_PATH S3_ENDPOINT S3_REGION S3_BUCKET S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY
+S3_FORCE_PATH_STYLE S3_PUBLIC_ENDPOINT S3_DIRECT_UPLOADS RESTORE_PASSPHRASE"
+# Folders a request may never name (or, for the first group, anything inside them).
+HELPER_SYSTEM_TREES="/etc /usr /bin /sbin /System /dev /proc /sys /boot /private/etc /private/var/db /Library /root"
+HELPER_SYSTEM_DIRS="/ /var /private /private/var /opt /home /Users /Volumes /mnt /media /tmp /private/tmp /Applications /srv"
+
+helper_now() { date -u +%Y-%m-%dT%H:%M:%SZ; }
+helper_stamp() { cksum < "$(resolve "$LAUNCH")" 2>/dev/null || echo gone; }
+
+helper_heartbeat() {
+    printf 'VERSION=%s\nAT=%s\n' "$SELF_VERSION" "$(helper_now)" > "$HELPER_DIR/.heartbeat.tmp" &&
+        mv -f "$HELPER_DIR/.heartbeat.tmp" "$HELPER_DIR/heartbeat"
+}
+
+# helper_fail MESSAGE: the request is refused (in the job's log).
+helper_fail() { HELPER_ERROR="$1"; return 1; }
+
+# The value of request key P_x or S_x (decoded), or empty.
+helper_value() { local name="H_$1"; printf '%s' "${!name:-}"; }
+
+helper_bool() {  # helper_bool KEY: true, false or empty
+    case "$(helper_value "$1")" in ""|true|false) return 0 ;; esac
+    helper_fail "${1#P_} must be true or false."
+}
+helper_plain() {  # letters, digits and . _ - / : only
+    local v; v="$(helper_value "$1")"
+    [ "${#v}" -le 255 ] || helper_fail "${1#P_} is too long." || return 1
+    case "$v" in *[!A-Za-z0-9._/:-]*) helper_fail "${1#P_} has characters that aren't allowed." ;; esac
+}
+helper_url() {
+    local v; v="$(helper_value "$1")"
+    [ -n "$v" ] || return 0
+    case "$v" in http://?*|https://?*) ;; *) helper_fail "${1#P_} must start with https:// (or http://)." || return 1 ;; esac
+    case "$v" in *[[:space:][:cntrl:]]*|*"'"*|*'"'*|*\\*|*'$'*|*'`'*) helper_fail "${1#P_} has characters that aren't allowed." ;; esac
+}
+helper_secret() {
+    local v; v="$(helper_value "$1")"
+    [ "${#v}" -le 1024 ] || helper_fail "${1#S_} is too long." || return 1
+    case "$v" in *[[:cntrl:]]*|*"'"*) helper_fail "${1#S_} can't contain line breaks or single quotes (')." ;; esac
+}
+helper_backup_id() {
+    local v; v="$(helper_value P_BACKUP_ID)"
+    [ -n "$v" ] || return 0
+    [ "$v" = latest ] && return 0
+    printf '%s' "$v" | grep -Eq '^[0-9]{8}-[0-9]{6}$' || helper_fail "That isn't a backup (see the list of backups)."
+}
+
+# helper_folder KEY KIND: a full path that isn't (in) a system folder. KIND backups: it
+# doesn't exist yet, or is empty, or is a D-cubby backup folder, or is the one set now.
+# KIND storage: the same, but a library folder rather than a backup folder. KIND from: an
+# existing D-cubby backup folder.
+helper_folder() {
+    local key="$1" kind="$2" v t current=""
+    v="$(helper_value "$key")"
+    [ -n "$v" ] || return 0
+    case "$v" in /*) ;; *) helper_fail "The folder must be a full path on the server, starting with /." || return 1 ;; esac
+    case "$v" in *[[:cntrl:]]*|*"'"*|*'"'*|*\\*) helper_fail "The folder has characters that aren't allowed." || return 1 ;; esac
+    case "/$v/" in */../*|*/./*) helper_fail "The folder must be a plain full path (no . or ..)." || return 1 ;; esac
+    [ "${#v}" -le 1024 ] || helper_fail "The folder is too long." || return 1
+    while [ "${#v}" -gt 1 ] && [ "${v%/}" != "$v" ]; do v="${v%/}"; done
+    for t in $HELPER_SYSTEM_TREES; do
+        case "$v" in "$t"|"$t"/*) helper_fail "$v is a system folder: choose another." || return 1 ;; esac
+    done
+    for t in $HELPER_SYSTEM_DIRS "$HOME" "$D_HOME"; do
+        [ "$v" = "$t" ] && { helper_fail "$v can't be used: choose a folder of its own." || return 1; }
+    done
+    printf -v "H_$key" '%s' "$v"
+    case "$kind" in
+        from)
+            [ -d "$v/snapshots" ] || helper_fail "$v isn't a D-cubby backup folder."
+            return ;;
+        backups) current="$(env_value BACKUP_HOST_PATH)" ;;
+        storage) current="$(env_value STORAGE_HOST_PATH)" ;;
+    esac
+    [ "$v" = "$current" ] && return 0
+    [ -e "$v" ] || return 0
+    [ -d "$v" ] || helper_fail "$v isn't a folder." || return 1
+    [ -z "$(ls -A "$v" 2>/dev/null)" ] && return 0
+    [ "$kind" = backups ] && [ -f "$v/README.txt" ] && [ -d "$v/snapshots" ] && return 0
+    helper_fail "$v already holds other files: choose an empty folder (or a new one)."
+}
+
+# Fills HELPER_ARGS (dcubby's arguments) and HELPER_ENVS (NAME=value) for the request's
+# command, and HELPER_JSON (true: the command prints JSON). Returns 1 with HELPER_ERROR.
+helper_command() {
+    local cmd="$H_COMMAND" from offsite where
+    HELPER_ARGS=(); HELPER_ENVS=(); HELPER_JSON=false
+    # Only the keys each command takes.
+    local allowed key name
+    case "$cmd" in
+        status|check|backup|offsite_off|restart) allowed="" ;;
+        backup_list) allowed="P_FROM P_OFFSITE" ;;
+        backup_show) allowed="P_BACKUP_ID P_FROM P_OFFSITE S_RESTORE_PASSPHRASE" ;;
+        backup_setup) allowed="P_FOLDER S_BACKUP_PASSPHRASE" ;;
+        offsite_setup) allowed="P_ENDPOINT P_REGION P_BUCKET P_PREFIX P_ACCESS_KEY_ID S_SECRET_ACCESS_KEY" ;;
+        storage_set) allowed="P_PROVIDER P_FOLDER P_ENDPOINT P_REGION P_BUCKET P_ACCESS_KEY_ID P_PUBLIC_ENDPOINT S_SECRET_ACCESS_KEY" ;;
+        restore) allowed="P_BACKUP_ID P_FROM P_OFFSITE P_WITH_SETTINGS P_MIGRATE_STORAGE S_RESTORE_PASSPHRASE" ;;
+        *) helper_fail "Unknown command: $cmd"; return 1 ;;
+    esac
+    for name in ${!H_P_*} ${!H_S_*}; do
+        key="${name#H_}"
+        case " $allowed " in *" $key "*) ;; *) helper_fail "$cmd doesn't take ${key#?_}"; return 1 ;; esac
+    done
+    for key in $allowed; do
+        case "$key" in
+            S_*) helper_secret "$key" || return 1 ;;
+            P_OFFSITE|P_WITH_SETTINGS|P_MIGRATE_STORAGE) helper_bool "$key" || return 1 ;;
+            P_FROM) helper_folder P_FROM from || return 1 ;;
+            P_FOLDER) [ "$cmd" = storage_set ] && { helper_folder P_FOLDER storage || return 1; } ;;
+            P_ENDPOINT|P_PUBLIC_ENDPOINT) helper_url "$key" || return 1 ;;
+            P_BACKUP_ID) helper_backup_id || return 1 ;;
+            P_PROVIDER) case "$(helper_value P_PROVIDER)" in local|s3) ;; *) helper_fail "Storage is local or s3."; return 1 ;; esac ;;
+            *) helper_plain "$key" || return 1 ;;
+        esac
+    done
+    if [ "$cmd" = backup_setup ]; then
+        [ -n "$(helper_value P_FOLDER)" ] || { helper_fail "Choose a folder for the backups."; return 1; }
+        helper_folder P_FOLDER backups || return 1
+    fi
+    from="$(helper_value P_FROM)"; offsite="$(helper_value P_OFFSITE)"
+    if [ -n "$from" ] && [ "$offsite" = true ]; then helper_fail "From another folder or off-site, not both."; return 1; fi
+    where=()
+    if [ -n "$from" ]; then where=(--from "$from"); elif [ "$offsite" = true ]; then where=(--offsite); fi
+    case "$cmd" in
+        status) HELPER_ARGS=(status --json); HELPER_JSON=true ;;
+        check) HELPER_ARGS=(check) ;;
+        backup) HELPER_ARGS=(backup) ;;
+        backup_list) HELPER_ARGS=(backup list --json ${where[@]+"${where[@]}"}); HELPER_JSON=true ;;
+        backup_show)
+            HELPER_ARGS=(backup show)
+            [ -n "$H_P_BACKUP_ID" ] && HELPER_ARGS+=("$H_P_BACKUP_ID")
+            HELPER_ARGS+=(--json ${where[@]+"${where[@]}"}); HELPER_JSON=true
+            [ -n "$H_S_RESTORE_PASSPHRASE" ] && HELPER_ENVS+=("RESTORE_PASSPHRASE=$H_S_RESTORE_PASSPHRASE")
+            ;;
+        backup_setup)
+            HELPER_ARGS=(backup setup --non-interactive)
+            HELPER_ENVS+=("BACKUP_HOST_PATH=$H_P_FOLDER")
+            [ -n "$H_S_BACKUP_PASSPHRASE" ] && HELPER_ENVS+=("BACKUP_PASSPHRASE=$H_S_BACKUP_PASSPHRASE")
+            ;;
+        offsite_setup)
+            [ -n "$H_P_BUCKET" ] || { helper_fail "The off-site copy needs a bucket."; return 1; }
+            HELPER_ARGS=(backup offsite --non-interactive)
+            HELPER_ENVS+=("BACKUP_OFFSITE_ENDPOINT=$H_P_ENDPOINT" "BACKUP_OFFSITE_REGION=$H_P_REGION"
+                "BACKUP_OFFSITE_BUCKET=$H_P_BUCKET" "BACKUP_OFFSITE_PREFIX=$H_P_PREFIX"
+                "BACKUP_OFFSITE_ACCESS_KEY_ID=$H_P_ACCESS_KEY_ID")
+            [ -n "$H_S_SECRET_ACCESS_KEY" ] && HELPER_ENVS+=("BACKUP_OFFSITE_SECRET_ACCESS_KEY=$H_S_SECRET_ACCESS_KEY")
+            ;;
+        offsite_off) HELPER_ARGS=(backup offsite --off --non-interactive) ;;
+        storage_set)
+            [ -n "$H_P_PROVIDER" ] || { helper_fail "Choose this server's disk (local) or a bucket (s3)."; return 1; }
+            HELPER_ARGS=(storage set --non-interactive --yes)
+            HELPER_ENVS+=("STORAGE_PROVIDER=$H_P_PROVIDER")
+            [ -n "$H_P_FOLDER" ] && HELPER_ENVS+=("STORAGE_HOST_PATH=$H_P_FOLDER")
+            if [ "$H_P_PROVIDER" = s3 ]; then
+                [ -n "$H_P_BUCKET" ] || { helper_fail "A bucket is needed."; return 1; }
+                HELPER_ENVS+=("S3_ENDPOINT=$H_P_ENDPOINT" "S3_REGION=$H_P_REGION" "S3_BUCKET=$H_P_BUCKET"
+                    "S3_ACCESS_KEY_ID=$H_P_ACCESS_KEY_ID" "S3_PUBLIC_ENDPOINT=$H_P_PUBLIC_ENDPOINT")
+                [ -n "$H_S_SECRET_ACCESS_KEY" ] && HELPER_ENVS+=("S3_SECRET_ACCESS_KEY=$H_S_SECRET_ACCESS_KEY")
+            fi
+            ;;
+        restore)
+            HELPER_ARGS=(restore)
+            [ -n "$H_P_BACKUP_ID" ] && HELPER_ARGS+=("$H_P_BACKUP_ID")
+            HELPER_ARGS+=(${where[@]+"${where[@]}"})
+            [ "$H_P_WITH_SETTINGS" = true ] && HELPER_ARGS+=(--with-settings)
+            [ "$H_P_MIGRATE_STORAGE" = true ] && HELPER_ARGS+=(--migrate-storage)
+            HELPER_ARGS+=(--non-interactive --yes)
+            [ -n "$H_S_RESTORE_PASSPHRASE" ] && HELPER_ENVS+=("RESTORE_PASSPHRASE=$H_S_RESTORE_PASSPHRASE")
+            ;;
+        restart) HELPER_ARGS=(restart) ;;
+    esac
+    return 0
+}
+
+# helper_job FILE: reads one request (and deletes it), runs it, and records how it went.
+helper_job() {
+    local req="$1" id job line key value content started code pid
+    id="$(basename "$req" .req)"
+    content="$(cat "$req" 2>/dev/null || true)"
+    rm -f "$req"
+    case "$id" in *[!0-9a-f]*) return 0 ;; esac
+    [ "${#id}" -eq 24 ] || return 0
+    job="$HELPER_DIR/jobs/$id"
+    mkdir "$job" 2>/dev/null || return 0   # each id is used once
+    # Forget the last request's values.
+    for key in ${!H_*}; do unset "$key"; done
+    while IFS= read -r line; do
+        key="${line%%=*}"; value="${line#*=}"
+        case "$key" in COMMAND|BY|P_[A-Z]*|S_[A-Z]*) ;; *) continue ;; esac
+        case "$key" in *[!A-Z_]*) continue ;; esac
+        value="$(printf '%s' "$value" | base64 --decode 2>/dev/null)" || continue
+        printf -v "H_$key" '%s' "$value"
+    done <<< "$content"
+    content=""
+    case "${H_COMMAND:-}" in ""|*[!a-z_]*) H_COMMAND=unknown ;; esac
+    H_BY="$(printf '%s' "${H_BY:-}" | tr -d '[:cntrl:]')"
+    started="$(helper_now)"
+    printf 'STATE=running\nCOMMAND=%s\nSTARTED_AT=%s\n' "${H_COMMAND:-}" "$started" > "$job/status"
+    : > "$job/log"
+    HELPER_ERROR=""
+    if ! helper_command; then
+        printf '%s\n' "Refused: $HELPER_ERROR" >> "$job/log"
+        printf 'STATE=done\nCOMMAND=%s\nEXIT=1\nSTARTED_AT=%s\nFINISHED_AT=%s\n' "${H_COMMAND:-}" "$started" "$(helper_now)" > "$job/status.tmp"
+        mv -f "$job/status.tmp" "$job/status"
+        return 0
+    fi
+    printf '%s\n' "$(helper_now) ${H_BY:-someone} asked for: dcubby ${HELPER_ARGS[*]}" >> "$job/log"
+    (
+        for key in $HELPER_ENV_KEYS; do unset "$key"; done
+        export DCUBBY_HELPER_JOB="$id"
+        if [ "$HELPER_JSON" = true ]; then exec > "$job/output" 2>> "$job/log"; else exec >> "$job/log" 2>&1; fi
+        if [ -n "${DCUBBY_HELPER_COMMAND:-}" ]; then
+            exec env ${HELPER_ENVS[@]+"${HELPER_ENVS[@]}"} "$DCUBBY_HELPER_COMMAND" ${HELPER_ARGS[@]+"${HELPER_ARGS[@]}"} < /dev/null
+        fi
+        exec env ${HELPER_ENVS[@]+"${HELPER_ENVS[@]}"} "$LAUNCH" --home "$D_HOME" ${HELPER_ARGS[@]+"${HELPER_ARGS[@]}"} < /dev/null
+    ) &
+    pid=$!
+    HELPER_ENVS=()
+    for key in ${!H_S_*}; do unset "$key"; done
+    # Keep the heartbeat going: a restore takes a while.
+    while kill -0 "$pid" 2>/dev/null; do helper_heartbeat; sleep 1; done
+    code=0; wait "$pid" || code=$?
+    printf 'STATE=done\nCOMMAND=%s\nEXIT=%s\nSTARTED_AT=%s\nFINISHED_AT=%s\n' "$H_COMMAND" "$code" "$started" "$(helper_now)" > "$job/status.tmp"
+    mv -f "$job/status.tmp" "$job/status"
+}
+
+# Jobs older than two weeks, requests the API never finished writing, a long helper.log.
+helper_tidy() {
+    find "$HELPER_DIR/jobs" -mindepth 1 -maxdepth 1 -type d -mtime +14 -exec rm -rf {} + 2>/dev/null || true
+    find "$HELPER_DIR/requests" -name '.*.tmp' -mmin +60 -exec rm -f {} + 2>/dev/null || true
+    if [ -f "$HELPER_DIR/helper.log" ] && [ "$(wc -c < "$HELPER_DIR/helper.log")" -gt 1048576 ]; then
+        tail -c 262144 "$HELPER_DIR/helper.log" > "$HELPER_DIR/helper.log.tmp" && mv -f "$HELPER_DIR/helper.log.tmp" "$HELPER_DIR/helper.log"
+    fi
+    return 0
+}
+
+# dcubby helper run [--once]: the helper itself. Started by the LaunchAgent or systemd unit
+# that dcubby helper on sets up (or by you, with SERVER_HELPER=manual).
+helper_run() {
+    local once=false stamp req tidied
+    [ "${1:-}" = --once ] && once=true
+    case "$(env_value SERVER_HELPER)" in
+        on|manual) ;;
+        *) die "The server helper is off here. Turn it on: dcubby helper on" ;;
+    esac
+    [ -d "$HELPER_DIR/requests" ] || die "No helper folder ($HELPER_DIR). Turn the helper on again: dcubby helper on"
+    umask 022
+    stamp="$(helper_stamp)"
+    [ "$once" = true ] || echo "$(helper_now) server helper $SELF_VERSION started for $D_HOME"
+    helper_tidy; tidied="$(date +%s)"
+    while :; do
+        helper_heartbeat
+        for req in "$HELPER_DIR"/requests/*.req; do
+            [ -f "$req" ] || continue
+            helper_job "$req"
+            helper_heartbeat
+        done
+        [ "$once" = true ] && return 0
+        # dcubby was upgraded: start the new one.
+        if [ "$(helper_stamp)" != "$stamp" ]; then
+            echo "$(helper_now) dcubby changed; starting it again"
+            exec "$LAUNCH" --home "$D_HOME" helper run
+        fi
+        if [ $(( $(date +%s) - tidied )) -gt 3600 ]; then helper_tidy; tidied="$(date +%s)"; fi
+        sleep 1
+    done
+}
+
+helper_status() {
+    local setting beat
+    setting="$(env_value SERVER_HELPER)"
+    echo "Server helper:  ${setting:-off}"
+    case "$setting" in on|manual) ;; *) echo "                (turn it on: dcubby helper on)"; return 0 ;; esac
+    if [ -f "$HELPER_DIR/heartbeat" ] && [ -n "$(find "$HELPER_DIR/heartbeat" -mmin -1 2>/dev/null)" ]; then
+        beat="$(sed -n 's/^AT=//p' "$HELPER_DIR/heartbeat")"
+        echo "Running:        yes (last seen $beat)"
+    else
+        echo "Running:        no$( [ "$setting" = manual ] && echo " (start it: dcubby helper run)" || echo " (start it again: dcubby helper on)")"
+    fi
+    echo "Recent jobs:"
+    local dir found=false
+    # shellcheck disable=SC2012  # job ids are hex: ls sorts them by time
+    for dir in $(ls -1t "$HELPER_DIR/jobs" 2>/dev/null | head -10); do
+        [ -f "$HELPER_DIR/jobs/$dir/status" ] || continue
+        found=true
+        printf '  %s  %-14s %-8s exit %s  %s\n' "$dir" \
+            "$(sed -n 's/^COMMAND=//p' "$HELPER_DIR/jobs/$dir/status")" \
+            "$(sed -n 's/^STATE=//p' "$HELPER_DIR/jobs/$dir/status")" \
+            "$(sed -n 's/^EXIT=//p' "$HELPER_DIR/jobs/$dir/status" | grep . || echo -)" \
+            "$(sed -n 's/^STARTED_AT=//p' "$HELPER_DIR/jobs/$dir/status")"
+    done
+    [ "$found" = true ] || echo "  (none)"
+}
+
 HOME_OPT=""; CHANNEL_OPT=""; ARGS=()
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -388,6 +704,7 @@ if [ -n "$HOME_OPT" ]; then
     else case "$HOME_OPT" in /*) ;; *) HOME_OPT="$PWD/$HOME_OPT" ;; esac; fi
 fi
 D_HOME="$(find_home)"
+HELPER_DIR="$D_HOME/helper"
 
 case "$COMMAND" in
     help|-h|--help) usage ;;
@@ -572,6 +889,18 @@ case "$COMMAND" in
         esac
         echo ""
         compose ps
+        ;;
+
+    helper)
+        need_install
+        sub="${1:-status}"; [ $# -gt 0 ] && shift
+        case "$sub" in
+            on) need_current_files; installer --helper on "$@" ;;
+            off) need_current_files; installer --helper off "$@" ;;
+            status) helper_status ;;
+            run) helper_run "$@" ;;
+            *) die "usage: dcubby helper on [--no-agent] | off | status | run [--once]" ;;
+        esac
         ;;
 
     logs)    need_install; compose logs -f --tail 100 "$@" ;;
