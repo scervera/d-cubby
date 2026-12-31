@@ -1843,6 +1843,82 @@ write_override() {
     } > "$OVERRIDE_FILE"
 }
 
+# The email service an SMTP server belongs to, from its address: brevo, postmark, sendgrid,
+# mailgun, ses, resend, google, or other.
+email_provider_for() {  # email_provider_for HOST
+    case "$1" in
+        smtp-relay.brevo.com|smtp-relay.sendinblue.com) echo brevo ;;
+        smtp.postmarkapp.com) echo postmark ;;
+        smtp.sendgrid.net) echo sendgrid ;;
+        smtp.mailgun.org|smtp.eu.mailgun.org) echo mailgun ;;
+        email-smtp.*.amazonaws.com) echo ses ;;
+        smtp.resend.com) echo resend ;;
+        smtp.gmail.com) echo google ;;
+        *) echo other ;;
+    esac
+}
+
+# Fills in the server of a known email service, says where its login and password come from,
+# and sets SMTP_LOGIN_HINT and SMTP_PASSWORD_HINT for the questions. A login the service always
+# uses (SendGrid's "apikey", Resend's "resend") is filled in too. The port and encryption
+# become 587 and STARTTLS when the server changes; on the same server they're kept.
+email_provider_settings() {  # email_provider_settings PROVIDER
+    local provider="$1" region old_host="${SMTP_HOST:-}"
+    SMTP_LOGIN_HINT="SMTP login (empty if the server needs none)"
+    SMTP_PASSWORD_HINT="Password (hidden as you type)"
+    [ "$provider" = other ] && return 0
+    case "$provider" in
+        brevo)
+            SMTP_HOST=smtp-relay.brevo.com
+            echo "Brevo shows the login and the SMTP key under SMTP & API > SMTP. Use an SMTP key,"
+            echo "not an API key: an API key is for text messages, asked later if Events are on."
+            SMTP_LOGIN_HINT="SMTP login (from Brevo's SMTP page, often like 1a2b3c@smtp-brevo.com)"
+            SMTP_PASSWORD_HINT="SMTP key, not the API key (hidden as you type)" ;;
+        postmark)
+            SMTP_HOST=smtp.postmarkapp.com
+            echo "Postmark uses the Server API token (Servers > your server > API Tokens) as both"
+            echo "the login and the password."
+            SMTP_LOGIN_HINT="Server API token"
+            SMTP_PASSWORD_HINT="The same Server API token (hidden as you type)" ;;
+        sendgrid)
+            SMTP_HOST=smtp.sendgrid.net
+            echo "SendGrid's login is the word apikey; the password is an API key that may send mail."
+            SMTP_USERNAME=apikey
+            SMTP_LOGIN_HINT="SMTP login (always apikey)"
+            SMTP_PASSWORD_HINT="SendGrid API key (hidden as you type)" ;;
+        mailgun)
+            [ "${SMTP_HOST:-}" = smtp.eu.mailgun.org ] || SMTP_HOST=smtp.mailgun.org
+            choose SMTP_HOST "Mailgun region" "smtp.mailgun.org|US" "smtp.eu.mailgun.org|EU"
+            echo "Mailgun's SMTP login and password are under Sending > Domain settings > SMTP credentials."
+            SMTP_LOGIN_HINT="SMTP login (like postmaster@mg.example.org)"
+            SMTP_PASSWORD_HINT="SMTP password (hidden as you type)" ;;
+        ses)
+            region="${SMTP_HOST#email-smtp.}"; region="${region%.amazonaws.com}"
+            [ "$region" != "${SMTP_HOST:-}" ] && [ -n "$region" ] || region=us-east-1
+            ask region "AWS region of your Amazon SES account" "$region"
+            SMTP_HOST="email-smtp.${region}.amazonaws.com"
+            echo "Amazon SES needs SMTP credentials (SES > SMTP settings > Create SMTP credentials),"
+            echo "not an AWS access key."
+            SMTP_LOGIN_HINT="SMTP user name"
+            SMTP_PASSWORD_HINT="SMTP password (hidden as you type)" ;;
+        resend)
+            SMTP_HOST=smtp.resend.com
+            echo "Resend's login is the word resend; the password is an API key that may send mail."
+            SMTP_USERNAME=resend
+            SMTP_LOGIN_HINT="SMTP login (always resend)"
+            SMTP_PASSWORD_HINT="Resend API key (hidden as you type)" ;;
+        google)
+            SMTP_HOST=smtp.gmail.com
+            echo "Google needs an app password (Google Account > Security > App passwords), which"
+            echo "needs 2-Step Verification. Google limits how many messages an account may send a day."
+            SMTP_LOGIN_HINT="Google address (you@example.org)"
+            SMTP_PASSWORD_HINT="App password, not the account's password (hidden as you type)" ;;
+    esac
+    if [ "$SMTP_HOST" != "$old_host" ] || [ -z "${SMTP_PORT:-}" ]; then
+        SMTP_PORT=587; SMTP_TLS=starttls
+    fi
+}
+
 configure_smtp() {
     while true; do
         step "Email (optional)"
@@ -1852,20 +1928,45 @@ configure_smtp() {
             SMTP_HOST=""; SMTP_USERNAME=""; SMTP_PASSWORD=""; SMTP_FROM=""
             return
         fi
-        ask SMTP_HOST "SMTP server" "${SMTP_HOST:-}"
-        ask SMTP_PORT "Port (587 = STARTTLS, 465 = TLS)" "${SMTP_PORT:-587}"
-        local tls_default=starttls; [ "$SMTP_PORT" = 465 ] && tls_default=tls
-        SMTP_TLS="${SMTP_TLS:-$tls_default}"
-        choose SMTP_TLS "Encryption" "starttls|STARTTLS (usually port 587)" "tls|TLS (usually port 465)" "none|None (local relay only)"
-        ask SMTP_USERNAME "SMTP login (empty if the server needs none)" "${SMTP_USERNAME:-}"
+        local provider previous
+        provider="$(email_provider_for "${SMTP_HOST:-}")"; previous="$provider"
+        [ -n "${SMTP_HOST:-}" ] || provider=brevo
+        choose provider "Email service" \
+            "brevo|Brevo" "postmark|Postmark" "sendgrid|SendGrid" "mailgun|Mailgun" \
+            "ses|Amazon SES" "resend|Resend" "google|Google Workspace or Gmail" \
+            "other|Another SMTP server"
+        # Another service's login and password mean nothing to this one.
+        if [ -n "${SMTP_HOST:-}" ] && [ "$provider" != "$previous" ]; then
+            SMTP_USERNAME=""; SMTP_PASSWORD=""
+            [ "$provider" = other ] && SMTP_HOST=""
+        fi
+        email_provider_settings "$provider"
+        if [ "$provider" = other ]; then
+            ask SMTP_HOST "SMTP server" "${SMTP_HOST:-}"
+            ask SMTP_PORT "Port (587 = STARTTLS, 465 = TLS)" "${SMTP_PORT:-587}"
+            local tls_default=starttls; [ "$SMTP_PORT" = 465 ] && tls_default=tls
+            SMTP_TLS="${SMTP_TLS:-$tls_default}"
+            choose SMTP_TLS "Encryption" "starttls|STARTTLS (usually port 587)" "tls|TLS (usually port 465)" "none|None (local relay only)"
+        else
+            info "Server: ${SMTP_HOST}, port ${SMTP_PORT}, ${SMTP_TLS:-starttls}"
+        fi
+        case "$provider" in
+            sendgrid|resend) ;;
+            *) ask SMTP_USERNAME "$SMTP_LOGIN_HINT" "${SMTP_USERNAME:-}" ;;
+        esac
         if [ -n "$SMTP_USERNAME" ]; then
-            ask_secret SMTP_PASSWORD "Password or SMTP key (hidden as you type)"
+            ask_secret SMTP_PASSWORD "$SMTP_PASSWORD_HINT"
             if [ -z "${SMTP_PASSWORD:-}" ]; then
-                [ "$INTERACTIVE" = true ] || die "SMTP_USERNAME is set, so SMTP_PASSWORD is needed too (for Brevo and similar services, an SMTP key)"
-                warn "A login needs its password: for Brevo and similar services, an SMTP key (not an API key)."
+                [ "$INTERACTIVE" = true ] || die "SMTP_USERNAME is set, so SMTP_PASSWORD is needed too (for Brevo, an SMTP key)"
+                warn "A login needs its password: ${SMTP_PASSWORD_HINT% (hidden as you type)}."
                 continue
             fi
         else
+            [ "$provider" = other ] || {
+                [ "$INTERACTIVE" = true ] || die "$provider's email needs SMTP_USERNAME and SMTP_PASSWORD"
+                warn "This service needs a login."
+                continue
+            }
             SMTP_PASSWORD=""
         fi
         ask SMTP_FROM "From address (e.g. Acme Media <dam@example.org>)" "${SMTP_FROM:-}"
@@ -1927,8 +2028,14 @@ configure_texts() {
         echo "confirm their email address instead (if email is set up). You need an account with a"
         echo "text provider and a number allowed to send texts: see"
         echo "DOCUMENTATION/01-INSTALL/text-messages.md."
-        local provider="${SMS_PROVIDER:-none}"
-        choose provider "Text provider" "none|Off" "telnyx|Telnyx" "twilio|Twilio" "plivo|Plivo"
+        local provider="${SMS_PROVIDER:-none}" offered=false
+        if [ "$INTERACTIVE" = true ] && [ -z "${SMS_PROVIDER:-}" ] && [ "$(email_provider_for "${SMTP_HOST:-}")" = brevo ]; then
+            # The email's Brevo account can send texts too, with an API key of the same account.
+            echo "Email goes through Brevo, which can send the texts too."
+            yes_no "Send text messages through Brevo too?" y && { provider=brevo; offered=true; }
+        fi
+        [ "$offered" = true ] || \
+            choose provider "Text provider" "none|Off" "telnyx|Telnyx" "twilio|Twilio" "plivo|Plivo" "brevo|Brevo"
         if [ "$provider" = none ]; then
             SMS_PROVIDER=""; SMS_FROM=""; SMS_ACCOUNT_ID=""; SMS_API_KEY=""; SMS_API_SECRET=""
             return
@@ -1951,11 +2058,18 @@ configure_texts() {
                 ask SMS_ACCOUNT_ID "Auth ID" "${SMS_ACCOUNT_ID:-}"
                 SMS_API_KEY=""
                 ask_secret SMS_API_SECRET "Auth Token" ;;
+            brevo)
+                echo "Texts to the US and Canada go out only from a toll-free number Brevo has approved;"
+                echo "elsewhere a sender name of up to 11 letters and digits may do. Brevo's API key is"
+                echo "under SMTP & API > API keys: not the SMTP key that email uses."
+                ask SMS_FROM "Sender: toll-free number with the country code (e.g. +18005550100), or a name" "${SMS_FROM:-}"
+                SMS_ACCOUNT_ID=""; SMS_API_KEY=""
+                ask_secret SMS_API_SECRET "Brevo API key" ;;
         esac
         ask SMS_COUNTRY_CODES "Countries to text, by calling code, comma-separated (1 = US, Canada, Caribbean)" "${SMS_COUNTRY_CODES:-1}"
         local missing=""
         [ -n "${SMS_FROM:-}" ] || missing="$missing, sending number"
-        [ "$provider" = telnyx ] || [ -n "${SMS_ACCOUNT_ID:-}" ] || missing="$missing, account ID"
+        case "$provider" in telnyx|brevo) ;; *) [ -n "${SMS_ACCOUNT_ID:-}" ] || missing="$missing, account ID" ;; esac
         [ "$provider" != twilio ] || [ -n "${SMS_API_KEY:-}" ] || missing="$missing, API key SID"
         [ -n "${SMS_API_SECRET:-}" ] || missing="$missing, secret"
         if [ -n "$missing" ]; then

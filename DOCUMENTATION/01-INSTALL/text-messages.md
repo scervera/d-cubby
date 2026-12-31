@@ -1,6 +1,6 @@
 # Text messages for Events
 
-When a guest accepts an invitation to an Event, D-cubby sends a code that confirms their mobile number or their email address. Texts go through a provider that you choose and pay: D-cubby works with **Telnyx**, **Twilio** and **Plivo**. This guide is for the person who runs the server.
+When a guest accepts an invitation to an Event, D-cubby sends a code that confirms their mobile number or their email address. Texts go through a provider that you choose and pay: D-cubby works with **Telnyx**, **Twilio**, **Plivo** and **Brevo**. This guide is for the person who runs the server.
 
 Texts are optional. Without them, guests confirm their email address instead, so outgoing email (SMTP) must be set up. With neither, an Event can't be published.
 
@@ -15,6 +15,7 @@ Texts are optional. Without them, guests confirm their email address instead, so
 | **Telnyx** | you want a low price and a simple setup | about $0.004 |
 | **Twilio** | you want the most widely used service, or already have an account | about $0.008 |
 | **Plivo** | you want another lower-cost option | about $0.008 |
+| **Brevo** | you already send D-cubby's email through Brevo | prepaid SMS credits: see Brevo's pricing page |
 
 Carrier fees, the monthly rent of the number and registration fees come on top. Prices change: check the provider's own pricing page. D-cubby's code text is short, so it is one part.
 
@@ -24,6 +25,8 @@ Carrier fees, the monthly rent of the number and registration fees come on top. 
 - **Toll-free number:** needs **toll-free verification** instead. New requests need a business registration number, such as an EIN. Sole proprietors are exempt.
 
 No EIN? Telnyx offers sole proprietor registration for local numbers, limited to one campaign, one number and low volume.
+
+**Brevo** texts the US and Canada only from a **toll-free number** that Brevo registers for you; Brevo says approval can take 4 to 6 weeks, and texts to those countries don't go out until it's approved. The registration needs a business email address: Brevo refuses personal and free addresses.
 
 Outside the US, ask your provider what your country requires.
 
@@ -67,6 +70,17 @@ You need: the **Account SID** (starts with `AC`), the **API key SID** (`SK`) and
 
 You need: the **Auth ID**, the **Auth Token** and the **number**.
 
+### Brevo
+
+1. Create an account at [brevo.com](https://www.brevo.com) and buy SMS credits.
+2. For the US and Canada: request a **toll-free number** (Brevo's help center: "How to register for a toll-free number") and wait for its approval.
+3. Under **SMTP & API**, open **API keys** and create an **API key**. This is not the **SMTP key** that D-cubby's email uses: Brevo shows both on the same page. Copy it straight away.
+4. If you limit the key's permissions, leave it allowed to send transactional SMS. It needs nothing else.
+
+You need: the **API key** and the **sender**: the toll-free number for the US and Canada (like `+18005550100`), or elsewhere a sender name of up to 11 letters and digits where the country allows one.
+
+If D-cubby's email already goes through Brevo, the installer offers Brevo for texts too.
+
 ## 5. Add them to D-cubby
 
 On the server:
@@ -87,14 +101,14 @@ dcubby check --test-mobile +15551234567
 
 The settings are kept in `.env`:
 
-| Setting | Telnyx | Twilio | Plivo |
-| --- | --- | --- | --- |
-| `SMS_PROVIDER` | `telnyx` | `twilio` | `plivo` |
-| `SMS_FROM` | number | number or Messaging Service SID | number |
-| `SMS_ACCOUNT_ID` | not used | Account SID | Auth ID |
-| `SMS_API_KEY` | not used | API key SID | not used |
-| `SMS_API_SECRET` | API key | API key secret | Auth Token |
-| `SMS_COUNTRY_CODES` | calling codes to text | | |
+| Setting | Telnyx | Twilio | Plivo | Brevo |
+| --- | --- | --- | --- | --- |
+| `SMS_PROVIDER` | `telnyx` | `twilio` | `plivo` | `brevo` |
+| `SMS_FROM` | number | number or Messaging Service SID | number | number or sender name |
+| `SMS_ACCOUNT_ID` | not used | Account SID | Auth ID | not used |
+| `SMS_API_KEY` | not used | API key SID | not used | not used |
+| `SMS_API_SECRET` | API key | API key secret | Auth Token | API key (not the SMTP key) |
+| `SMS_COUNTRY_CODES` | calling codes to text | | | |
 
 **Countries.** D-cubby texts only US, Canadian and Caribbean numbers (`+1`) unless you list other calling codes, for example `1,44,509`. Add only the ones you need: this guards against fraud that sends texts to expensive foreign numbers. Guests with other numbers confirm their email address instead.
 
@@ -115,6 +129,8 @@ So that a public invitation link can't run up your bill, D-cubby limits the code
 ## If texts don't arrive
 
 - If the test says the provider **refused** the message, the provider's error code and reason follow (phone numbers are left out). With Telnyx, a refused test usually means the sending number isn't assigned to a **Messaging Profile**, isn't enabled for messaging, or isn't in the same account as the API key.
+- With Brevo, a refused test that mentions the key usually means the **SMTP key** was entered instead of the **API key**, or the key isn't allowed to send SMS. Check the account's SMS credits too.
+- With Brevo, a code that arrives late or only during the day may have been sent as marketing: Brevo treats a text as marketing when it finds an opt-out code in it, and D-cubby's text ends with "Reply STOP to opt out." Brevo's log shows each message's type.
 - Check that the registration or verification is **approved**, not only submitted.
 - Check that the provider account has credit.
 - Check that the guest hasn't replied STOP to your number.
@@ -129,4 +145,7 @@ Checked in December 2026; providers change their rules often.
 - [Telnyx: sole proprietor 10DLC registration](https://support.telnyx.com/en/articles/13545282-guide-to-sole-proprietor-10dlc-brand-and-campaign-registration)
 - [Telnyx: toll-free verification](https://developers.telnyx.com/docs/messaging/toll-free-verification)
 - [Twilio: A2P 10DLC](https://www.twilio.com/docs/messaging/compliance/a2p-10dlc)
+- [Brevo: send transactional SMS](https://developers.brevo.com/docs/transactional-sms-endpoints)
+- [Brevo: register for a toll-free number](https://help.brevo.com/hc/en-us/articles/10201187096850)
+- [Brevo: about API key permissions](https://help.brevo.com/hc/en-us/articles/40158277171474-About-API-key-permissions)
 - [Twilio: toll-free verification](https://support.twilio.com/hc/en-us/articles/13264118705051-Toll-Free-Verification-Onboarding-Guide)

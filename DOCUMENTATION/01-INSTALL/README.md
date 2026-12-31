@@ -89,7 +89,7 @@ The installer asks a few questions and tests each answer live before saving:
 | Upload size | Largest file people may upload |
 | File storage | This server's disk (a Docker volume or a folder you choose), or S3-compatible storage (AWS S3, Cloudflare R2, Backblaze B2, Wasabi, your own MinIO/Garage). For a folder, the installer lists this server's disks, then the folders at the top of the one you pick; you can create a new folder there or type a full path |
 | Watched folders | Optional folders on this server (local disks, USB drives, mounted NAS shares) to import files from, picked the same way |
-| Email | Optional SMTP server for invitations and password resets |
+| Email | Optional: your email service (Brevo, Postmark, SendGrid, Mailgun, Amazon SES, Resend, Google, or another SMTP server) for invitations and password resets. See [Email](#email) |
 | AI auto-tagging | Optional: Anthropic Claude, OpenAI, or a local model (Ollama, LM Studio, vLLM) |
 | Face detection | Optional: AWS Rekognition |
 
@@ -540,6 +540,32 @@ by uploading a small file the way a browser would, and tests it again every 10 m
 rule you add takes effect without a restart. To send every upload through the server
 anyway, set `S3_DIRECT_UPLOADS=false` in `.env` and run `dcubby restart`.
 
+## Email
+
+D-cubby sends invitations, password resets and alerts over SMTP. The installer asks which
+email service you use and fills in its server, port and encryption; you enter the login and
+password it names. To change them later, run `dcubby reconfigure --specify` and choose
+**Email**.
+
+| Service | Server | Login | Password |
+|---------|--------|-------|----------|
+| Brevo | `smtp-relay.brevo.com` | the login on Brevo's **SMTP & API > SMTP** page | an **SMTP key** (not an API key) |
+| Postmark | `smtp.postmarkapp.com` | the Server API token | the same token |
+| SendGrid | `smtp.sendgrid.net` | `apikey` (filled in) | an API key that may send mail |
+| Mailgun | `smtp.mailgun.org` (EU: `smtp.eu.mailgun.org`) | the domain's SMTP login | its SMTP password |
+| Amazon SES | `email-smtp.<region>.amazonaws.com` | SMTP credentials made in SES (not an AWS access key) | |
+| Resend | `smtp.resend.com` | `resend` (filled in) | an API key that may send mail |
+| Google Workspace or Gmail | `smtp.gmail.com` | your address | an app password (needs 2-Step Verification) |
+
+All of them use port 587 with STARTTLS. For any other service, choose **Another SMTP
+server** and enter its settings. The From address must be one your service lets you send
+from: most ask you to verify the domain first.
+
+**Brevo for email and texts.** Brevo has two kinds of key. Email uses the **SMTP key**;
+Events' text messages use an **API key** from the same account. With Brevo for email and
+Events on, the installer offers Brevo for the texts too and asks for the API key. See
+[Text messages for Events](text-messages.md#brevo).
+
 ## Events and text messages
 
 Events let guests without an account send photos and videos, after confirming a code sent by text or email. They're off until you turn them on: run `dcubby reconfigure --specify` and choose **Events**. The same step sets:
@@ -550,7 +576,7 @@ Events let guests without an account send photos and videos, after confirming a 
 | `EVENT_MIN_FREE_GB` | `10` | Guests' files are refused while less disk space than this would be left. |
 | `EVENT_CODES_PER_DAY` | `1000` | Most confirmation codes sent in a day, for all events together. |
 
-Texts need an account with Telnyx, Twilio or Plivo: see [Text messages for Events](text-messages.md).
+Texts need an account with Telnyx, Twilio, Plivo or Brevo: see [Text messages for Events](text-messages.md).
 
 ## Everyday commands
 

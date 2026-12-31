@@ -30,6 +30,18 @@ RSpec.describe Sms do
     expect(request).to have_been_requested
   end
 
+  it "sends through Brevo, from a number in digits or a sender name" do
+    url = "https://api.brevo.com/v3/transactionalSMS/send"
+    number = stub_request(:post, url).with(
+      body: { sender: "15550001111", recipient: "+15551234567", content: "Hi", type: "transactional", unicodeEnabled: false }.to_json,
+      headers: { "api-key" => "secret" }
+    )
+    name = stub_request(:post, url).with(body: hash_including(sender: "Acme", content: "Café", unicodeEnabled: true))
+    deliver("brevo")
+    with_env(settings.merge("SMS_PROVIDER" => "brevo", "SMS_FROM" => "Acme")) { described_class.deliver(to: "+15551234567", text: "Café") }
+    expect([ number, name ]).to all(have_been_requested)
+  end
+
   it "says why the provider refused, in its words, without phone numbers" do
     stub_request(:post, "https://api.telnyx.com/v2/messages").to_return(status: 400, body: {
       errors: [ { code: "40305", title: "Invalid 'from' address", detail: "+1 555 000 1111 isn't enabled for messaging." } ]
@@ -42,6 +54,9 @@ RSpec.describe Sms do
     stub_request(:post, %r{api\.twilio\.com}).to_return(status: 400, body: { code: 21_608, message: "The number +15551234567 is unverified." }.to_json)
     expect { deliver("twilio") }.to raise_error(Sms::Error, /21608 The number \[number\] is unverified/)
 
+    stub_request(:post, %r{api\.brevo\.com}).to_return(status: 400, body: { code: "invalid_parameter", message: "Invalid recipient +15551234567" }.to_json)
+    expect { deliver("brevo") }.to raise_error(Sms::Error, /invalid_parameter Invalid recipient \[number\]/)
+
     stub_request(:post, %r{api\.plivo\.com}).to_return(status: 401, body: "<html>Unauthorized</html>")
     expect { deliver("plivo") }.to raise_error(Sms::Error, "The text message provider refused the message (HTTP 401)")
   end
@@ -50,6 +65,9 @@ RSpec.describe Sms do
     with_env(settings.merge("SMS_PROVIDER" => "twilio", "SMS_API_KEY" => nil)) do
       expect(described_class).not_to be_enabled
       expect(Integrations.check("sms").message).to include("SMS_API_KEY")
+    end
+    with_env(settings.merge("SMS_PROVIDER" => "brevo", "SMS_ACCOUNT_ID" => nil, "SMS_API_KEY" => nil)) do
+      expect(described_class).to be_enabled
     end
     with_env("SMS_PROVIDER" => nil) { expect(described_class).not_to be_enabled }
   end
