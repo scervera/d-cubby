@@ -248,8 +248,23 @@ module ServerHelper
     offset = offset.clamp(0, size)
     data = File.open(file, "rb") do |f|
       f.seek(offset)
-      f.read(LOG_CHUNK).to_s
+      # At the end of the log, read gives nil (and nil.to_s is frozen): nothing new yet.
+      f.read(LOG_CHUNK) || +""
     end
-    [ data.force_encoding(Encoding::UTF_8).scrub, offset + data.bytesize ]
+    data.force_encoding(Encoding::UTF_8)
+    data = whole_characters(data) if data.bytesize == LOG_CHUNK
+    [ data.scrub, offset + data.bytesize ]
+  end
+
+  # A full chunk without the end of a character it cuts in two (up to 3 bytes of UTF-8), so
+  # that the next read starts with the whole character.
+  def whole_characters(data)
+    (1..3).each do |cut|
+      break if data.valid_encoding?
+
+      shorter = data.byteslice(0, data.bytesize - cut)
+      return shorter if shorter.valid_encoding?
+    end
+    data
   end
 end

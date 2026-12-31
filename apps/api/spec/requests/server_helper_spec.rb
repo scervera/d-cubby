@@ -89,6 +89,13 @@ RSpec.describe "Server helper API", type: :request do
     get "/api/v1/server_helper/jobs/#{id}", params: { offset: 9 }, headers: auth_headers(owner)
     expect(json).to include("log" => "line two\n", "next_offset" => 18)
 
+    # Read to the end: the next poll finds nothing new (and past the end, nothing either).
+    [ 18, 500 ].each do |offset|
+      get "/api/v1/server_helper/jobs/#{id}", params: { offset: offset }, headers: auth_headers(owner)
+      expect(response).to have_http_status(:ok)
+      expect(json).to include("log" => "", "next_offset" => 18)
+    end
+
     get "/api/v1/server_helper", headers: auth_headers(owner)
     expect(json["jobs"].map { |j| j["id"] }).to eq([ id ])
   end
@@ -133,6 +140,15 @@ RSpec.describe "Server helper API", type: :request do
       expect(json["error"]).to match(message)
     end
     expect(request_files).to be_empty
+  end
+
+  it "never splits a character between two reads of a long log" do
+    file = File.join(folder, "long.log")
+    File.binwrite(file, ("a" * (ServerHelper::LOG_CHUNK - 1)) + "✓ done\n")
+    first, offset = ServerHelper.send(:read_log, file, 0)
+    rest, = ServerHelper.send(:read_log, file, offset)
+    expect(offset).to eq(ServerHelper::LOG_CHUNK - 1)
+    expect(first + rest).to eq(File.read(file))
   end
 
   it "says when the helper isn't running" do
