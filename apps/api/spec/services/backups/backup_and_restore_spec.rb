@@ -134,6 +134,54 @@ RSpec.describe "Backups", :pg_tools do
       expect(stored(kept.file.blob)).to eq("second file")
     end
 
+    describe "moving the library into this server's storage" do
+      let(:this_storage) { ActiveStorage::Blob.service.name.to_s }
+      # A kind of storage this server doesn't use, as a backup from another server would name.
+      let(:other_provider) { Integrations.storage_provider == "s3" ? "local" : "s3" }
+
+      # As a backup made where the files were kept in other storage ("local": this server's
+      # disk, in storage.yml) restores: its file records name that storage.
+      def as_if_kept_elsewhere(blob)
+        blob.update_columns(service_name: "local")
+        storage.delete(blob.key)
+      end
+
+      it "records every file as in this server's storage and copies it there from the backup" do
+        asset = make_asset("a.txt", "first file")
+        present = make_asset("b.txt", "second file")
+        backup
+        as_if_kept_elsewhere(asset.file.blob)
+        present.file.blob.update_columns(service_name: "local")
+
+        restore = Backups::Restore.new(source: root, migrate_storage: true)
+        moved = restore.move_to_this_storage
+        result = restore.restore_files
+
+        expect(moved).to eq(2)
+        expect(ActiveStorage::Blob.distinct.pluck(:service_name)).to eq([ this_storage ])
+        expect(result).to include(files_restored: 1, files_present: 1, missing: [])
+        expect(stored(asset.file.blob.reload)).to eq("first file")
+      end
+
+      it "refuses a backup from another kind of storage unless it's moving the library" do
+        make_asset("a.txt", "first file")
+        snapshot = backup.snapshot
+        File.write(snapshot.path("manifest.json"), snapshot.manifest.merge("storage_provider" => other_provider).to_json)
+
+        expect { Backups::Restore.new(source: root).check_storage! }.to raise_error(Backups::Error, /--migrate-storage/)
+        expect { Backups::Restore.new(source: root, migrate_storage: true).check_storage! }.not_to raise_error
+      end
+
+      it "accepts a backup from the same kind of storage, and an older one that doesn't say" do
+        make_asset("a.txt", "first file")
+        snapshot = backup.snapshot
+
+        expect { Backups::Restore.new(source: root).check_storage! }.not_to raise_error
+        File.write(snapshot.path("manifest.json"), snapshot.manifest.except("storage_provider").to_json)
+        expect { Backups::Restore.new(source: root).check_storage! }.not_to raise_error
+      end
+    end
+
     it "refuses a backup made by a newer D-cubby" do
       make_asset("a.txt", "first file")
       snapshot = backup.snapshot
@@ -173,7 +221,7 @@ RSpec.describe "Backups", :pg_tools do
       expect(out.split("\t").first(4)).to eq([ id, Backups::Catalog.new(root).find(id).created_at, DCubby::VERSION, "1" ])
 
       out, = tool("show", root, "latest")
-      expect(out).to include("ID=#{id}\n", "SETTINGS=yes\n")
+      expect(out).to include("ID=#{id}\n", "SETTINGS=yes\n", "STORAGE=#{Integrations.storage_provider}\n")
     end
 
     it "opens the settings only with the right passphrase" do

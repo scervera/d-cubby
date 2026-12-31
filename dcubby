@@ -28,11 +28,13 @@
 #   dcubby backup list [--from DIR | --offsite]
 #                                  list the backups (DIR: another backup folder; --offsite:
 #                                  the backups in the off-site bucket)
-#   dcubby restore [BACKUP] [--from DIR] [--offsite] [--with-settings]
+#   dcubby restore [BACKUP] [--from DIR] [--offsite] [--with-settings] [--migrate-storage]
 #                                  put a backup back (default: the newest); asks first.
 #                                  --offsite downloads it from the off-site bucket first.
 #                                  --with-settings also restores the settings saved in it
-#                                  (asks for the backup passphrase); use on a new server
+#                                  (asks for the backup passphrase); use on a new server.
+#                                  --migrate-storage moves the library into this server's
+#                                  storage (disk or bucket), copying the files from the backup
 #   dcubby status                  versions and containers; the setup token until setup is done
 #   dcubby logs [SERVICE]          follow the logs
 #   dcubby start | stop | restart

@@ -29,6 +29,7 @@ module Backups
       def created_at = manifest["created_at"]
       def app_version = manifest["app_version"]
       def schema_version = manifest["schema_version"].to_i
+      def storage_provider = manifest["storage_provider"]
       def assets = manifest.dig("counts", "assets")
       def files = manifest.dig("files", "count")
       def bytes = manifest.dig("files", "bytes").to_i + manifest.dig("database", "bytes").to_i

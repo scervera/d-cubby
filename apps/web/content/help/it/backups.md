@@ -44,3 +44,4 @@ Il ripristino si fa sul server, che chiede conferma prima di modificare qualsias
 - `dcubby backup list` elenca i backup (`--offsite` per quelli nel bucket).
 - `dcubby restore` ripristina il più recente, oppure `dcubby restore BACKUP` ne ripristina uno in particolare. Aggiungi `--offsite` per scaricarlo prima dal bucket.
 - Su un nuovo server, aggiungi `--with-settings` per ripristinare anche le impostazioni del server; ti chiederà la passphrase del backup.
+- Per spostare la libreria in un altro spazio di archiviazione (dal disco del server a un bucket, di nuovo indietro, o verso un altro bucket o fornitore), configura prima il nuovo spazio, poi aggiungi `--migrate-storage`. I file vengono copiati lì dal backup; il vecchio spazio non viene svuotato.

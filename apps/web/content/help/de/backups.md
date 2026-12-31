@@ -44,3 +44,4 @@ Die Wiederherstellung erfolgt auf dem Server, der nachfragt, bevor er etwas änd
 - `dcubby backup list` listet die Backups auf (`--offsite` für die im Bucket).
 - `dcubby restore` spielt das neueste zurück, oder `dcubby restore BACKUP` ein bestimmtes. Füge `--offsite` hinzu, um es zuerst aus dem Bucket herunterzuladen.
 - Füge auf einem neuen Server `--with-settings` hinzu, um auch die Einstellungen des Servers wiederherzustellen; dabei wirst du nach der Backup-Passphrase gefragt.
+- Um die Bibliothek in einen anderen Speicher zu verschieben (von der Festplatte des Servers in einen Bucket, zurück oder in einen anderen Bucket oder zu einem anderen Anbieter), richte zuerst den neuen Speicher ein und füge dann `--migrate-storage` hinzu. Die Dateien werden aus dem Backup dorthin kopiert; der alte Speicher wird nicht geleert.

@@ -44,3 +44,4 @@ Yo retabli sou sèvè a, ki mande konfimasyon anvan l chanje anyen:
 - `dcubby backup list` montre lis sovgad yo (`--offsite` pou sa ki nan bucket la).
 - `dcubby restore` remete pi resan an, oswa `dcubby restore BACKUP` yon sovgad espesifik. Ajoute `--offsite` pou telechaje l nan bucket la anvan.
 - Sou yon nouvo sèvè, ajoute `--with-settings` pou retabli paramèt sèvè a tou; li mande fraz sekrè sovgad la.
+- Pou deplase bibliyotèk la nan yon lòt depo (soti nan disk sèvè a pou ale nan yon bucket, tounen, oswa nan yon lòt bucket oswa founisè), konfigire nouvo depo a anvan, epi ajoute `--migrate-storage`. Fichye yo kopye la a soti nan sovgad la; ansyen depo a pa vide.

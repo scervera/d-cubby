@@ -28,7 +28,10 @@
 #                                    server's. --offsite: download it from the off-site
 #                                    bucket first (into the backup folder, or --from DIR).
 #                                    --with-settings: restore the settings saved in the
-#                                    backup too (asks for the backup passphrase)
+#                                    backup too (asks for the backup passphrase).
+#                                    --migrate-storage: move the library into this server's
+#                                    storage (its disk, or the bucket it's set up with),
+#                                    copying every stored file there from the backup
 #
 # Most people run these through the dcubby command (dcubby install, dcubby upgrade,
 # dcubby license add KEY), which keeps this folder's files up to date.
@@ -191,7 +194,7 @@ trap 'rm -f "$PENDING_FILE" "$PROBE_FILE"; [ -z "$WORK_DIR" ] || rm -rf "$WORK_D
 # Options
 # ---------------------------------------------------------------------------------------
 MODE=install; INTERACTIVE=true; BUILD=false; START=true; RUN_TESTS=true; TEST_EMAIL=""; TEST_MOBILE=""; VERSION_OPT=""
-SPECIFY=false; CA_FILE_OPT=""; ORIGIN_CERT_OPT=""; ORIGIN_KEY_OPT=""; REMOVE_ORIGIN=false; KEEP_LOCAL_CA=""; RESET=false; ASSUME_YES=false; LICENSE_OPT=""; FROM_OPT=""; BACKUP_ID_OPT=""; WITH_SETTINGS=false; OFFSITE=false
+SPECIFY=false; CA_FILE_OPT=""; ORIGIN_CERT_OPT=""; ORIGIN_KEY_OPT=""; REMOVE_ORIGIN=false; KEEP_LOCAL_CA=""; RESET=false; ASSUME_YES=false; LICENSE_OPT=""; FROM_OPT=""; BACKUP_ID_OPT=""; WITH_SETTINGS=false; MIGRATE_STORAGE=false; OFFSITE=false
 # Kept when .env is loaded, so OPTIONAL_GEMS=sync ./install.sh --build still means the private build.
 SHELL_OPTIONAL_GEMS="${OPTIONAL_GEMS:-}"
 INSTALL_DOCKER=false
@@ -227,6 +230,7 @@ while [ $# -gt 0 ]; do
         --from) [ -n "${2:-}" ] || die "--from needs a folder"; FROM_OPT="$(caller_path "$2")"; shift ;;
         --backup-id) [ -n "${2:-}" ] || die "--backup-id needs a backup (see --list-backups)"; BACKUP_ID_OPT="$2"; shift ;;
         --with-settings) WITH_SETTINGS=true ;;
+        --migrate-storage) MIGRATE_STORAGE=true ;;
         -h|--help) sed -n '2,/^$/p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) die "unknown option: $1 (see --help)" ;;
     esac
@@ -242,6 +246,7 @@ done
 # Upgrading and adding a license keep every setting, so they ask nothing.
 case "$MODE" in upgrade|license|backup|list-backups|ca-cert) INTERACTIVE=false ;; esac
 [ "$OFFSITE" = true ] && [ "$MODE" != list-backups ] && [ "$MODE" != restore ] && die "--offsite goes with --list-backups or --restore"
+[ "$MIGRATE_STORAGE" = true ] && [ "$MODE" != restore ] && die "--migrate-storage goes with --restore"
 
 # ---------------------------------------------------------------------------------------
 # Settings storage: every setting is a shell variable named like its .env key.
@@ -2039,6 +2044,10 @@ STORAGE_HOST_PATH WATCHED_MOUNTS WATCHED_FOLDER_KEEP_ORIGINALS BACKUP_HOST_PATH 
 BACKUP_OFFSITE_ENDPOINT BACKUP_OFFSITE_REGION BACKUP_OFFSITE_BUCKET BACKUP_OFFSITE_PREFIX
 BACKUP_OFFSITE_ACCESS_KEY_ID BACKUP_OFFSITE_SECRET_ACCESS_KEY BACKUP_OFFSITE_FORCE_PATH_STYLE
 WEB_CONCURRENCY RAILS_MAX_THREADS JOB_CONCURRENCY"
+# Where the library's files are kept. A restore with --migrate-storage keeps this server's
+# (STORAGE_HOST_PATH, the folder, is in SERVER_KEYS already).
+STORAGE_KEYS="STORAGE_PROVIDER S3_ENDPOINT S3_REGION S3_BUCKET S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY S3_FORCE_PATH_STYLE
+S3_PUBLIC_ENDPOINT S3_DIRECT_UPLOADS"
 
 # What happens when the passphrase is lost. Shown whenever a passphrase is chosen.
 passphrase_warning() {
@@ -2393,12 +2402,72 @@ decrypt_settings() {
     return 1
 }
 
-# Takes the settings from FILE, except those that describe this server (SERVER_KEYS).
+# Takes the settings from FILE, except those that describe this server (SERVER_KEYS), and
+# its storage too when the library moves there (--migrate-storage).
 apply_restored_settings() {
-    local file="$1" key saved
-    for key in $SERVER_KEYS; do printf -v "__keep_$key" '%s' "${!key:-}"; done
+    local file="$1" key saved keep="$SERVER_KEYS"
+    [ "$MIGRATE_STORAGE" = true ] && keep="$keep $STORAGE_KEYS"
+    for key in $keep; do printf -v "__keep_$key" '%s' "${!key:-}"; done
     load_env_file "$file"
-    for key in $SERVER_KEYS; do saved="__keep_$key"; printf -v "$key" '%s' "${!saved}"; done
+    for key in $keep; do saved="__keep_$key"; printf -v "$key" '%s' "${!saved}"; done
+}
+
+# Where the files are kept, by the storage settings now loaded: "the server's disk" or
+# "bucket NAME at HOST" ("bare": without the disk's folder, for another server's settings).
+# storage_identity says the same for comparing two sets of settings.
+storage_description() {
+    local host
+    if [ "${STORAGE_PROVIDER:-local}" = s3 ]; then
+        host="${S3_ENDPOINT#*://}"; host="${host%%/*}"
+        if [ -n "$host" ]; then echo "bucket ${S3_BUCKET:-?} at $host"; else echo "bucket ${S3_BUCKET:-?} on AWS S3"; fi
+    else
+        if [ "${1:-}" = bare ] || [ -z "${STORAGE_HOST_PATH:-}" ]; then echo "the server's disk"
+        else echo "the server's disk ($STORAGE_HOST_PATH)"; fi
+    fi
+}
+storage_identity() {
+    if [ "${STORAGE_PROVIDER:-local}" = s3 ]; then echo "s3 ${S3_ENDPOINT:-} ${S3_BUCKET:-}"; else echo local; fi
+}
+
+# Decides, before anything changes, whether the restored library moves into this server's
+# storage (sets MIGRATE_STORAGE), and checks that storage works when it does.
+# choose_restore_storage BACKUP_PROVIDER [SETTINGS_FILE]: the kind of storage the backup's
+# files were in (local or s3), and its settings when they're being restored.
+choose_restore_storage() {
+    local theirs="$1" settings_file="${2:-}" here there choice=backup
+    here="$(storage_description)"
+    if [ "$MIGRATE_STORAGE" != true ] && [ -n "$settings_file" ]; then
+        # The backup's settings would bring its storage back. Ask, when it isn't this server's.
+        [ "$( (load_env_file "$settings_file"; storage_identity) )" != "$(storage_identity)" ] || return 0
+        [ "$INTERACTIVE" = true ] || return 0
+        there="$( (load_env_file "$settings_file"; storage_description bare) )"
+        echo ""
+        echo "The backup's files were kept in ${there}; this server is set up to keep them in ${here}."
+        choose choice "Where should the restored library keep its files?" \
+            "backup|In ${there}, as before (the files stay where they are)" \
+            "here|In ${here} (copies every file there from the backup)"
+        [ "$choice" = here ] && MIGRATE_STORAGE=true
+    elif [ "$MIGRATE_STORAGE" != true ] && [ -n "$theirs" ] && [ "$theirs" != "${STORAGE_PROVIDER:-local}" ]; then
+        # Without the backup's settings, the library comes back into this server's storage;
+        # files that were in another kind of storage have to move there.
+        echo ""
+        echo "The backup's files were kept in $( [ "$theirs" = s3 ] && echo "an S3 bucket" || echo "a server's disk" );"
+        echo "this server keeps them in ${here}."
+        if [ "$INTERACTIVE" = true ]; then
+            yes_no "Move the library into ${here}? (copies every file there from the backup)" y || die "Nothing changed."
+            MIGRATE_STORAGE=true
+        else
+            die "Add --migrate-storage to move the library into this server's storage. Nothing changed."
+        fi
+    fi
+    [ "$MIGRATE_STORAGE" = true ] || return 0
+
+    echo ""
+    echo -e "${BOLD}The library moves into ${here}.${NC} Every stored file is copied there from the"
+    echo "backup, and this server keeps its storage settings. The storage the files were in"
+    echo "before isn't changed or emptied: once you've checked the library, empty it yourself."
+    info "Testing this server's storage…"
+    run_check storage || die "This server's storage doesn't work (see above). Change it with $(cli_hint reconfigure) --specify, then restore again. Nothing changed."
 }
 
 # Downloads a backup from the off-site bucket into the backup folder (or --from DIR), so
@@ -2421,7 +2490,8 @@ pull_offsite() {
 }
 
 restore_backup() {
-    local dir details id created version assets files has_settings with_settings=false safety=false answer settings_file=""
+    local dir details id created version assets files has_settings backup_storage with_settings=false safety=false answer settings_file=""
+    local migrate_env=()
     if [ "$OFFSITE" = true ]; then pull_offsite; fi
     dir="$(backup_dir)"
     details="$(backup_tool "$dir" show "${BACKUP_ID_OPT:-latest}")" || die "Couldn't read that backup. See: $(cli_hint list-backups)"
@@ -2431,6 +2501,7 @@ restore_backup() {
     assets="$(printf '%s\n' "$details" | sed -n 's/^ASSETS=//p')"
     files="$(printf '%s\n' "$details" | sed -n 's/^FILES=//p')"
     has_settings="$(printf '%s\n' "$details" | sed -n 's/^SETTINGS=//p')"
+    backup_storage="$(printf '%s\n' "$details" | sed -n 's/^STORAGE=//p')"
 
     step "Restore backup $id"
     created="${created%Z}"
@@ -2456,7 +2527,8 @@ restore_backup() {
         echo ""
         echo "The backup also holds D-cubby's settings, encrypted with the backup passphrase: email,"
         echo "file storage (S3), AI, face detection, the license and the sign-in keys. Restore them"
-        echo "on a new server. This server keeps its own address, ports, folders and database password."
+        echo "on a new server. This server keeps its own address, ports, folders and database password"
+        echo "(and its storage, with --migrate-storage)."
         yes_no "Restore those settings too? (asks for the backup passphrase)" n && with_settings=true
     fi
     if [ "$with_settings" = true ]; then
@@ -2465,6 +2537,9 @@ restore_backup() {
         settings_file="$WORK_DIR/settings.env"
         decrypt_settings "$dir" "$id" "$settings_file" || with_settings=false
     fi
+    if [ "$with_settings" = true ]; then choose_restore_storage "$backup_storage" "$settings_file"
+    else choose_restore_storage "$backup_storage"; fi
+    [ "$MIGRATE_STORAGE" = true ] && migrate_env=(-e MIGRATE_STORAGE=1)
 
     if [ -n "${BACKUP_HOST_PATH:-}" ] && api_running; then
         if [ "$INTERACTIVE" != true ] || yes_no "First back up the library as it is now, so you can go back to it?" y; then safety=true; fi
@@ -2486,7 +2561,7 @@ restore_backup() {
         cp "$ENV_FILE" "$ENV_FILE.bak"; chmod 600 "$ENV_FILE.bak"
         write_env_file "$ENV_FILE"
         write_override
-        ok "Settings restored from the backup (the old ones are in .env.bak). This server kept its address, ports, folders and database password."
+        ok "Settings restored from the backup (the old ones are in .env.bak). This server kept its address, ports, folders and database password$( [ "$MIGRATE_STORAGE" = true ] && echo ", and its storage")."
     fi
 
     step "Restoring"
@@ -2494,13 +2569,20 @@ restore_backup() {
     dc "$ENV_FILE" up -d postgres
     wait_healthy postgres 120 || die "The database didn't start. See: docker compose logs postgres"
     if ! dc "$ENV_FILE" run --rm --no-deps -T -v "$dir:/restore:ro" -e RESTORE_FROM=/restore -e BACKUP_ID="$id" \
-        -e RAILS_LOG_LEVEL=warn api bin/rails d_cubby:backup:restore 2> >(drop_compose_noise); then
+        ${migrate_env[@]+"${migrate_env[@]}"} -e RAILS_LOG_LEVEL=warn api bin/rails d_cubby:backup:restore 2> >(drop_compose_noise); then
         die "The restore stopped (see above). D-cubby is stopped, and its database may be incomplete: fix the problem, then run $(cli_hint restore) again."
     fi
     start_stack
     echo ""
     ok "Restored backup $id. D-cubby is running at ${BOLD}${APP_URL}${NC}"
     if [ "$with_settings" = true ]; then echo "  Test the restored settings with: $(cli_hint check)"; fi
+    if [ "$MIGRATE_STORAGE" = true ]; then
+        echo "  The library's files are now in $(storage_description)."
+        if [ "${STORAGE_PROVIDER:-local}" = s3 ]; then
+            echo "  For uploads straight to the bucket, it needs a CORS rule for ${APP_URL}: $(cli_hint check) shows it."
+        fi
+        echo "  The storage they were in before is unchanged: empty it once you've checked the library."
+    fi
 }
 
 # The last few characters of a license key, to tell keys apart without showing them.

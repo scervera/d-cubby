@@ -31,7 +31,8 @@ begin
   when "show"
     s = catalog.find(id)
     puts "ID=#{s.id}", "CREATED_AT=#{s.created_at}", "APP_VERSION=#{s.app_version}", "ASSETS=#{s.assets}",
-         "FILES=#{s.files}", "BYTES=#{s.bytes}", "SETTINGS=#{File.file?(s.path('settings.env.enc')) ? 'yes' : 'no'}"
+         "FILES=#{s.files}", "BYTES=#{s.bytes}", "SETTINGS=#{File.file?(s.path('settings.env.enc')) ? 'yes' : 'no'}",
+         "STORAGE=#{s.storage_provider}"
   when "decrypt-settings"
     s = catalog.find(id)
     file = s.path("settings.env.enc")

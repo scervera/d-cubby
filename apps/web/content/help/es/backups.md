@@ -44,3 +44,4 @@ La restauración se hace en el servidor, que pregunta antes de cambiar nada:
 - `dcubby backup list` muestra las copias (`--offsite` para las del bucket).
 - `dcubby restore` recupera la más reciente, o `dcubby restore BACKUP` una concreta. Añade `--offsite` para descargarla antes desde el bucket.
 - En un servidor nuevo, añade `--with-settings` para restaurar también la configuración del servidor; pide la frase de contraseña de la copia.
+- Para mover la biblioteca a otro almacenamiento (del disco del servidor a un bucket, de vuelta, o a otro bucket o proveedor), configura primero el almacenamiento nuevo y luego añade `--migrate-storage`. Los archivos se copian allí desde la copia de seguridad; el almacenamiento anterior no se vacía.
