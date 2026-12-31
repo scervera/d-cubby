@@ -478,6 +478,10 @@ export OPTIONAL_GEMS=sync DAM_SYNC_GITHUB_TOKEN="$(gh auth token)"   # your gh l
   Docker sign-in is wrong or expired, and Docker sends it even for public images. Run
   `docker logout ghcr.io` (D-cubby's images) or `docker logout` (Docker Hub: Caddy and
   PostgreSQL), then try again.
+- **Behind Cloudflare: uploads stay at "Adding to the library":** a caching rule in the
+  Cloudflare zone (often one made for another site on the same domain, such as APO) caches
+  D-cubby's API. `dcubby check` says so; turn caching off for D-cubby's name as in the
+  [install guide](DOCUMENTATION/01-INSTALL/README.md#cloudflares-caching).
 - **The site doesn't load over HTTPS:** check that the domain's DNS points at the server
   and that ports 80 and 443 are open; `docker compose logs caddy` shows certificate errors.
 - **LAN HTTPS: "not secure", or an App Transport Security error in the Mac app:** the

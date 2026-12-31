@@ -432,7 +432,9 @@ after a restart.
 that the site answers through Cloudflare. When it doesn't, they say why: the name doesn't go
 through Cloudflare yet, the name has no DNS record, its DNS record is an A record instead of
 the tunnel's CNAME (errors 520 to 526), the tunnel isn't running (error 1033), the tunnel
-can't reach D-cubby (error 502), or the tunnel has no route for the name (404). The installer
+can't reach D-cubby (error 502), or the tunnel has no route for the name (404). Once the site
+answers, they also check that Cloudflare doesn't keep copies of D-cubby's API answers (see
+[Cloudflare's caching](#cloudflares-caching)). The installer
 runs the same test after it starts D-cubby, and, when it fails, offers to run it again once
 you've fixed the tunnel or DNS. `dcubby check` also checks that
 D-cubby answers on `127.0.0.1` and not on the server's network address, or, with `cloudflared`
@@ -441,6 +443,23 @@ on another machine, that it answers on its network address.
 The test reaches the site from the server itself. If Cloudflare's security settings block
 it, add a WAF skip rule for the server's address, as in [Checking it](#checking-it) for the
 proxy.
+
+### Cloudflare's caching
+
+Behind Cloudflare's proxy or through a tunnel, Cloudflare must never keep copies of D-cubby's
+API answers. A copy cached from one person's request would be handed to anyone who asks for
+the same address, and uploads would look stuck at "Adding to the library". D-cubby marks
+every API answer `no-store` (also in `CDN-Cache-Control`), which Cloudflare follows unless
+a caching rule ignores it. Rules made for another site on the same domain can, such as APO
+or a *Cache Everything* rule for a WordPress site's uploads.
+
+If `dcubby check` says Cloudflare keeps copies of API answers:
+
+1. Under **Caching → Cache Rules**, add a rule: when the **Hostname** equals your D-cubby
+   name, **Bypass cache**. Put it last in the list: later rules win.
+2. Limit APO (**Speed → Optimization**) and any Page Rule that caches everything to your
+   other hostnames.
+3. Under **Caching → Configuration**, purge the cache for your D-cubby name.
 
 ## S3 storage
 
@@ -776,6 +795,9 @@ When `cloudflared` runs on another machine, such as the host of D-cubby's VM, ad
   it has no DNS record: add the tunnel's CNAME as in
   [Adding D-cubby to your tunnel](#adding-d-cubby-to-your-tunnel). After you add it, DNS can
   keep the old "no such name" answer for up to 30 minutes.
+- **Behind Cloudflare: uploads stay at "Adding to the library", or `dcubby check` says
+  Cloudflare keeps copies of API answers:** a caching rule in the zone caches D-cubby's API.
+  Turn caching off for D-cubby's name as in [Cloudflare's caching](#cloudflares-caching).
 - **Through a Cloudflare Tunnel: a 404 page from Cloudflare:** the tunnel has no route for
   the name. Add it as in [Adding D-cubby to your tunnel](#adding-d-cubby-to-your-tunnel); in
   `config.yml`, above the catch-all rule.

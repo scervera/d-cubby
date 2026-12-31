@@ -29,8 +29,10 @@ module CloudflareTunnel
   def service = remote? ? "port #{port} on this machine's network address" : "http://localhost:#{port}"
 
   def check
-    ok, line = site_part
-    Result.new(ok, [ line ])
+    parts = [ site_part ]
+    parts << CloudflareCache.part(domain) if parts.first.first
+    parts.compact!
+    Result.new(parts.all?(&:first), parts.map(&:last))
   end
 
   # [ok, line]: the site through the tunnel, and why not when it fails.
