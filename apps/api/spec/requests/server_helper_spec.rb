@@ -98,9 +98,11 @@ RSpec.describe "Server helper API", type: :request do
              secrets: { restore_passphrase: "correct horse battery staple" } }
 
     post_job(body)
-    expect(response).to have_http_status(:forbidden)
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(json).to eq("error" => "Enter your password to confirm.", "details" => { "password" => [ "is missing or wrong" ] })
     post_job(body.merge(password: "wrong"))
-    expect(response).to have_http_status(:forbidden)
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(json.dig("details", "password")).to be_present
     expect(request_files).to be_empty
 
     post_job(body.merge(password: "owner-password-1"))
