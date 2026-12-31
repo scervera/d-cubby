@@ -186,6 +186,13 @@ Windows send drops whole: give drop folders their own **DNS only** address (the 
 asks) for larger files. Details in the
 [install guide](DOCUMENTATION/01-INSTALL/README.md#behind-cloudflare).
 
+**Turn Cloudflare's caching off for your D-cubby name**, behind the proxy or through a
+tunnel: a cache rule for the hostname with **Bypass cache**, last in the list. Caching rules
+made for another site on the same domain (APO, or caching everything under `/uploads/`)
+would otherwise hand one person's answers to others and make uploads look stuck. Steps in
+the [install guide](DOCUMENTATION/01-INSTALL/README.md#turning-off-cloudflares-caching);
+`dcubby check` tests it.
+
 ## Through a Cloudflare Tunnel
 
 If `cloudflared` already runs, for example for your other web apps, D-cubby can use its
@@ -198,7 +205,8 @@ the host of the VM D-cubby runs in (perhaps with a reverse proxy like Caddy), D-
 on the VM's network address instead, and the route points there. `dcubby check` tests it.
 
 Cloudflare refuses requests over 100 MB, through a tunnel too: the web app uploads in pieces,
-but network drops are limited to 100 MB a file. Details in the
+but network drops are limited to 100 MB a file. Turn Cloudflare's caching off for the name,
+as behind the proxy (above). Details in the
 [install guide](DOCUMENTATION/01-INSTALL/README.md#through-a-cloudflare-tunnel).
 
 ## Network drops
@@ -481,7 +489,7 @@ export OPTIONAL_GEMS=sync DAM_SYNC_GITHUB_TOKEN="$(gh auth token)"   # your gh l
 - **Behind Cloudflare: uploads stay at "Adding to the library":** a caching rule in the
   Cloudflare zone (often one made for another site on the same domain, such as APO) caches
   D-cubby's API. `dcubby check` says so; turn caching off for D-cubby's name as in the
-  [install guide](DOCUMENTATION/01-INSTALL/README.md#cloudflares-caching).
+  [install guide](DOCUMENTATION/01-INSTALL/README.md#turning-off-cloudflares-caching).
 - **The site doesn't load over HTTPS:** check that the domain's DNS points at the server
   and that ports 80 and 443 are open; `docker compose logs caddy` shows certificate errors.
 - **LAN HTTPS: "not secure", or an App Transport Security error in the Mac app:** the

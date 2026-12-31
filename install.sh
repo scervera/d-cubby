@@ -1386,7 +1386,17 @@ cloudflare_steps() {
         echo "    cloud). Ports 80 and 443 must stay open to everyone, for its Let's Encrypt certificate."
     fi
     echo "  - SSL/TLS: encryption mode Full (strict). With Flexible, pages redirect in a loop."
+    cache_rule_step "${CADDY_SITE_ADDRESS}"
     echo -e "  Then check it with: ${BOLD}$(cli_hint check)${NC}"
+}
+
+# cache_rule_step DOMAIN — Cloudflare must never cache D-cubby (see "Turning off Cloudflare's
+# caching" in the install guide): rules made for another site on the zone would otherwise
+# hand one person's answers to others.
+cache_rule_step() {
+    echo "  - Caching > Cache Rules: create a rule for the hostname $1 (expression:"
+    echo "    http.host eq \"$1\") with Bypass cache and Browser TTL: Respect origin TTL, placed Last."
+    echo "    Rules made for another site on this domain would otherwise cache D-cubby's answers."
 }
 
 # What to set in the Cloudflare Tunnel. Printed after the address step and the install.
@@ -1426,6 +1436,7 @@ tunnel_steps() {
     else
         echo "  If cloudflared runs in a Docker container, use host.docker.internal instead of localhost."
     fi
+    cache_rule_step "${domain}"
     echo "  Network drops (Finder, Windows Explorer) are limited to 100 MB a file through the tunnel."
     echo -e "  Then check it with: ${BOLD}$(cli_hint check)${NC}"
 }
