@@ -1,9 +1,10 @@
 # Text messages, through the provider in .env:
-#   SMS_PROVIDER        telnyx, twilio or plivo
-#   SMS_FROM            the sending number, like +15551234567 (Twilio: or a Messaging Service SID)
+#   SMS_PROVIDER        telnyx, twilio, plivo or brevo
+#   SMS_FROM            the sending number, like +15551234567 (Twilio: or a Messaging Service SID;
+#                       Brevo: or a sender name of up to 11 letters and digits)
 #   SMS_ACCOUNT_ID      Twilio: Account SID; Plivo: Auth ID
 #   SMS_API_KEY         Twilio: API key SID
-#   SMS_API_SECRET      Telnyx: API key; Twilio: API key secret; Plivo: Auth Token
+#   SMS_API_SECRET      Telnyx: API key; Twilio: API key secret; Plivo: Auth Token; Brevo: API key
 #   SMS_COUNTRY_CODES   countries to text, comma-separated (default 1: US, Canada, Caribbean)
 module Sms
   # The provider refused a message. Has the HTTP status and the provider's reason (its error
@@ -21,7 +22,8 @@ module Sms
   PROVIDERS = {
     "telnyx" => { class_name: "Sms::Telnyx", needs: %w[SMS_FROM SMS_API_SECRET] },
     "twilio" => { class_name: "Sms::Twilio", needs: %w[SMS_FROM SMS_ACCOUNT_ID SMS_API_KEY SMS_API_SECRET] },
-    "plivo" => { class_name: "Sms::Plivo", needs: %w[SMS_FROM SMS_ACCOUNT_ID SMS_API_SECRET] }
+    "plivo" => { class_name: "Sms::Plivo", needs: %w[SMS_FROM SMS_ACCOUNT_ID SMS_API_SECRET] },
+    "brevo" => { class_name: "Sms::Brevo", needs: %w[SMS_FROM SMS_API_SECRET] }
   }.freeze
 
   module_function

@@ -5,10 +5,11 @@
 #   test/installer/text_messages_test.sh
 #
 # Checks: the step is skipped while Events are off; an unattended install keeps complete
-# settings for each provider and refuses incomplete ones; "Off" clears them; another
+# settings for each provider (Brevo too) and refuses incomplete ones; "Off" clears them; another
 # provider doesn't keep the last one's keys; the secret is masked in the review; the
 # settings reach .env. Events: turning them off and on, their numbers' defaults and checks,
 # the warning when guests can't get a code, and the Events line in --reconfigure's menu.
+# Brevo's texts are offered when email goes through Brevo, only when someone is answering.
 
 # The installer's functions read the settings set here, which ShellCheck can't see:
 # shellcheck disable=SC2034,SC2030,SC2031  # each test sets its settings in its own subshell
@@ -54,6 +55,35 @@ expect "keeps complete Twilio settings" "$(
     configure_texts >/dev/null
     echo "$SMS_PROVIDER $SMS_FROM $SMS_ACCOUNT_ID $SMS_API_KEY $SMS_COUNTRY_CODES"
 )" "twilio MG123 AC1 SK1 1,44"
+
+expect "keeps complete Brevo settings" "$(
+    EVENTS_ENABLED=true SMS_PROVIDER=brevo SMS_FROM=+18005550100 SMS_API_SECRET=xkeysib SMS_ACCOUNT_ID=stale SMS_API_KEY=stale
+    configure_texts >/dev/null
+    echo "$SMS_PROVIDER $SMS_FROM $SMS_API_SECRET [${SMS_ACCOUNT_ID}${SMS_API_KEY}]"
+)" "brevo +18005550100 xkeysib []"
+
+out="$( (EVENTS_ENABLED=true SMS_PROVIDER=brevo SMS_FROM=Acme SMS_API_SECRET=""; configure_texts) 2>&1 || true)"
+case "$out" in
+    *"need these settings too: secret"*) pass "refuses Brevo without its API key" ;;
+    *) fail "refuses Brevo without its API key" "$out" ;;
+esac
+
+expect "doesn't offer Brevo's texts when unattended" "$(
+    EVENTS_ENABLED=true SMTP_HOST=smtp-relay.brevo.com SMS_PROVIDER=""
+    configure_texts >/dev/null
+    echo "[$SMS_PROVIDER]"
+)" "[]"
+
+# Interactive, with email through Brevo: yes to Brevo's texts, then the sender, the key and
+# the countries. The provider menu isn't shown.
+printf 'y\n+18005550100\nxkeysib\n\n' > answers
+expect "offers Brevo's texts when email goes through Brevo" "$(
+    INTERACTIVE=true EVENTS_ENABLED=true SMTP_HOST=smtp-relay.brevo.com SMS_PROVIDER="" SMS_FROM="" SMS_API_SECRET=""
+    configure_texts < answers > out.txt 2>&1
+    grep -c "Text provider" out.txt || true
+    echo "$SMS_PROVIDER $SMS_FROM $SMS_API_SECRET $SMS_COUNTRY_CODES"
+)" "0
+brevo +18005550100 xkeysib 1"
 
 out="$( (EVENTS_ENABLED=true SMS_PROVIDER=twilio SMS_FROM=+15550001111 SMS_API_SECRET=s; configure_texts) 2>&1 || true)"
 case "$out" in

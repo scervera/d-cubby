@@ -18,7 +18,7 @@ module Sms
     end
 
     # Why, in the provider's words: Telnyx {"errors": [{"code", "title", "detail"}]}, Twilio
-    # {"code", "message"}, Plivo {"error"}. Phone numbers are taken out, as the words can
+    # and Brevo {"code", "message"}, Plivo {"error"}. Phone numbers are taken out, as the words can
     # quote them.
     def self.reason(body)
       json = JSON.parse(body.to_s)
