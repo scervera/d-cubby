@@ -160,6 +160,36 @@ RSpec.describe "Off-site backup copies" do
     expect(data[:runs].first).to include("offsite_status" => "succeeded", "offsite_files_copied" => 1)
   end
 
+  describe "describing the backups off-site, for programs" do
+    # This server, as it runs the specs: on disk, or in an S3 bucket.
+    let(:this_server) { ENV.to_h }
+
+    it "lists them, with whether each holds settings" do
+      make_asset("a.txt", "first file")
+      run = backup_now
+
+      expect(Backups::Offsite.describe_snapshots(store))
+        .to contain_exactly(include(id: run.snapshot_id, assets: 1, has_settings: true))
+    end
+
+    it "shows one, with where its settings keep the files only with the right passphrase" do
+      make_asset("a.txt", "first file")
+      run = backup_now
+
+      shown = Backups::Offsite.describe_snapshot(store, "latest", this_server: this_server)
+      expect(shown[:backup]).to include(id: run.snapshot_id, has_settings: true)
+      expect(shown).not_to have_key(:settings)
+
+      opened = Backups::Offsite.describe_snapshot(store, run.snapshot_id, passphrase: "correct horse battery staple",
+                                                                          this_server: this_server)
+      expect(opened[:settings]).to include(opened: true, same_storage: true)
+
+      expect { Backups::Offsite.describe_snapshot(store, "latest", passphrase: "not the passphrase", this_server: this_server) }
+        .to raise_error(Backups::SettingsCrypto::WrongPassphrase)
+      expect { Backups::Offsite.describe_snapshot(store, "20000101-000000") }.to raise_error(Backups::Error, /no backup 20000101-000000/)
+    end
+  end
+
   describe Backups::Offsite::Pull do
     it "downloads a backup into an empty folder, ready to restore" do
       asset = make_asset("a.txt", "first file")
