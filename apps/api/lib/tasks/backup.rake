@@ -84,7 +84,7 @@ namespace :d_cubby do
   namespace :check do
     task offsite: :environment do
       result = Integrations::OffsiteCheck.new.call
-      puts "#{result.ok ? 'OK  ' : 'FAIL'} off-site copy: #{result.message}"
+      puts result.to_line("off-site copy")
       exit 1 unless result.ok
     end
 
