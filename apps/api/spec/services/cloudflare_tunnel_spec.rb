@@ -36,8 +36,26 @@ RSpec.describe CloudflareTunnel do
       through_tunnel do
         result = described_class.check
         expect(result.ok).to be(true)
-        expect(result.lines.last).to eq("dam.example.org answers through Cloudflare (tunnel to http://localhost:8080).")
+        expect(result.lines).to eq([ "dam.example.org answers through Cloudflare (tunnel to http://localhost:8080).",
+                                     "Cloudflare doesn't keep copies of D-cubby's API answers." ])
       end
+    end
+
+    it "fails when Cloudflare keeps copies of API answers" do
+      stub_site
+      stub_cache_probe(cached: true)
+      through_tunnel do
+        result = described_class.check
+        expect(result.ok).to be(false)
+        expect(result.lines.last).to include("keeps copies of D-cubby's API answers (/api/v1/cache_probe/…: HIT)")
+          .and include("hostname dam.example.org that bypasses the cache").and include("purge")
+      end
+    end
+
+    it "doesn't ask the probe when the site doesn't answer" do
+      stub_site(status: 502, body: "Bad Gateway")
+      through_tunnel { expect(described_class.check.lines.size).to eq(1) }
+      expect(a_request(:get, %r{/api/v1/cache_probe/})).not_to have_been_made
     end
 
     it "fails when the domain doesn't go through Cloudflare" do
@@ -77,6 +95,27 @@ RSpec.describe CloudflareTunnel do
       stub_site(status: 403, headers: { "cf-ray" => "a6d1-MIA" }, body: "error code: 1006")
       stub_request(:get, "https://dam.example.org/cdn-cgi/trace").to_return(body: "ip=203.0.113.9\n")
       through_tunnel { expect(line).to include("refused this server's own test").and include("203.0.113.9") }
+    end
+
+    it "explains a domain with no DNS record" do
+      stub_request(:get, "https://dam.example.org/health")
+        .to_raise(Socket::ResolutionError.new("getaddrinfo(3): Name or service not known"))
+      through_tunnel do
+        expect(line).to start_with("dam.example.org has no DNS record.")
+          .and include("public hostname with the service http://localhost:8080")
+          .and include("cfargotunnel.com").and include("30 minutes")
+      end
+    end
+
+    [ 520, 521, 522, 523, 525, 526 ].each do |code|
+      it "explains Cloudflare going to a server's address instead of the tunnel (#{code})" do
+        stub_site(status: code, headers: { "cf-ray" => "a724-MIA" }, body: "")
+        through_tunnel do
+          expect(line).to include("error #{code}").and include("A or AAAA record")
+            .and include("delete the A and AAAA records for dam.example.org")
+          expect(line).not_to include("security settings")
+        end
+      end
     end
 
     it "fails when the site can't be reached" do

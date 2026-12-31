@@ -62,7 +62,18 @@ RSpec.describe CloudflareOrigin do
       behind_cloudflare do
         result = described_class.check
         expect(result.ok).to be(true)
-        expect(result.lines.last).to eq("dam.example.org answers through Cloudflare.")
+        expect(result.lines.last(2)).to eq([ "dam.example.org answers through Cloudflare.",
+                                             "Cloudflare doesn't keep copies of D-cubby's API answers." ])
+      end
+    end
+
+    it "fails when Cloudflare keeps copies of API answers" do
+      stub_site
+      stub_cache_probe(cached: true)
+      behind_cloudflare do
+        result = described_class.check
+        expect(result.ok).to be(false)
+        expect(result.lines.last).to include("keeps copies of D-cubby's API answers")
       end
     end
 

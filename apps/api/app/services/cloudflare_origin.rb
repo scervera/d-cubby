@@ -65,6 +65,8 @@ module CloudflareOrigin
   # The live check: the certificate, the site through Cloudflare, and the drop address.
   def check
     parts = [ certificate_part, site_part ]
+    parts << CloudflareCache.part(domain) if parts.last.first
+    parts.compact!
     parts << drop_part if drop_address
     Result.new(parts.all?(&:first), parts.map(&:last))
   end
