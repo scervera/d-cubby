@@ -2,7 +2,7 @@ module Api
   module V1
     # The server helper (ServerHelper): the server's owner runs dcubby commands on the
     # server from the Mac app (Licensed Edition). Anything that changes the server needs
-    # the owner's password again.
+    # the owner's password again (422 with details.password when it's missing or wrong).
     #
     #   GET  /api/v1/server_helper                    is it running; the latest jobs
     #   POST /api/v1/server_helper/jobs               { command:, params: {}, secrets: {}, password: }
@@ -19,7 +19,10 @@ module Api
       def create
         command = params.require(:command).to_s
         if ServerHelper.confirm?(command) && !current_user.authenticate(params[:password].to_s)
-          return render_error("Enter your password to confirm.", :forbidden)
+          # 422 on the password field, not 401 (which tells the Mac app to sign in again) or
+          # 403 (which says the account isn't the owner).
+          return render_error("Enter your password to confirm.", :unprocessable_content,
+                              details: { password: [ "is missing or wrong" ] })
         end
         unless ServerHelper.online?
           return render_error("The server helper isn't running on the server. Start it there with: dcubby helper on",
