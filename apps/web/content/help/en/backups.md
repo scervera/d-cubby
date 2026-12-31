@@ -44,3 +44,4 @@ Restoring is done on the server, which asks before it changes anything:
 - `dcubby backup list` lists the backups (`--offsite` for those in the bucket).
 - `dcubby restore` puts back the newest one, or `dcubby restore BACKUP` a particular one. Add `--offsite` to download it from the bucket first.
 - On a new server, add `--with-settings` to restore the server's settings too; it asks for the backup passphrase.
+- To move the library to other storage (from the server's disk to a bucket, back, or to another bucket or vendor), set up the new storage first, then add `--migrate-storage`. The files are copied there from the backup; the old storage isn't emptied.

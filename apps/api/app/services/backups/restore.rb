@@ -5,15 +5,22 @@ module Backups
   # stored file that the restored database needs and the storage doesn't have. Files already
   # in storage are left as they are, and nothing is deleted from storage.
   #
+  # With migrate_storage, the library moves into this server's storage: every stored file is
+  # recorded as being in it (Active Storage keeps the storage each file is in, as
+  # service_name: "local" or "s3"), and copied into it from the backup folder. That moves a
+  # library from this server's disk to a bucket, from a bucket to the disk, or from one
+  # bucket to another (another vendor's included). The old storage isn't changed.
+  #
   # Run with the api and worker stopped (dcubby restore does that), in a one-off container
   # with the backup folder mounted. The settings (.env) are restored by install.sh, before
   # this runs, because they decide where files go.
   class Restore
-    Result = Struct.new(:snapshot, :files_restored, :files_present, :missing, keyword_init: true)
+    Result = Struct.new(:snapshot, :files_restored, :files_present, :missing, :files_moved, keyword_init: true)
 
-    def initialize(source:, id: "latest", log: nil)
+    def initialize(source:, id: "latest", migrate_storage: false, log: nil)
       @catalog = Catalog.new(source)
       @id = id
+      @migrate_storage = migrate_storage
       @log = log || ->(_message) { }
     end
 
@@ -25,8 +32,10 @@ module Backups
 
     def call
       check!
+      check_storage!
       restore_database
-      restore_files.then { |files| Result.new(snapshot: snapshot, **files) }
+      moved = @migrate_storage ? move_to_this_storage : 0
+      restore_files.then { |files| Result.new(snapshot: snapshot, files_moved: moved, **files) }
     end
 
     # Refuses a backup this version can't read: one made by a newer D-cubby, or one whose
@@ -47,6 +56,22 @@ module Backups
       raise Error, "Backup #{snapshot.id}'s database dump is damaged (its checksum doesn't match). Choose another backup."
     end
 
+    # Refuses to put a library back into another kind of storage than the one its files were
+    # in, unless it's moving there: the files would go back to the old kind (the disk, say,
+    # while this server keeps its files in a bucket). Backups don't say which bucket, so a
+    # move between two buckets isn't caught here; install.sh compares the settings.
+    def check_storage!
+      return if @migrate_storage
+
+      theirs = snapshot.storage_provider
+      ours = Integrations.storage_provider
+      return if theirs.blank? || theirs == ours
+
+      raise Error, "Backup #{snapshot.id} kept its files in #{Backups.storage_name(theirs)}, and this server keeps " \
+                   "them in #{Backups.storage_name(ours)}. To move the library into this server's storage, " \
+                   "restore with --migrate-storage."
+    end
+
     def restore_database(database: nil)
       @log.call("Restoring the database from backup #{snapshot.id}…")
       db = Database.new
@@ -54,6 +79,16 @@ module Backups
       db.restore(snapshot.path("database.dump"), database: database || db.name)
     ensure
       disconnect
+    end
+
+    # Records every stored file as being in this server's storage. Returns how many weren't.
+    def move_to_this_storage
+      name = ActiveStorage::Blob.service.name.to_s
+      ActiveStorage::Blob.reset_column_information
+      moved = ActiveStorage::Blob.where.not(service_name: name).update_all(service_name: name)
+      @log.call("Moving the library into #{Backups.storage_name(Integrations.storage_provider)} " \
+                "(#{moved} files were kept in other storage)…")
+      moved
     end
 
     def restore_files

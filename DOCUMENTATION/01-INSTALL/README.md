@@ -777,8 +777,43 @@ in the backup: email, file storage (S3), AI, face detection, the license, and th
 that keep people signed in. The new server keeps its own address, ports, folders and
 database password. Afterwards, `dcubby check` tests the restored settings.
 
+### Moving the library to other storage
+
+A restore can also move the library's files somewhere else: from this server's disk to an
+S3-compatible bucket, from a bucket back to the disk, or from one bucket to another, with
+another vendor if you like (Cloudflare R2 to Backblaze B2, say). The files are copied into the
+new storage from the backup, so the backup folder must hold a complete backup.
+
+1. Make a backup: `dcubby backup`. Anything added after it is lost in the move, so stop
+   people from uploading until you're done.
+2. Set up the new storage: on a new server, choose it when you install (`dcubby install`);
+   on this server, `dcubby reconfigure --specify`, then *File storage*. For a bucket, create
+   it first.
+3. Restore, moving the library into it:
+
+```bash
+dcubby restore --migrate-storage                      # on this server
+dcubby restore --from DIR --with-settings --migrate-storage   # on a new server
+```
+
+`--migrate-storage` keeps this server's storage settings, even with `--with-settings`, and
+tests that storage before it changes anything. Then it restores the database, records every
+file as being in the new storage, and copies each file there from the backup.
+
+The old storage isn't changed or emptied. Once you've checked the library (open a few
+assets, run `dcubby check`), empty it yourself: delete the old bucket's files, or, for the
+disk, the old folder (`STORAGE_HOST_PATH`) or the `storage` Docker volume. A new bucket needs
+a CORS rule for uploads straight from browsers; `dcubby check` shows it, and until it's there
+uploads go through the server.
+
+Without `--migrate-storage`, a restore that would put the files back into another kind of
+storage than this server's asks first (or, unattended, stops and names the option). With
+`--with-settings` and a different bucket, it asks which storage to keep; unattended, it
+brings back the backup's.
+
 Without dcubby: `./install.sh --backups`, `--backup-offsite`, `--backup`, `--list-backups`
-and `--restore` (`--backup-id ID`, `--from DIR`, `--offsite`, `--with-settings`) in the
+and `--restore` (`--backup-id ID`, `--from DIR`, `--offsite`, `--with-settings`,
+`--migrate-storage`) in the
 install folder. For scripts:
 `./install.sh --restore --non-interactive --yes`, with the passphrase in
 `RESTORE_PASSPHRASE` when restoring settings.

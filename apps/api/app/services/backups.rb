@@ -20,4 +20,7 @@ module Backups
   def passphrase = ENV["BACKUP_PASSPHRASE"].presence
 
   def configured? = path.present? && passphrase.present?
+
+  # The kind of storage a library's files are in, for messages (STORAGE_PROVIDER).
+  def storage_name(provider) = provider.to_s == "s3" ? "an S3 bucket" : "this server's disk"
 end

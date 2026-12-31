@@ -127,6 +127,8 @@ jobs:
         run: test/installer/release_channels_test.sh
       - name: Bonjour and build tests (one LaunchAgent per install; a failed build says why)
         run: test/installer/bonjour_and_build_test.sh
+      - name: Restore storage tests (--migrate-storage keeps this server's storage, tested first)
+        run: test/installer/restore_storage_test.sh
       - name: Installer text message settings
         run: test/installer/text_messages_test.sh
       - name: Installer email settings

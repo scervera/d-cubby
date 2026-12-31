@@ -2,7 +2,9 @@
 #   bin/rails d_cubby:backup:run                          make a backup now (dcubby backup)
 #   RESTORE_FROM=/restore BACKUP_ID=20261213-020000 \
 #     bin/rails d_cubby:backup:restore                    put one back (dcubby restore);
-#                                                         CHECK_ONLY=1: only check it can be restored
+#                                                         CHECK_ONLY=1: only check it can be restored;
+#                                                         MIGRATE_STORAGE=1: move the library into this
+#                                                         server's storage (--migrate-storage)
 #   bin/rails d_cubby:backup:offsite:list                 the backups off-site (dcubby backup list --offsite)
 #   PULL_INTO=/restore BACKUP_ID=20261213-020000 \
 #     bin/rails d_cubby:backup:offsite:pull               download one into a backup folder, to restore
@@ -39,7 +41,8 @@ namespace :d_cubby do
 
     task restore: :environment do
       source = ENV["RESTORE_FROM"].presence || Backups.path || abort("FAIL set RESTORE_FROM to the backup folder")
-      restore = Backups::Restore.new(source: source, id: ENV["BACKUP_ID"], log: ->(message) { puts message })
+      restore = Backups::Restore.new(source: source, id: ENV["BACKUP_ID"], migrate_storage: ENV["MIGRATE_STORAGE"].present?,
+                                     log: ->(message) { puts message })
       if ENV["CHECK_ONLY"].present?
         restore.check!
         next puts("OK   backup #{restore.snapshot.id} can be restored on this server")
@@ -48,6 +51,10 @@ namespace :d_cubby do
       result = restore.call
       puts "OK   restored backup #{result.snapshot.id} (made #{result.snapshot.created_at} by D-cubby #{result.snapshot.app_version}): " \
            "#{result.files_restored} files copied back, #{result.files_present} already in storage"
+      if ENV["MIGRATE_STORAGE"].present?
+        puts "OK   the library now keeps its files in #{Backups.storage_name(Integrations.storage_provider)} " \
+             "(#{result.files_moved} files moved there from other storage)"
+      end
       if result.missing.any?
         warn "WARN #{result.missing.size} file(s) the database needs aren't in the backup folder: #{result.missing.first(5).join(', ')}"
       end
