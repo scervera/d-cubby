@@ -9,6 +9,12 @@ module Integrations
 
   Result = Struct.new(:ok, :message, keyword_init: true) do
     def as_json(*) = { ok: ok, message: message }
+
+    # The line `dcubby check` prints: "OK   name: message", with each further line of the
+    # message indented under the first, past the OK/FAIL column.
+    def to_line(name)
+      "#{ok ? 'OK  ' : 'FAIL'} #{name}: #{message.to_s.gsub("\n", "\n     ")}"
+    end
   end
 
   module_function

@@ -13,7 +13,7 @@ namespace :d_cubby do
   namespace :check do
     run = lambda do |name, **options|
       result = Integrations.check(name, **options)
-      puts "#{result.ok ? 'OK  ' : 'FAIL'} #{name}: #{result.message}"
+      puts result.to_line(name)
       result.ok
     end
 
