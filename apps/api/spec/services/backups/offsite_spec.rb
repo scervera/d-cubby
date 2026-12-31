@@ -161,7 +161,8 @@ RSpec.describe "Off-site backup copies" do
   end
 
   describe "describing the backups off-site, for programs" do
-    let(:this_server) { { "STORAGE_PROVIDER" => "local" } }
+    # This server, as it runs the specs: on disk, or in an S3 bucket.
+    let(:this_server) { ENV.to_h }
 
     it "lists them, with whether each holds settings" do
       make_asset("a.txt", "first file")
