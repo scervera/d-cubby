@@ -131,6 +131,8 @@ jobs:
         run: test/installer/restore_storage_test.sh
       - name: Commands for programs (JSON, settings from the environment, exit status)
         run: test/installer/cli_json_test.sh
+      - name: Server helper (requests from the Mac app, re-checked; the Compose override)
+        run: test/installer/server_helper_test.sh
       - name: Installer text message settings
         run: test/installer/text_messages_test.sh
       - name: Installer email settings

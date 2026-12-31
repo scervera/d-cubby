@@ -836,6 +836,38 @@ install folder. For scripts:
 `./install.sh --restore --non-interactive --yes`, with the passphrase in
 `RESTORE_PASSPHRASE` when restoring settings.
 
+### Managing the server from another Mac (server helper)
+
+With the Licensed Edition, the D-cubby Mac app can make backups, set them up, change the
+storage and restore on this server from any Mac, not only the one the server runs on. The
+server's owner signs in to the app; nothing else is set up on the Mac. Turn it on, on the
+server:
+
+```bash
+dcubby helper on        # off turns it off; dcubby helper status shows recent jobs
+```
+
+This starts a small helper next to D-cubby, kept running by a LaunchAgent on macOS (while
+you're logged in, as Docker Desktop is) or a systemd unit on Linux. On Linux, run it with
+`sudo` or as the account with uid 1000 (D-cubby's own account in its containers), so that it
+can share its folder with D-cubby.
+
+How it works: the helper opens no network port. When the owner asks for something, D-cubby's
+API writes the request into the `helper` folder of the install, the only place the helper
+reads from (mounted into the API's container only). The helper checks the request again
+against its own list of commands and values, runs the matching `dcubby` command and writes
+its progress back for the app to show. Only the owner can ask, and anything that changes the
+server (backup setup, off-site, storage, restore, restart) also needs the owner's password.
+Secrets (passphrases, bucket keys) are passed to the command in its environment, never on a
+command line, and the request holding them is deleted as soon as the helper reads it. The
+helper won't use a system folder, or a folder that already holds other files, as a backup or
+storage folder. The jobs of the last two weeks stay in `helper/jobs`; `helper/helper.log` is
+the helper's own log.
+
+`dcubby helper on --no-agent` turns it on without a LaunchAgent or systemd unit: keep
+`dcubby helper run` running yourself (`SERVER_HELPER=manual` in `.env`). `dcubby check`
+says whether the helper is running.
+
 ## Automating the install
 
 `./install.sh --non-interactive` reads the same names as `.env` from the environment
