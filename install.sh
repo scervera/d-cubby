@@ -35,6 +35,10 @@
 #   ./install.sh --storage           change where new files are stored (this server's disk or
 #                                    an S3-compatible bucket); move the library's files there
 #                                    afterwards with --restore --migrate-storage
+#   ./install.sh --check-folders     are the folders D-cubby uses there (its files, the
+#                                    database, backups, watched folders)? Says which aren't,
+#                                    for example on a drive that isn't connected (dcubby start
+#                                    and restart ask this first)
 #   ./install.sh --status --json     this install as JSON (address, version, edition, storage,
 #                                    backups), for programs such as the Mac app
 #   ./install.sh --show-backup       one backup (--backup-id ID; --from DIR or --offsite) as
@@ -230,6 +234,7 @@ while [ $# -gt 0 ]; do
         --specify) SPECIFY=true ;;
         --watchers) MODE=watchers ;;
         --check) MODE=check ;;
+        --check-folders) MODE=check-folders ;;
         --ca-cert) [ -n "${2:-}" ] || die "--ca-cert needs a file name"; MODE="ca-cert"; CA_FILE_OPT="$(caller_path "$2")"; shift ;;
         --origin-cert) [ -n "${2:-}" ] || die "--origin-cert needs a file"; ORIGIN_CERT_OPT="$(caller_path "$2")"; shift ;;
         --origin-key) [ -n "${2:-}" ] || die "--origin-key needs a file"; ORIGIN_KEY_OPT="$(caller_path "$2")"; shift ;;
@@ -276,7 +281,7 @@ done
 # --license with an existing install (and no other mode) only adds the license.
 [ -n "$LICENSE_OPT" ] && [ "$MODE" = install ] && [ -f "$ENV_FILE" ] && MODE=license
 # Upgrading and adding a license keep every setting, so they ask nothing.
-case "$MODE" in upgrade|license|backup|list-backups|ca-cert|status|show-backup) INTERACTIVE=false ;; esac
+case "$MODE" in upgrade|license|backup|list-backups|ca-cert|status|show-backup|check-folders) INTERACTIVE=false ;; esac
 case "$MODE" in list-backups|restore|show-backup) ;; *) [ "$OFFSITE" = true ] && die "--offsite goes with --list-backups, --show-backup or --restore" ;; esac
 [ "$MIGRATE_STORAGE" = true ] && [ "$MODE" != restore ] && die "--migrate-storage goes with --restore"
 case "$MODE" in status|list-backups|show-backup) ;; *) [ "$JSON" = true ] && die "--json goes with --status, --list-backups or --show-backup" ;; esac
@@ -2087,6 +2092,60 @@ write_override() {
     } > "$OVERRIDE_FILE"
 }
 
+# The folders on this server that D-cubby's containers use, one "LABEL|PATH|COMMAND" a line:
+# the library's files, the database, backups and each watched folder. COMMAND detaches the
+# folder, for the ones D-cubby can do without.
+host_folders() {
+    local entry
+    case "${STORAGE_HOST_PATH:-}" in /*) echo "Files|$STORAGE_HOST_PATH|" ;; esac
+    case "${POSTGRES_HOST_PATH:-}" in /*) echo "Database|$POSTGRES_HOST_PATH|" ;; esac
+    case "${BACKUP_HOST_PATH:-}" in /*) echo "Backups|$BACKUP_HOST_PATH|backups" ;; esac
+    while IFS= read -r entry; do
+        case "${entry#*=}" in /*) echo "Watched folder|${entry#*=}|watchers" ;; esac
+    done < <(printf '%s\n' "${WATCHED_MOUNTS:-}" | tr ',' '\n')
+}
+
+# missing_drive PATH — the name of the drive PATH is on, when that drive isn't connected
+# (a Mac mounts each drive at /Volumes/NAME).
+missing_drive() {
+    case "$1" in /Volumes/?*) ;; *) return 1 ;; esac
+    local name="${1#/Volumes/}"
+    name="${name%%/*}"
+    [ -d "/Volumes/$name" ] && return 1
+    printf '%s' "$name"
+}
+
+# check_host_folders [RETRY] — stops, saying which, when a folder D-cubby uses isn't there:
+# most often a drive that isn't connected. Docker would otherwise create the containers that
+# use it but leave them stopped, with only "mkdir /host_mnt/Volumes/…: permission denied" to
+# say why (on Linux, it would make an empty folder in the drive's place and fill that).
+# RETRY is the command to run once the folders are back (default: start D-cubby).
+check_host_folders() {
+    local retry="${1:-$(cli_hint start)}" label path command drive note missing="" drives="" detach=""
+    while IFS='|' read -r label path command; do
+        [ -d "$path" ] && continue
+        drive="$(missing_drive "$path" || true)" note=""
+        [ -z "$drive" ] || note="  (drive \"$drive\" isn't connected)"
+        missing+="$(printf '  %-16s%s' "$label:" "$path")$note"$'\n'
+        if [ -n "$drive" ]; then
+            case "$drives" in *"\"$drive\""*) ;; *) drives+="${drives:+, }\"$drive\"" ;; esac
+        fi
+        if [ -n "$command" ]; then
+            case "$detach" in *"$(cli_hint "$command")"*) ;; *) detach+="${detach:+ or }$(cli_hint "$command")" ;; esac
+        fi
+    done < <(host_folders)
+    [ -n "$missing" ] || return 0
+    echo -e "${RED}✗ D-cubby can't start: these folders it uses aren't there.${NC}" >&2
+    printf '%s' "$missing" >&2
+    if [ -n "$detach" ]; then
+        echo "(To stop using a watched folder or the backup folder instead: $detach)" >&2
+    fi
+    if [ -n "$drives" ]; then
+        case "$drives" in *,*) die "Connect the drives ($drives), then run: $retry" ;; esac
+        die "Connect the drive $drives, then run: $retry"
+    else die "If a folder is on a drive, connect the drive. Then run: $retry"; fi
+}
+
 # The email service an SMTP server belongs to, from its address: brevo, postmark, sendgrid,
 # mailgun, ses, resend, google, or other.
 email_provider_for() {  # email_provider_for HOST
@@ -2998,6 +3057,7 @@ restore_backup() {
         ok "Settings restored from the backup (the old ones are in .env.bak). This server kept its address, ports, folders and database password$( [ "$MIGRATE_STORAGE" = true ] && echo ", and its storage")."
     fi
 
+    check_host_folders "the same restore again"
     step "Restoring"
     DIE_STATUS=3  # from here, a failure leaves D-cubby stopped
     dc "$ENV_FILE" stop api worker
@@ -3377,6 +3437,7 @@ ca_cert_hint() {
 }
 
 start_stack() {
+    check_host_folders
     step "Starting D-cubby"
     prepare_images
     local restart_caddy=false
@@ -3679,9 +3740,19 @@ elif [ "$MODE" = install ] && [ ! -f "$ENV_FILE" ]; then
     fi
 elif [ "$JSON" = true ]; then
     banner plain >&2  # stdout carries only the JSON
+elif [ "$MODE" = check-folders ]; then
+    :  # asked before every dcubby start: says something only when a folder is missing
 else
     banner plain
     [ "$MODE" = upgrade ] && beta_notice short
+fi
+
+# --check-folders: are the folders D-cubby uses there? dcubby start and restart ask first.
+if [ "$MODE" = check-folders ]; then
+    [ -f "$ENV_FILE" ] || die "D-cubby isn't installed here (no .env). Install it first: $(cli_hint install)"
+    load_env_file "$ENV_FILE"
+    check_host_folders
+    exit 0
 fi
 
 # --ca-cert FILE: the LAN HTTPS root certificate, for computers to trust.
@@ -3980,6 +4051,9 @@ if [ "$MODE" = upgrade ] || [ "$MODE" = license ] || [ "$MODE" = remove-license 
         ok "License key ending in $(license_tail "$DAM_SYNC_LICENSE")${summary:+ ($summary)}."
     fi
     APP_VERSION="${APP_VERSION:-latest}"
+    # A folder that isn't there would stop D-cubby from starting after the change: say so
+    # before changing anything.
+    [ "$START" = true ] && check_host_folders "the same command again"
     # Nothing is saved until the images are ready, so a refused key or failed download
     # leaves this install as it was.
     prepare_images
