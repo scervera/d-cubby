@@ -37,6 +37,7 @@ Kopye fichye nan dosye a menm jan ou ta fè nan nenpòt dosye. Ou ka fè sou-dos
 - **Sèlman pwòp fichye ou:** chak moun wè sèlman fichye li menm li depoze ki poko enpòte. Depo lòt moun pa parèt.
 - **Enpòtasyon:** pwochen eskanaj dosye a enpòte fichye ou yo, oswa touswit si yon administratè klike sou **Eskane kounye a**. Yon fichye enpòte lè li pa chanje depi apeprè 10 segonn, kidonk yo pa janm enpòte yon kopi ki poko fini.
 - **Apre sa yo kite dosye depo a:** lè yo enpòte yo, yo retire fichye a nan dosye depo a epi li parèt nan bibliyotèk la, make sou non ou, ak etikèt dosye a. Se nòmal si dosye depo a vid apre yon ti tan.
+- **Si yon bagay pa ka enpòte,** li pa efase: li ale nan yon dosye ki rele **⚠️ Not imported** nan dosye depo ou a, epi D-cubby montre yon avi wouj **Pa enpòte** nan ba bò a. Sa rive ak fichye D-cubby pa aksepte oswa ki domaje, ak dokiman Pages, Numbers, Keynote ak Pixelmator ki se dosye an reyalite. Louvri yo nan aplikasyon yo, chwazi **File → Advanced → Change File Type → Single File** (nan Pixelmator, ekspòte yon PSD), epi depoze yo ankò. Retire ansyen an nan dosye a, oswa efase l, pou avi a disparèt. Pwopriyetè ak administratè wè pa tout moun nan paj **Dosye siveye**.
 - **Fichye kache** òdinatè ou ajoute poukont li (`.DS_Store`, fichye `._`, `Thumbs.db`, `desktop.ini`, fichye `~$` Office) aksepte pou kopi a pa echwe, epi apre sa yo inyore yo epi netwaye yo.
 - **Notifikasyon** dosye a make chak depo, ak chak depo yo refize (move modpas, moun ki pa gen dwa, fichye ki twò gwo).
 

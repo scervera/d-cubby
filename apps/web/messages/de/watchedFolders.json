@@ -117,6 +117,24 @@
     "emptyHint": "Probleme beim Import aus diesem Ordner werden hier aufgeführt.",
     "unread": "ungelesen"
   },
+  "quarantine": {
+    "badge": "{count, plural, one {# nicht importiert} other {# nicht importiert}}",
+    "title": "Nicht importierte Netzwerkablagen",
+    "intro": "D-cubby konnte diese Objekte nicht importieren. Sie liegen im Ordner „⚠️ Not imported“ deiner Netzwerkablage, wo du sie zurückholen kannst. Nichts wird gelöscht, außer du löschst es.",
+    "introAdmin": "D-cubby konnte diese Objekte nicht importieren. Jedes liegt im Ordner „⚠️ Not imported“ der Person, die es abgelegt hat. Nichts wird gelöscht, außer jemand löscht es.",
+    "empty": "Hier ist nichts. Alles Abgelegte wurde importiert.",
+    "unknownUser": "Gelöschtes Konto",
+    "delete": "Endgültig löschen",
+    "deleteNamed": "{name} endgültig löschen",
+    "confirmDelete": "„{name}“ endgültig löschen? Das kann nicht rückgängig gemacht werden. Falls du es brauchst, stelle sicher, dass das Original woanders liegt.",
+    "loadFailed": "Die Liste konnte nicht geladen werden",
+    "deleteFailed": "Löschen nicht möglich",
+    "advice": {
+      "iwork": "Dieses Dokument ist als Ordner gespeichert. Öffne es in Pages, Numbers oder Keynote, wähle Ablage > Erweitert > Dateityp ändern > Einzelne Datei, sichere es und lege es erneut ab.",
+      "pixelmator": "Dieses Dokument ist als Ordner gespeichert. Exportiere es aus Pixelmator als Photoshop-Datei (PSD) und lege diese ab.",
+      "file": "D-cubby unterstützt diesen Dateityp nicht, oder die Datei ist beschädigt."
+    }
+  },
   "toasts": {
     "loadFailed": "Überwachte Ordner konnten nicht geladen werden",
     "created": "Überwachter Ordner hinzugefügt",

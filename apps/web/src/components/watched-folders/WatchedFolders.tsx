@@ -7,6 +7,7 @@ import {
   CheckCircleIcon,
   ClockIcon,
   Cog6ToothIcon,
+  ExclamationCircleIcon,
   ExclamationTriangleIcon,
   FolderIcon,
   InformationCircleIcon,
@@ -31,6 +32,7 @@ import {
 } from '@/lib/watchedFoldersApi'
 import DropConnectPanel from './DropConnectPanel'
 import NotificationsModal from './NotificationsModal'
+import QuarantineModal from './QuarantineModal'
 import ScanHistoryModal from './ScanHistoryModal'
 import WatchedFolderForm from './WatchedFolderForm'
 
@@ -52,6 +54,7 @@ export default function WatchedFolders() {
   const [formFolder, setFormFolder] = useState<WatchedFolder | 'new' | null>(null)
   const [historyFolder, setHistoryFolder] = useState<WatchedFolder | null>(null)
   const [notificationsFolder, setNotificationsFolder] = useState<WatchedFolder | null>(null)
+  const [quarantineFolder, setQuarantineFolder] = useState<WatchedFolder | null>(null)
   const [deletingFolder, setDeletingFolder] = useState<WatchedFolder | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [scanning, setScanning] = useState<Set<number>>(new Set())
@@ -200,6 +203,16 @@ export default function WatchedFolders() {
                       <h3 className="text-sm font-semibold text-fg">{folder.name}</h3>
                       <Badge tone={s.tone}>{s.text}</Badge>
                       {folder.network_drops && <Badge tone="accent">{t('drops.badge')}</Badge>}
+                      {folder.quarantined_count > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setQuarantineFolder(folder)}
+                          className="inline-flex items-center gap-1 rounded-full bg-danger px-2 py-px text-xs font-medium text-on-danger hover:bg-danger-hover"
+                        >
+                          <ExclamationCircleIcon className="h-4 w-4" aria-hidden />
+                          {t('quarantine.badge', { count: folder.quarantined_count })}
+                        </button>
+                      )}
                     </div>
                     <p className="mt-1 break-all font-mono text-xs text-muted">{folder.path}</p>
                     {folder.active && !folder.can_scan && <p className="mt-2 text-sm text-danger-text">{t('inaccessibleHint')}</p>}
@@ -302,6 +315,10 @@ export default function WatchedFolders() {
       )}
       {historyFolder && <ScanHistoryModal folder={historyFolder} onClose={() => setHistoryFolder(null)} />}
       {notificationsFolder && <NotificationsModal folder={notificationsFolder} onClose={() => setNotificationsFolder(null)} />}
+
+      {quarantineFolder && (
+        <QuarantineModal folder={quarantineFolder} onClose={() => setQuarantineFolder(null)} onChanged={loadFolders} />
+      )}
 
       <ConfirmDialog
         open={!!deletingFolder}

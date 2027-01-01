@@ -37,6 +37,7 @@ Copy files into the folder as you would into any folder. You can make subfolders
 - **Only your own files:** each person sees only the files they dropped that haven't been imported yet. Nobody else's drops show up.
 - **Import:** the folder's next scan imports your files, or right away if an admin clicks **Scan now**. A file is imported once it has been unchanged for about 10 seconds, so a copy still in progress is never imported half-written.
 - **Then they leave the drop folder:** once imported, a file is removed from the drop folder and appears in the library, credited to you, with the folder's tags. An empty drop folder after a while is normal.
+- **If something can't be imported,** it isn't deleted: it moves to a folder called **⚠️ Not imported** in your drop folder, and D-cubby shows a red **Not imported** notice in the sidebar. That happens to unsupported or damaged files, and to Pages, Numbers, Keynote and Pixelmator documents that are really folders. Open those in their app, choose **File → Advanced → Change File Type → Single File** (in Pixelmator, export a PSD), and drop them again. Take the old one out of the folder, or delete it, to clear the notice. Owners and admins see everyone's on the **Watched folders** page.
 - **Hidden files** your computer adds by itself (`.DS_Store`, `._` files, `Thumbs.db`, `desktop.ini`, Office's `~$` files) are accepted so the copy doesn't fail, then ignored and cleaned up.
 - The folder's **Notifications** list each drop, and each refused one (a wrong password, someone not allowed, a file too large).
 

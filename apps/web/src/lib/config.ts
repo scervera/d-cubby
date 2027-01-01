@@ -105,6 +105,11 @@ export const API_ENDPOINTS = {
     /** Folders the form can pick from (a D-cubby endpoint, not the dam gem's). */
     CHOICES: '/watched_folder_choices',
   },
+  /** Network drops that couldn't be imported. */
+  QUARANTINED_DROPS: {
+    LIST: '/quarantined_drops',
+    DELETE: (id: string) => `/quarantined_drops/${id}`,
+  },
   SMART_FOLDERS: {
     LIST: '/smart_folders',
     CREATE: '/smart_folders',
