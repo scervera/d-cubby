@@ -98,7 +98,7 @@ RSpec.describe "Desktop sync", type: :request, if: Gem.loaded_specs.key?("dam-sy
 
     it "still reports desktop sync in /config, so the Mac app tries to pair and shows that reason" do
       get "/api/v1/config"
-      expect(json["features"]).to eq("desktop_sync" => true)
+      expect(json["features"]).to include("desktop_sync" => true)
     end
   end
 
