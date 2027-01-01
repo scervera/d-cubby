@@ -16,6 +16,8 @@ Editors, admins and owners can upload. Viewers can't.
 2. Drag files into the window, or click to choose them. You can add tags that every file in this upload gets.
 3. Click **Upload**.
 
+Besides photos, videos, audio, PDFs, text files, ePub books and documents from Office, Pages, Numbers and Keynote, you can upload Photoshop (PSD, PSB), Illustrator (AI), InDesign (INDD, IDML), Pixelmator and EPS files. Most get a preview. InDesign and Pixelmator files show the small preview saved inside them, and an EPS file may have none. To edit or watermark a Photoshop or Pixelmator file, export it as a JPEG or PNG first.
+
 The largest file you can upload is set on the server (5 GB unless your administrator changed it). Other ways to add files:
 
 - A [drop zone](/help/drop-zones): an upload page that tags files automatically.

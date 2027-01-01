@@ -49,7 +49,7 @@
     "dropToUploadHint": "Se abrirán en la ventana de carga, donde puedes añadir etiquetas antes.",
     "clickToUpload": "Haz clic para subir archivos",
     "dragAndDropHint": "Arrastra y suelta archivos aquí, o haz clic para seleccionar",
-    "supportsHint": "Admite imágenes, videos, audio y documentos (máx. {maxSize} cada uno)",
+    "supportsHint": "Admite imágenes, videos, audio, documentos y archivos de diseño (Photoshop, Illustrator, InDesign, Pixelmator) (máx. {maxSize} cada uno)",
     "selectedFiles": "Archivos seleccionados ({count})",
     "uploading": "Subiendo...",
     "processing": "Procesando...",
@@ -69,7 +69,9 @@
     "applyTagsHint": "Estas etiquetas se añadirán a cada archivo de esta carga.",
     "tagPlaceholder": "Escribe el nombre de una etiqueta…",
     "addTag": "Añadir",
-    "supportsHintNoLimit": "Admite imágenes, videos, audio y documentos"
+    "supportsHintNoLimit": "Admite imágenes, videos, audio, documentos y archivos de diseño (Photoshop, Illustrator, InDesign, Pixelmator)",
+    "pixelmatorFolder": "{name} está guardado como carpeta, y un navegador no puede subirla. Expórtalo desde Pixelmator como archivo de Photoshop (PSD).",
+    "iworkFolder": "{name} está guardado como carpeta, y un navegador no puede subirla. Ábrelo en Pages, Numbers o Keynote, elige Archivo > Avanzado > Cambiar tipo de archivo > Archivo único y guárdalo."
   },
   "grid": {
     "emptyTitle": "No se encontraron recursos",

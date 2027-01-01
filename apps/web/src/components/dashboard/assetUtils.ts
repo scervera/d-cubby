@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 import { DocumentIcon, MusicalNoteIcon, PhotoIcon, VideoCameraIcon } from '@heroicons/react/24/outline'
 
+import { isDesignType, typeLabel } from '@/lib/fileTypes'
 import type { Asset, AssetAttributes, Dimensions, Tag } from '@/lib/dam/types'
 
 export function isFileType(fileType: string | null | undefined, prefix: string): boolean {
@@ -8,6 +9,8 @@ export function isFileType(fileType: string | null | undefined, prefix: string):
 }
 
 export const isImage = (asset: Asset) => isFileType(asset.attributes.file_type, 'image/')
+/** An image the editor and the watermark can work with (not a Photoshop or Pixelmator file). */
+export const isEditableImage = (asset: Asset) => isImage(asset) && !isDesignType(asset.attributes.file_type)
 export const isVideo = (asset: Asset) => isFileType(asset.attributes.file_type, 'video/')
 export const isAudio = (asset: Asset) => isFileType(asset.attributes.file_type, 'audio/')
 
@@ -18,9 +21,9 @@ export function getFileIcon(fileType: string | null | undefined): ComponentType<
   return DocumentIcon
 }
 
-/** "JPEG", "MP4", ... from a MIME type. */
+/** "JPEG", "MP4", "PSD", ... from a MIME type. */
 export function fileTypeLabel(fileType: string | null | undefined, fallback = 'FILE'): string {
-  return fileType?.split('/')[1]?.toUpperCase() || fallback
+  return typeLabel(fileType) || fallback
 }
 
 export function formatFileSize(bytes: number | null | undefined): string {
@@ -62,9 +65,14 @@ export function withUploaderId(asset: Asset, included?: unknown[]): Asset {
   return { ...asset, attributes: { ...asset.attributes, user_id: uploaderId }, included: included ?? asset.included }
 }
 
-/** Best URL for viewing an image or video at full size. */
+/** A document with a picture of its first page or cover (PDF, InDesign, Pages, ePub…). */
+export const hasPagePreview = (asset: Asset) =>
+  !isImage(asset) && !isVideo(asset) && !isAudio(asset) && Boolean(asset.attributes.preview_url)
+
+/** Best URL for viewing an image, video or page at full size. */
 export function fullResolutionUrl(asset: Asset): string | null {
   const a = asset.attributes
+  if (isDesignType(a.file_type) || hasPagePreview(asset)) return a.preview_url || a.thumbnail_url || null
   if (isImage(asset)) return a.preview_url || a.thumbnail_url || a.file_url || a.download_url || null
   return a.file_url || a.preview_url || a.download_url || null
 }

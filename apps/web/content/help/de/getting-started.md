@@ -16,6 +16,8 @@ Bearbeiter, Administratoren und Eigentümer können hochladen. Betrachter nicht.
 2. Ziehe Dateien in das Fenster oder klicke, um sie auszuwählen. Du kannst Tags hinzufügen, die jede Datei dieses Uploads erhält.
 3. Klicke auf die Schaltfläche zum Hochladen (**Dateien hochladen**).
 
+Neben Fotos, Videos, Audio, PDFs, Textdateien, ePub-Büchern und Dokumenten aus Office, Pages, Numbers und Keynote kannst du Dateien aus Photoshop (PSD, PSB), Illustrator (AI), InDesign (INDD, IDML) und Pixelmator sowie EPS-Dateien hochladen. Die meisten erhalten eine Vorschau. InDesign- und Pixelmator-Dateien zeigen die kleine Vorschau, die in der Datei gespeichert ist; eine EPS-Datei hat eventuell keine. Um eine Photoshop- oder Pixelmator-Datei zu bearbeiten oder mit Wasserzeichen zu versehen, exportiere sie zuerst als JPEG oder PNG.
+
 Die größte Datei, die du hochladen kannst, wird auf dem Server festgelegt (5 GB, sofern deine Administration das nicht geändert hat). Weitere Möglichkeiten, Dateien hinzuzufügen:
 
 - Ein [Ablagebereich](/help/drop-zones): eine Upload-Seite, die Dateien automatisch taggt.

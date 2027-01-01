@@ -117,6 +117,24 @@
     "emptyHint": "Problems importing files from this folder are listed here.",
     "unread": "unread"
   },
+  "quarantine": {
+    "badge": "{count, plural, one {# not imported} other {# not imported}}",
+    "title": "Network drops not imported",
+    "intro": "D-cubby couldn't import these. They're in the “⚠️ Not imported” folder of your network drop, where you can take them back. Nothing is deleted unless you delete it.",
+    "introAdmin": "D-cubby couldn't import these. Each is in the “⚠️ Not imported” folder of the person who dropped it. Nothing is deleted unless someone deletes it.",
+    "empty": "Nothing here. Everything dropped was imported.",
+    "unknownUser": "Deleted account",
+    "delete": "Delete permanently",
+    "deleteNamed": "Delete {name} permanently",
+    "confirmDelete": "Delete “{name}” permanently? This can't be undone. Make sure the original is somewhere else if you need it.",
+    "loadFailed": "Couldn't load the list",
+    "deleteFailed": "Couldn't delete it",
+    "advice": {
+      "iwork": "This document is saved as a folder. Open it in Pages, Numbers or Keynote, choose File > Advanced > Change File Type > Single File, save it and drop it again.",
+      "pixelmator": "This document is saved as a folder. Export it from Pixelmator as a Photoshop file (PSD) and drop that.",
+      "file": "D-cubby doesn't support this type of file, or the file is damaged."
+    }
+  },
   "toasts": {
     "loadFailed": "Couldn't load watched folders",
     "created": "Watched folder added",

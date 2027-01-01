@@ -49,7 +49,7 @@
     "dropToUploadHint": "They'll open in the upload dialog, where you can add tags first.",
     "clickToUpload": "Click to upload files",
     "dragAndDropHint": "Drag and drop files here, or click to select",
-    "supportsHint": "Supports images, videos, audio and documents (max {maxSize} each)",
+    "supportsHint": "Supports images, videos, audio, documents and design files (Photoshop, Illustrator, InDesign, Pixelmator) (max {maxSize} each)",
     "selectedFiles": "Selected Files ({count})",
     "uploading": "Uploading...",
     "processing": "Processing...",
@@ -69,7 +69,9 @@
     "applyTagsHint": "These tags will be added to every file in this upload.",
     "tagPlaceholder": "Type a tag name…",
     "addTag": "Add",
-    "supportsHintNoLimit": "Supports images, videos, audio and documents"
+    "supportsHintNoLimit": "Supports images, videos, audio, documents and design files (Photoshop, Illustrator, InDesign, Pixelmator)",
+    "pixelmatorFolder": "{name} is saved as a folder, which a browser can't upload. Export it from Pixelmator as a Photoshop file (PSD) instead.",
+    "iworkFolder": "{name} is saved as a folder, which a browser can't upload. Open it in Pages, Numbers or Keynote, choose File > Advanced > Change File Type > Single File, and save it."
   },
   "grid": {
     "emptyTitle": "No assets found",

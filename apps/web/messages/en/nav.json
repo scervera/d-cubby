@@ -25,6 +25,7 @@
   "theme": "Theme",
   "account": "My account",
   "devices": "Devices",
+  "notImported": "Not imported",
   "appPasswords": "App passwords",
   "logout": "Sign out",
   "help": "Help"

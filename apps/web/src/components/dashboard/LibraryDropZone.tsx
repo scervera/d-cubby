@@ -3,7 +3,8 @@
 import { useRef, useState, type DragEvent, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { CloudArrowUpIcon } from '@heroicons/react/24/outline'
-import { dragHasFiles, filesFromDrop } from '@/lib/droppedFiles'
+import { documentFoldersFromDrop, dragHasFiles, filesFromDrop } from '@/lib/droppedFiles'
+import { toast } from '@/lib/toast'
 
 interface LibraryDropZoneProps {
   children: ReactNode
@@ -48,6 +49,7 @@ export default function LibraryDropZone({ children, enabled, onDropFiles }: Libr
     e.preventDefault()
     depth.current = 0
     setActive(false)
+    for (const { name, message } of documentFoldersFromDrop(e.dataTransfer)) toast.error(tAssets(message, { name }))
     const files = filesFromDrop(e.dataTransfer)
     if (files.length > 0) onDropFiles(files)
   }

@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslations } from 'next-intl'
 
+import { isEditableImage } from '@/components/dashboard/assetUtils'
 import { CheckField, FormError, labelClass } from '@/components/forms/fields'
 import { Panel } from '@/components/ui/Panel'
 import { Button } from '@/components/ui/Button'
@@ -37,7 +38,7 @@ function useSampleImages(): Sample[] {
         const assets: Asset[] = data?.data ?? []
         setSamples(
           assets
-            .filter((a) => a.attributes.file_type?.startsWith('image/') && (a.attributes.preview_url || a.attributes.thumbnail_url))
+            .filter((a) => isEditableImage(a) && (a.attributes.preview_url || a.attributes.thumbnail_url))
             .slice(0, 5)
             .map((a) => ({ id: String(a.id), url: a.attributes.preview_url || a.attributes.thumbnail_url || null, name: a.attributes.name })),
         )

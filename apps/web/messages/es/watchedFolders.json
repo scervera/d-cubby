@@ -117,6 +117,24 @@
     "emptyHint": "Aquí se listan los problemas al importar archivos de esta carpeta.",
     "unread": "sin leer"
   },
+  "quarantine": {
+    "badge": "{count, plural, one {# no importado} other {# no importados}}",
+    "title": "Entregas por red no importadas",
+    "intro": "D-cubby no pudo importar estos elementos. Están en la carpeta «⚠️ Not imported» de tu entrega por red, de donde puedes recuperarlos. No se borra nada a menos que tú lo borres.",
+    "introAdmin": "D-cubby no pudo importar estos elementos. Cada uno está en la carpeta «⚠️ Not imported» de quien lo dejó. No se borra nada a menos que alguien lo borre.",
+    "empty": "No hay nada aquí. Se importó todo lo entregado.",
+    "unknownUser": "Cuenta eliminada",
+    "delete": "Eliminar definitivamente",
+    "deleteNamed": "Eliminar {name} definitivamente",
+    "confirmDelete": "¿Eliminar «{name}» definitivamente? No se puede deshacer. Si lo necesitas, asegúrate de tener el original en otro lugar.",
+    "loadFailed": "No se pudo cargar la lista",
+    "deleteFailed": "No se pudo eliminar",
+    "advice": {
+      "iwork": "Este documento está guardado como carpeta. Ábrelo en Pages, Numbers o Keynote, elige Archivo > Avanzado > Cambiar tipo de archivo > Archivo único, guárdalo y vuelve a dejarlo.",
+      "pixelmator": "Este documento está guardado como carpeta. Expórtalo desde Pixelmator como archivo de Photoshop (PSD) y deja ese archivo.",
+      "file": "D-cubby no admite este tipo de archivo, o el archivo está dañado."
+    }
+  },
   "toasts": {
     "loadFailed": "No se pudieron cargar las carpetas vigiladas",
     "created": "Carpeta vigilada añadida",

@@ -117,6 +117,24 @@
     "emptyHint": "Pwoblèm pou enpòte fichye nan dosye sa a parèt la a.",
     "unread": "pa li"
   },
+  "quarantine": {
+    "badge": "{count, plural, one {# pa enpòte} other {# pa enpòte}}",
+    "title": "Depo sou rezo ki pa enpòte",
+    "intro": "D-cubby pa t ka enpòte bagay sa yo. Yo nan dosye \"⚠️ Not imported\" nan depo rezo ou a, kote ou ka reprann yo. Anyen pa efase sof si ou efase l.",
+    "introAdmin": "D-cubby pa t ka enpòte bagay sa yo. Chak ladan yo nan dosye \"⚠️ Not imported\" moun ki te depoze l la. Anyen pa efase sof si yon moun efase l.",
+    "empty": "Pa gen anyen la. Tout sa yo te depoze enpòte.",
+    "unknownUser": "Kont efase",
+    "delete": "Efase nèt",
+    "deleteNamed": "Efase {name} nèt",
+    "confirmDelete": "Efase \"{name}\" nèt? Ou pa ka defè sa. Si ou bezwen l, asire w orijinal la yon lòt kote.",
+    "loadFailed": "Nou pa t ka chaje lis la",
+    "deleteFailed": "Nou pa t ka efase l",
+    "advice": {
+      "iwork": "Dokiman sa a anrejistre kòm yon dosye. Louvri l nan Pages, Numbers oswa Keynote, chwazi File > Advanced > Change File Type > Single File, anrejistre l epi depoze l ankò.",
+      "pixelmator": "Dokiman sa a anrejistre kòm yon dosye. Ekspòte l nan Pixelmator kòm yon fichye Photoshop (PSD) epi depoze fichye sa a.",
+      "file": "D-cubby pa aksepte kalite fichye sa a, oswa fichye a domaje."
+    }
+  },
   "toasts": {
     "loadFailed": "Nou pa t ka chaje dosye siveye yo",
     "created": "Dosye siveye ajoute",

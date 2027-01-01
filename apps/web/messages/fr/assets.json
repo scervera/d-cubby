@@ -49,7 +49,7 @@
     "dropToUploadHint": "Ils s'ouvrent dans la fenêtre de téléversement, où vous pouvez d'abord ajouter des étiquettes.",
     "clickToUpload": "Cliquez pour télécharger des fichiers",
     "dragAndDropHint": "Glissez-déposez des fichiers ici, ou cliquez pour sélectionner",
-    "supportsHint": "Prend en charge les images, vidéos, audio et documents ({maxSize} max. chacun)",
+    "supportsHint": "Prend en charge les images, vidéos, audio, documents et fichiers de création (Photoshop, Illustrator, InDesign, Pixelmator) ({maxSize} max. chacun)",
     "selectedFiles": "Fichiers sélectionnés ({count})",
     "uploading": "Téléchargement en cours...",
     "processing": "Traitement en cours...",
@@ -69,7 +69,9 @@
     "applyTagsHint": "Ces étiquettes seront ajoutées à chaque fichier de ce téléversement.",
     "tagPlaceholder": "Saisissez un nom d'étiquette…",
     "addTag": "Ajouter",
-    "supportsHintNoLimit": "Prend en charge les images, vidéos, audio et documents"
+    "supportsHintNoLimit": "Prend en charge les images, vidéos, audio, documents et fichiers de création (Photoshop, Illustrator, InDesign, Pixelmator)",
+    "pixelmatorFolder": "{name} est enregistré sous forme de dossier, qu’un navigateur ne peut pas téléverser. Exportez-le plutôt depuis Pixelmator en fichier Photoshop (PSD).",
+    "iworkFolder": "{name} est enregistré sous forme de dossier, qu’un navigateur ne peut pas téléverser. Ouvrez-le dans Pages, Numbers ou Keynote, choisissez Fichier > Avancé > Modifier le type de fichier > Fichier unique, puis enregistrez-le."
   },
   "grid": {
     "emptyTitle": "Aucune ressource trouvée",

@@ -49,7 +49,7 @@
     "dropToUploadHint": "Si apriranno nella finestra di caricamento, dove puoi prima aggiungere i tag.",
     "clickToUpload": "Clicca per caricare i file",
     "dragAndDropHint": "Trascina i file qui o clicca per selezionarli",
-    "supportsHint": "Supporta immagini, video, audio e documenti (max {maxSize} ciascuno)",
+    "supportsHint": "Supporta immagini, video, audio, documenti e file di progettazione grafica (Photoshop, Illustrator, InDesign, Pixelmator) (max {maxSize} ciascuno)",
     "selectedFiles": "File selezionati ({count})",
     "uploading": "Caricamento in corso...",
     "processing": "Elaborazione in corso...",
@@ -69,7 +69,9 @@
     "applyTagsHint": "Questi tag verranno aggiunti a ogni file di questo caricamento.",
     "tagPlaceholder": "Scrivi il nome di un tag…",
     "addTag": "Aggiungi",
-    "supportsHintNoLimit": "Supporta immagini, video, audio e documenti"
+    "supportsHintNoLimit": "Supporta immagini, video, audio, documenti e file di progettazione grafica (Photoshop, Illustrator, InDesign, Pixelmator)",
+    "pixelmatorFolder": "{name} è salvato come cartella, che un browser non può caricare. Esportalo da Pixelmator come file Photoshop (PSD).",
+    "iworkFolder": "{name} è salvato come cartella, che un browser non può caricare. Aprilo in Pages, Numbers o Keynote, scegli File > Avanzate > Cambia tipo di file > File singolo e salvalo."
   },
   "grid": {
     "emptyTitle": "Nessuna risorsa trovata",

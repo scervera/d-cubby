@@ -33,7 +33,8 @@ class EventSubmission < ApplicationRecord
   after_destroy_commit { upload.delete }
 
   # Photos and videos the DAM accepts.
-  def self.accepted_types = Dam::Asset.new.accepted_types.grep(%r{\A(image|video)/})
+  # Photos and videos: not the design files that are images too (Photoshop, Pixelmator).
+  def self.accepted_types = Dam::Asset.new.accepted_types.grep(%r{\A(image|video)/}) - Dam::DesignFile::TYPES
 
   def upload = Events::Upload.new(self)
 

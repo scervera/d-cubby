@@ -152,6 +152,14 @@ RSpec.describe "WebDAV drop folders", type: :request do
                                               "dropped_by" => include("id" => editor.id))
     end
 
+    it "records a document that is a folder once, by its own name" do
+      %w[Index.zip preview.jpg Data/photo.png].each do |name|
+        dav("PUT", "/dav/studio-inbox/Work/Letter.pages/#{name}", headers: { "X-Dcubby-Content-Length" => "1000" })
+      end
+
+      expect(Dam::WatchFolderNotification.where(type: "file_dropped").sole.message).to start_with("Letter.pages was dropped")
+    end
+
     it "blocks an address after repeated failures, even with the right password" do
       folder
       20.times { dav("PROPFIND", "/dav/studio-inbox/", user: create_user, password: "dcubby_app_wrong") }
