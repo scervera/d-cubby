@@ -72,7 +72,7 @@ Open http://localhost:4080 only. Next.js proxies `/api` and `/rails/active_stora
 
 | Area | Endpoints |
 |------|-----------|
-| Config (public; more when signed in) | `GET /api/v1/config` |
+| Config (public; more when signed in) | `GET /api/v1/config`. Signed in, `accepted_types` lists what the library takes (`Dam::Asset.accepted_file_types`: content type to declare, extensions, `file_type`, `editable`); the Mac app checks files against it before uploading |
 | First-run setup (needs `SETUP_TOKEN` and `beta_acknowledged: true`, works once) | `GET/POST /api/v1/setup` |
 | Auth (HS256 JWT, `app/services/auth_token.rb`) | `POST /auth/login`, `DELETE /auth/logout`, `POST /auth/password/{forgot,reset}`, `POST /auth/invitation/accept` |
 | Users | `GET/PATCH /users/me`; `GET/POST /users`, `PATCH /users/:id`, `POST /users/:id/reset_password` |

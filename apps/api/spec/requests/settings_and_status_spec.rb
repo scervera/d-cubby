@@ -90,6 +90,17 @@ RSpec.describe "Organization, config and system status", type: :request do
     expect(json).to include("ai_tagging_enabled" => true, "ai_provider" => "anthropic", "max_file_size_gb" => 5.0)
   end
 
+  it "lists the file types the library takes for signed-in users" do
+    get "/api/v1/config", headers: auth_headers(viewer)
+    expect(json["accepted_types"]).to include(
+      { "content_type" => "image/vnd.adobe.photoshop", "extensions" => %w[psb psd], "file_type" => "image", "editable" => false },
+      { "content_type" => "application/pdf", "extensions" => %w[pdf], "file_type" => "pdf", "editable" => false }
+    )
+
+    get "/api/v1/config"
+    expect(json).not_to have_key("accepted_types")
+  end
+
   it "shows integration status to admins without any secret values" do
     with_env(SECRETS) { get "/api/v1/system/status", headers: auth_headers(owner) }
 

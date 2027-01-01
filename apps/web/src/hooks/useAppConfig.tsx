@@ -16,6 +16,8 @@ export interface AppConfig {
   /** LAN HTTPS: the public page that hands out the root certificate to trust. */
   ca_trust_url?: string | null
   max_file_size_gb?: number | null
+  /** What the library takes. The Mac app reads it; the web app's own list is in lib/fileTypes.ts. */
+  accepted_types?: { content_type: string; extensions: string[]; file_type: string; editable: boolean }[]
   ai_tagging_enabled?: boolean
   ai_provider?: string | null
   face_detection_enabled?: boolean

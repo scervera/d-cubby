@@ -27,6 +27,9 @@ module Api
           ai = Integrations.ai_status
           config.merge!(
             max_file_size_gb: ENV["DAM_MAX_FILE_SIZE_GB"].presence&.to_f,
+            # What the library takes, by extension, so the Mac app can skip other files
+            # before sending them.
+            accepted_types: Dam::Asset.accepted_file_types,
             ai_tagging_enabled: ai[:configured],
             ai_provider: ai[:provider],
             face_detection_enabled: Dam.face_detection_enabled?,
