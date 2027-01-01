@@ -29,7 +29,7 @@ export function useChangeLocale() {
         try {
           const { data } = await api.patch(API_ENDPOINTS.USERS.ME, { user: { locale } })
           setCookie(LOCALE_COOKIE, locale)
-          setUser(data.user)
+          setUser(data.user) // AuthProvider renders the page again
         } catch {
           toast.error(t('saveFailed'))
           return
@@ -38,9 +38,9 @@ export function useChangeLocale() {
         }
       } else {
         setCookie(LOCALE_COOKIE, locale)
+        // The server renders the messages, so it has to render the page again.
+        router.refresh()
       }
-      // The server renders the messages, so it has to render the page again.
-      router.refresh()
     },
     [user, setUser, router, t],
   )

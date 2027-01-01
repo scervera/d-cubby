@@ -31,12 +31,14 @@ function AccountPageContent() {
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
-  useEffect(() => {
-    if (!user) return
-    setName(user.name)
-    setEmail(user.email)
-    setLocale(user.locale ?? '')
-  }, [user])
+  // Each field follows its own saved value, so changing the language from the top bar keeps
+  // edits that aren't saved yet.
+  const savedName = user?.name ?? ''
+  const savedEmail = user?.email ?? ''
+  const savedLocale = user?.locale ?? ''
+  useEffect(() => setName(savedName), [savedName])
+  useEffect(() => setEmail(savedEmail), [savedEmail])
+  useEffect(() => setLocale(savedLocale), [savedLocale])
 
   const emailChanged = !!user && email.trim().toLowerCase() !== user.email
 

@@ -47,7 +47,10 @@ export default function AppHeader() {
               </ButtonLink>
             </div>
           )}
-          <LanguageMenu />
+          {/* No room on the narrowest phones; the language is on My account too. */}
+          <div className="hidden min-[360px]:block">
+            <LanguageMenu />
+          </div>
           <ThemeToggle />
         </div>
       </div>

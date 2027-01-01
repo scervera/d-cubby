@@ -26,6 +26,7 @@ export default function LanguageMenu() {
         <MenuItem
           key={choice.locale}
           disabled={saving}
+          selected={choice.current}
           onClick={() => {
             if (!choice.current) void changeLocale(choice.locale)
           }}
