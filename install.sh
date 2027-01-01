@@ -2639,7 +2639,7 @@ clear_offsite() {
 # Where off-site copies go, for people (no keys).
 offsite_location() {
     local host="${BACKUP_OFFSITE_ENDPOINT:-AWS S3}"
-    host="${host#*://}"; host="${host%%/*}"
+    host="$(without_credentials "$host")"; host="${host#*://}"; host="${host%%/*}"
     echo "$host: $BACKUP_OFFSITE_BUCKET/${BACKUP_OFFSITE_PREFIX:-d-cubby}"
 }
 
@@ -2897,12 +2897,42 @@ status_json() {
     [ "${STORAGE_PROVIDER:-local}" = s3 ] && provider=s3
     printf '{"home":%s,"version":%s,"edition":"%s","url":%s,"running":%s,' \
         "$(json_string "$ROOT")" "$(json_or_null "${APP_VERSION:-}")" "$edition" "$(json_or_null "${APP_URL:-}")" "$running"
-    printf '"storage":{"provider":"%s","description":%s},' "$provider" "$(json_string "$(storage_description)")"
+    printf '"storage":%s,' "$(storage_json "$provider")"
     printf '"helper":{"setting":%s,"running":%s},' "$(json_string "${SERVER_HELPER:-off}")" \
         "$(if helper_on && helper_running; then echo true; else echo false; fi)"
     printf '"backups":{"configured":%s,"folder":%s,"offsite":{"configured":%s,"location":%s}}}\n' \
         "$backups" "$(json_or_null "${BACKUP_HOST_PATH:-}")" "$offsite" \
         "$(if [ "$offsite" = true ]; then json_string "$(offsite_location)"; else printf null; fi)"
+}
+
+# Where the files are kept, field by field: a bucket's endpoint (null for AWS S3), name and
+# region, or the folder on the server's disk. Without a folder of its own, local storage is a
+# Docker volume: its name, and its folder where the host has one (storage_volume_path).
+storage_json() {
+    local endpoint="" bucket="" region="" path="" volume=""
+    if [ "$1" = s3 ]; then
+        endpoint="$(without_credentials "${S3_ENDPOINT:-}")"; bucket="${S3_BUCKET:-}"; region="${S3_REGION:-}"
+    elif [ -n "${STORAGE_HOST_PATH:-}" ]; then path="$STORAGE_HOST_PATH"
+    else volume="${PROJECT}_storage"; path="$(storage_volume_path "$volume")"; fi
+    printf '{"provider":"%s","description":%s,"endpoint":%s,"bucket":%s,"region":%s,"path":%s,"volume":%s}' \
+        "$1" "$(json_string "$(storage_description)")" "$(json_or_null "$endpoint")" "$(json_or_null "$bucket")" \
+        "$(json_or_null "$region")" "$(json_or_null "$path")" "$(json_or_null "$volume")"
+}
+
+# A Docker volume's folder on this computer. Nothing on a Mac or with Docker Desktop, whose
+# volumes are inside its virtual machine, or when Docker doesn't answer.
+storage_volume_path() {
+    is_macos && return 0
+    case "$(docker info -f '{{.OperatingSystem}}' 2>/dev/null)" in ''|*"Docker Desktop"*) return 0 ;; esac
+    docker volume inspect -f '{{.Mountpoint}}' "$1" 2>/dev/null || true
+}
+
+# A URL without the user name and password it may hold (https://key:secret@host).
+without_credentials() {
+    case "$1" in
+        *://*@*) echo "${1%%://*}://${1##*@}" ;;
+        *) echo "${1##*@}" ;;
+    esac
 }
 
 # Where the files are kept, by the storage settings now loaded: "the server's disk" or
@@ -2911,7 +2941,7 @@ status_json() {
 storage_description() {
     local host
     if [ "${STORAGE_PROVIDER:-local}" = s3 ]; then
-        host="${S3_ENDPOINT#*://}"; host="${host%%/*}"
+        host="$(without_credentials "${S3_ENDPOINT:-}")"; host="${host#*://}"; host="${host%%/*}"
         if [ -n "$host" ]; then echo "bucket ${S3_BUCKET:-?} at $host"; else echo "bucket ${S3_BUCKET:-?} on AWS S3"; fi
     else
         if [ "${1:-}" = bare ] || [ -z "${STORAGE_HOST_PATH:-}" ]; then echo "the server's disk"

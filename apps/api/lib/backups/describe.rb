@@ -53,7 +53,8 @@ module Backups
 
     def storage_description(env, provider, with_folder)
       if provider == "s3"
-        host = env["S3_ENDPOINT"].to_s.sub(%r{\A[a-z]+://}i, "").split("/").first.to_s
+        # Without the user name and password an endpoint may hold (https://key:secret@host).
+        host = env["S3_ENDPOINT"].to_s.sub(%r{\A[a-z]+://}i, "").sub(/\A.*@/, "").split("/").first.to_s
         bucket = env["S3_BUCKET"].to_s.empty? ? "?" : env["S3_BUCKET"]
         host.empty? ? "bucket #{bucket} on AWS S3" : "bucket #{bucket} at #{host}"
       elsif with_folder && !env["STORAGE_HOST_PATH"].to_s.empty?
