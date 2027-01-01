@@ -14,6 +14,10 @@
       "title": "Pou kòmanse",
       "summary": "Telechaje, chèche, telechaje sou òdinatè ou epi efase fichye nan bibliyotèk la."
     },
+    "selecting-and-comparing": {
+      "title": "Chwazi ak konpare fichye",
+      "summary": "Chwazi plizyè fichye pou telechaje yo, ba yo etikèt oswa efase yo, epi konpare de foto."
+    },
     "roles-and-groups": {
       "title": "Wòl ak gwoup",
       "summary": "Sa pwopriyetè, administratè, editè ak lektè ka fè, ak pou kisa gwoup yo sèvi."
@@ -25,6 +29,10 @@
     "drop-zones": {
       "title": "Zòn depo",
       "summary": "Paj pou voye fichye ki mete etikèt otomatikman epi ki avèti moun ki swiv yo."
+    },
+    "events": {
+      "title": "Evènman",
+      "summary": "Ranmase foto ak videyo moun ki pa gen kont, epi revize yo anvan yo antre nan bibliyotèk la."
     },
     "app-passwords": {
       "title": "Modpas aplikasyon",

@@ -10,6 +10,7 @@ class Organization < ApplicationRecord
   WATERMARK_POSITIONS = Dam::ApplyWatermark::POSITIONS
 
   has_many :users, dependent: :restrict_with_exception
+  has_many :events, dependent: :restrict_with_exception
   # Public beta: who acknowledged, for the organization, that D-cubby is a beta (see
   # acknowledge_beta!).
   belongs_to :beta_acknowledged_by, class_name: "User", optional: true

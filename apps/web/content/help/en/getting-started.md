@@ -4,7 +4,8 @@ D-cubby keeps your organization's photos, videos, audio and documents in one lib
 
 - **All assets** in the sidebar shows the whole library. **Images**, **Videos**, **Audio** and **Documents** show one kind of file.
 - Use the search box and the filters above the grid to narrow it down. The buttons beside them switch between a grid and a list, and change the thumbnail size.
-- Click a file to open its details: a larger preview, its size and type, camera details for photos (EXIF), and its tags.
+- Double-click a file (tap it on a phone or tablet) to open its details: a larger preview, its size and type, camera details for photos (EXIF), and its tags.
+- A click selects a file. To select several, download or tag them together, or compare two photos, see [Selecting and comparing files](/help/selecting-and-comparing).
 - [Smart folders](/help/tags-and-smart-folders) pinned to the sidebar open saved views, such as every file tagged "events" and "2026".
 
 ## Upload files
@@ -14,6 +15,8 @@ Editors, admins and owners can upload. Viewers can't.
 1. In **All assets**, click **Upload Files**.
 2. Drag files into the window, or click to choose them. You can add tags that every file in this upload gets.
 3. Click **Upload**.
+
+Besides photos, videos, audio, PDFs, text files, ePub books and documents from Office, Pages, Numbers and Keynote, you can upload Photoshop (PSD, PSB), Illustrator (AI), InDesign (INDD, IDML), Pixelmator and EPS files. Most get a preview. InDesign and Pixelmator files show the small preview saved inside them, and an EPS file may have none. To edit or watermark a Photoshop or Pixelmator file, export it as a JPEG or PNG first.
 
 The largest file you can upload is set on the server (5 GB unless your administrator changed it). Other ways to add files:
 

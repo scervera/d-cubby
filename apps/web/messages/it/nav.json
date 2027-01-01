@@ -12,6 +12,7 @@
   "smartFolders": "Cartelle smart",
   "tags": "Tag",
   "dropZones": "Zone di rilascio",
+  "events": "Eventi",
   "groups": "Gruppi",
   "recycleBin": "Cestino",
   "administration": "Amministrazione",
@@ -24,6 +25,7 @@
   "theme": "Tema",
   "account": "Il mio account",
   "devices": "Dispositivi",
+  "notImported": "Non importati",
   "appPasswords": "Password per app",
   "logout": "Esci",
   "help": "Aiuto"

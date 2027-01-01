@@ -12,6 +12,7 @@
   "smartFolders": "Carpetas inteligentes",
   "tags": "Etiquetas",
   "dropZones": "Zonas de subida",
+  "events": "Eventos",
   "groups": "Grupos",
   "recycleBin": "Papelera",
   "administration": "Administración",
@@ -24,6 +25,7 @@
   "theme": "Tema",
   "account": "Mi cuenta",
   "devices": "Dispositivos",
+  "notImported": "No importados",
   "appPasswords": "Contraseñas de apps",
   "logout": "Cerrar sesión",
   "help": "Ayuda"

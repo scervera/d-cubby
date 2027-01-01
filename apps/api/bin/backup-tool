@@ -7,10 +7,16 @@
 #   bin/backup-tool show DIR [ID]            KEY=value lines about one backup (default: latest)
 #   bin/backup-tool decrypt-settings DIR ID  prints that backup's .env; reads the passphrase
 #                                            from the first line of stdin
+#   bin/backup-tool list-json DIR            the backups as a JSON array (Backups::Describe)
+#   bin/backup-tool show-json DIR [ID]       one backup as JSON, with this server's storage
+#                                            (from the environment); with a passphrase on
+#                                            the first line of stdin, also where the backup's
+#                                            settings keep the files (never a secret)
 #
 # Exit status: 0 done, 1 error, 2 wrong passphrase.
 require_relative "../lib/backups/catalog"
 require_relative "../lib/backups/settings_crypto"
+require_relative "../lib/backups/describe"
 
 def fail!(message, status = 1)
   warn message
@@ -18,7 +24,7 @@ def fail!(message, status = 1)
 end
 
 command, dir, id = ARGV
-fail!("usage: bin/backup-tool list|show|decrypt-settings DIR [ID]") unless command && dir
+fail!("usage: bin/backup-tool list|show|decrypt-settings|list-json|show-json DIR [ID]") unless command && dir
 fail!("#{dir} isn't a folder on this server") unless File.directory?(dir)
 catalog = Backups::Catalog.new(dir)
 
@@ -31,7 +37,19 @@ begin
   when "show"
     s = catalog.find(id)
     puts "ID=#{s.id}", "CREATED_AT=#{s.created_at}", "APP_VERSION=#{s.app_version}", "ASSETS=#{s.assets}",
-         "FILES=#{s.files}", "BYTES=#{s.bytes}", "SETTINGS=#{File.file?(s.path('settings.env.enc')) ? 'yes' : 'no'}"
+         "FILES=#{s.files}", "BYTES=#{s.bytes}", "SETTINGS=#{File.file?(s.path('settings.env.enc')) ? 'yes' : 'no'}",
+         "STORAGE=#{s.storage_provider}"
+  when "list-json"
+    has_settings = ->(s) { File.file?(s.path("settings.env.enc")) }
+    puts JSON.generate(catalog.snapshots.map { |s| Backups::Describe.snapshot(s, has_settings: has_settings.call(s)) })
+  when "show-json"
+    s = catalog.find(id)
+    file = s.path("settings.env.enc")
+    passphrase = $stdin.gets.to_s.chomp
+    settings = if !passphrase.empty? && File.file?(file)
+                 Backups::Describe.parse_settings(Backups::SettingsCrypto.decrypt(File.read(file), passphrase))
+    end
+    puts JSON.generate(Backups::Describe.show(s, has_settings: File.file?(file), this_server: ENV, settings_env: settings))
   when "decrypt-settings"
     s = catalog.find(id)
     file = s.path("settings.env.enc")

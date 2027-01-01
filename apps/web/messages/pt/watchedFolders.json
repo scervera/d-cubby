@@ -83,6 +83,7 @@
     "title": "Como se conectar",
     "address": "Endereço de rede",
     "signIn": "Entre com seu e-mail e uma <link>senha de app</link>, não com a senha da sua conta.",
+    "sizeLimit": "Através da Cloudflare, cada arquivo entregue pode ter até {mb} MB. Envie arquivos maiores pelo app web ou pelo app para Mac.",
     "trust": "Cada computador precisa primeiro confiar no certificado deste servidor: <trust>obtenha-o aqui</trust>, uma vez por computador.",
     "macTitle": "Mac (Finder)",
     "mac": "Escolha <b>Ir → Conectar ao Servidor…</b>, cole o endereço e clique em <b>Conectar</b>.",
@@ -115,6 +116,24 @@
     "empty": "Nenhuma notificação",
     "emptyHint": "Problemas ao importar arquivos desta pasta aparecem aqui.",
     "unread": "não lida"
+  },
+  "quarantine": {
+    "badge": "{count, plural, one {# não importado} other {# não importados}}",
+    "title": "Entregas pela rede não importadas",
+    "intro": "O D-cubby não conseguiu importar estes itens. Eles estão na pasta \"⚠️ Not imported\" da sua entrega pela rede, de onde você pode recuperá-los. Nada é excluído a menos que você exclua.",
+    "introAdmin": "O D-cubby não conseguiu importar estes itens. Cada um está na pasta \"⚠️ Not imported\" de quem o entregou. Nada é excluído a menos que alguém exclua.",
+    "empty": "Nada aqui. Tudo o que foi entregue foi importado.",
+    "unknownUser": "Conta excluída",
+    "delete": "Excluir definitivamente",
+    "deleteNamed": "Excluir {name} definitivamente",
+    "confirmDelete": "Excluir \"{name}\" definitivamente? Isso não pode ser desfeito. Se precisar dele, confira se o original está em outro lugar.",
+    "loadFailed": "Não foi possível carregar a lista",
+    "deleteFailed": "Não foi possível excluir",
+    "advice": {
+      "iwork": "Este documento está salvo como pasta. Abra-o no Pages, Numbers ou Keynote, escolha Arquivo > Avançado > Alterar Tipo de Arquivo > Arquivo Único, salve e entregue-o de novo.",
+      "pixelmator": "Este documento está salvo como pasta. Exporte-o do Pixelmator como arquivo do Photoshop (PSD) e entregue esse arquivo.",
+      "file": "O D-cubby não aceita este tipo de arquivo, ou o arquivo está danificado."
+    }
   },
   "toasts": {
     "loadFailed": "Não foi possível carregar as pastas monitoradas",

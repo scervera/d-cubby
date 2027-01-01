@@ -80,7 +80,7 @@ export default function AssetsRecycleBinPage() {
   });
 
   return (
-    <SharedLayout currentPage="recycle-bin" showAssetCategories={false}>
+    <SharedLayout currentPage="recycle-bin">
       <PageHeader
         title={t("pageTitle")}
         description={t("subtitle")}

@@ -8,6 +8,14 @@ export function formatBytes(bytes: number): string {
 }
 
 /**
+ * A moment in the viewer's own time zone. next-intl's formatter uses the server's, so call
+ * this only for data loaded in the browser.
+ */
+export function formatDateTime(iso: string, locale?: string): string {
+  return new Date(iso).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })
+}
+
+/**
  * When a photo was taken, as the clock read where it was taken: "2026-01-02 10:26:00 +0100" is
  * 10:26 for every viewer. `new Date(text).toLocaleString()` would convert it to the viewer's zone.
  */

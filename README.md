@@ -12,7 +12,10 @@ D-cubby is built on the [`dam`](https://github.com/scervera/dam) Rails engine an
 
 - [Install](#install)
 - [LAN HTTPS](#lan-https)
+- [Behind Cloudflare](#behind-cloudflare)
+- [Through a Cloudflare Tunnel](#through-a-cloudflare-tunnel)
 - [Network drops](#network-drops)
+- [S3 storage](#s3-storage)
 - [Everyday commands](#everyday-commands)
 - [Upgrading](#upgrading)
 - [Backups](#backups)
@@ -32,13 +35,18 @@ D-cubby runs as a few Docker containers on one server.
 
 - A Linux server (or a Mac/PC with Docker Desktop for testing) with **2 CPU cores, 4 GB RAM**
   and enough disk for your files. Intel/AMD (amd64) and ARM (arm64) both work.
-- **Docker** with the Compose plugin: https://docs.docker.com/engine/install/
+- **Docker** with the Compose plugin. On Linux, the installer offers to install it if it's
+  missing (see [Installing Docker](#installing-docker)). On a Mac or PC, install Docker
+  Desktop or OrbStack first.
 - For access from the internet: a **domain name** (e.g. `dam.example.org`) with a DNS record
   pointing at the server, and ports **80 and 443** open. D-cubby gets an HTTPS certificate
   automatically. On a private network without a domain, choose **LAN HTTPS**: D-cubby makes
   its own certificates, and each computer trusts it once (see [LAN HTTPS](#lan-https)).
   Plain HTTP over the server's IP address also works, but only in a browser: the Mac app
-  and network drops need HTTPS.
+  and network drops need HTTPS. Behind Cloudflare's proxy, D-cubby uses a Cloudflare Origin
+  Certificate instead (see [Behind Cloudflare](#behind-cloudflare)). With a Cloudflare
+  Tunnel you already run, on the server or on the host of its VM, no ports need to be open (see
+  [Through a Cloudflare Tunnel](#through-a-cloudflare-tunnel)).
 
 ### Run the installer
 
@@ -79,6 +87,15 @@ Then install D-cubby:
 dcubby install
 ```
 
+**No Docker on the server yet?** On Linux, `dcubby install` offers to install it. To install it
+without being asked, run this instead:
+
+```bash
+dcubby install --install-docker
+```
+
+See [Installing Docker](#installing-docker) for what it does and when to install Docker yourself.
+
 D-cubby's settings and Compose files go in `/opt/d-cubby` when you run as root and
 `~/d-cubby` otherwise; choose another folder with `dcubby install --home /srv/d-cubby`.
 dcubby remembers the folder.
@@ -91,7 +108,7 @@ The installer asks a few questions and tests each answer live before saving:
 
 | Step | What it asks |
 |------|--------------|
-| Address | Domain name (HTTPS), an address on your network with LAN HTTPS, or IP address (plain HTTP) |
+| Address | Domain name (HTTPS), a domain behind Cloudflare's proxy, an address on your network with LAN HTTPS, or IP address (plain HTTP) |
 | Upload size | Largest file people may upload |
 | File storage | This server's disk (a Docker volume or a folder you choose), or S3-compatible storage (AWS S3, Cloudflare R2, Backblaze B2, Wasabi, your own MinIO/Garage) |
 | Watched folders | Optional folders on this server (local disks, USB drives, mounted NAS shares) to import files from |
@@ -108,6 +125,33 @@ D-cubby is running at https://dam.example.org
 ```
 
 Open the setup page, enter the token, and create your organization and owner account.
+
+## Installing Docker
+
+If Docker is missing on a Linux server, `dcubby install` offers to install it. If you say yes,
+it downloads and runs [Docker's official install script](https://get.docker.com), which adds
+Docker's package repository and installs Docker Engine with Compose. It needs root or `sudo`.
+Docker's script supports the common distributions (Debian, Ubuntu, Raspberry Pi OS, Fedora,
+CentOS, RHEL).
+
+Docker [doesn't recommend its script for production servers](https://docs.docker.com/engine/install/ubuntu/#install-using-the-convenience-script):
+it installs the newest version, with few choices. For a production server, another
+distribution, or control over Docker's version,
+[install Docker yourself](https://docs.docker.com/engine/install/) first.
+
+If you don't run the installer as root, it also adds you to the `docker` group, so that you can
+run D-cubby without `sudo`. **Anyone in that group can control the whole server, as root can.**
+The installer carries on by itself; in other terminals, log out and in again before you use
+`dcubby`.
+
+To install Docker without being asked, for example in a script:
+
+```bash
+dcubby install --install-docker
+```
+
+With `--non-interactive`, Docker is only installed if you add `--install-docker`. An existing
+Docker is never changed or upgraded.
 
 ## LAN HTTPS
 
@@ -128,6 +172,43 @@ The authority stays the same through a reset or a restore: `.env` and backups ke
 Step-by-step instructions for each kind of computer are in the
 [install guide](DOCUMENTATION/01-INSTALL/README.md#lan-https).
 
+## Behind Cloudflare
+
+If your domain's DNS is on Cloudflare, D-cubby can sit behind its proxy (the orange cloud).
+Create an Origin Certificate in Cloudflare (**SSL/TLS → Origin Server**), set the DNS record
+to **Proxied** and the encryption mode to **Full (strict)**. Then choose *A domain name behind
+Cloudflare's proxy* at the installer's address step, and paste the certificate and its key
+when it asks. D-cubby serves that certificate, takes each visitor's
+address from Cloudflare, and `dcubby check` tests the setup.
+
+Cloudflare refuses requests over 100 MB, so the web app uploads in pieces. Finder and
+Windows send drops whole: give drop folders their own **DNS only** address (the installer
+asks) for larger files. Details in the
+[install guide](DOCUMENTATION/01-INSTALL/README.md#behind-cloudflare).
+
+**Turn Cloudflare's caching off for your D-cubby name**, behind the proxy or through a
+tunnel: a cache rule for the hostname with **Bypass cache**, last in the list. Caching rules
+made for another site on the same domain (APO, or caching everything under `/uploads/`)
+would otherwise hand one person's answers to others and make uploads look stuck. Steps in
+the [install guide](DOCUMENTATION/01-INSTALL/README.md#turning-off-cloudflares-caching);
+`dcubby check` tests it.
+
+## Through a Cloudflare Tunnel
+
+If `cloudflared` already runs, for example for your other web apps, D-cubby can use its
+tunnel: no ports open on your router, and no certificate, since Cloudflare serves HTTPS.
+Choose *A domain name through a Cloudflare Tunnel you already run* at the installer's
+address step. With `cloudflared` on the same server, D-cubby listens on `127.0.0.1` only, on
+port 80 unless you choose another, and the installer prints the route to add to your tunnel
+(`dam.example.org` → `http://localhost:80`). With `cloudflared` on another machine, such as
+the host of the VM D-cubby runs in (perhaps with a reverse proxy like Caddy), D-cubby listens
+on the VM's network address instead, and the route points there. `dcubby check` tests it.
+
+Cloudflare refuses requests over 100 MB, through a tunnel too: the web app uploads in pieces,
+but network drops are limited to 100 MB a file. Turn Cloudflare's caching off for the name,
+as behind the proxy (above). Details in the
+[install guide](DOCUMENTATION/01-INSTALL/README.md#through-a-cloudflare-tunnel).
+
 ## Network drops
 
 People can copy files into a watched folder from Finder, Windows File Explorer or
@@ -136,12 +217,21 @@ as the person who dropped it. Owners and admins turn drops on per folder in **Se
 Watched folders**, and choose who may drop. It needs HTTPS (a domain or LAN HTTPS). See
 [DOCUMENTATION/04-USING/network-drops.md](DOCUMENTATION/04-USING/network-drops.md).
 
+## S3 storage
+
+With S3-compatible storage, browsers upload files straight into the bucket in 16 MB parts,
+instead of through the server. That needs a CORS rule on the bucket that lets your
+D-cubby address `PUT` and exposes the `ETag` header, and an https bucket address for
+browsers (`S3_PUBLIC_ENDPOINT` for your own MinIO or Garage on plain http). Until then,
+uploads go through the server. `dcubby check` says which way they go, and shows the rule to
+add. See the [install guide](DOCUMENTATION/01-INSTALL/README.md#s3-storage).
+
 ## Everyday commands
 
 | Task | Command |
 |------|---------|
 | Change settings | `dcubby reconfigure` (all of them, in order) · `dcubby reconfigure --specify` (pick one group, such as email or backups) |
-| Test storage, email, AI and faces | `dcubby check --test-email you@example.org` |
+| Test storage, email, texts, AI and faces | `dcubby check --test-email you@example.org --test-mobile +15551234567` |
 | LAN HTTPS: save the certificate computers must trust | `dcubby ca-cert` |
 | Back up now / list / restore | `dcubby backup` · `dcubby backup list` · `dcubby restore` (see [Backups](#backups)) |
 | Upgrade | `dcubby upgrade` |
@@ -322,6 +412,12 @@ DAM_AI_PROVIDER=anthropic DAM_AI_API_KEY=sk-ant-… \
 ./install.sh --non-interactive
 ```
 
+Through a Cloudflare Tunnel you already run, add `CADDY_TLS=tunnel`, and `HTTP_PORT` for the
+port the tunnel sends requests to (80 if left out); with `cloudflared` on another machine,
+add `TUNNEL_CONNECTOR=remote` too. The
+[install guide](DOCUMENTATION/01-INSTALL/README.md#automating-the-install) has the
+Cloudflare proxy's options too.
+
 ## Community Edition and Licensed Edition
 
 D-cubby comes in two editions. The installer asks which one you're installing.
@@ -386,21 +482,35 @@ export OPTIONAL_GEMS=sync DAM_SYNC_GITHUB_TOKEN="$(gh auth token)"   # your gh l
 
 ## Troubleshooting
 
+- **Downloading the images fails with "denied" or "incorrect username or password":** a saved
+  Docker sign-in is wrong or expired, and Docker sends it even for public images. Run
+  `docker logout ghcr.io` (D-cubby's images) or `docker logout` (Docker Hub: Caddy and
+  PostgreSQL), then try again.
+- **Behind Cloudflare: uploads stay at "Adding to the library":** a caching rule in the
+  Cloudflare zone (often one made for another site on the same domain, such as APO) caches
+  D-cubby's API. `dcubby check` says so; turn caching off for D-cubby's name as in the
+  [install guide](DOCUMENTATION/01-INSTALL/README.md#turning-off-cloudflares-caching).
 - **The site doesn't load over HTTPS:** check that the domain's DNS points at the server
   and that ports 80 and 443 are open; `docker compose logs caddy` shows certificate errors.
 - **LAN HTTPS: "not secure", or an App Transport Security error in the Mac app:** the
   computer doesn't trust D-cubby's certificate authority yet, or you opened another address
   than the one chosen at install. See [LAN HTTPS](#lan-https).
+- **Behind Cloudflare: too many redirects, or error 413, 521, 522, 524, 525 or 526:** see the
+  [install guide's troubleshooting](DOCUMENTATION/01-INSTALL/README.md#troubleshooting).
+  Most often: set the encryption mode to **Full (strict)**, and run `dcubby check`.
 - **Uploads fail with a folder you chose for files:** the app runs as user id 1000 —
   `sudo chown -R 1000:1000 /your/folder`.
+- **With S3 storage, uploads go through the server:** run `dcubby check`, which says why
+  and shows the bucket's CORS rule to add. See [S3 storage](#s3-storage).
 - **A local AI model can't be reached:** use the server's network address, not
   `localhost` (inside a container that means the container itself).
 - **"dependency failed to start: container d-cubby-api-1 is unhealthy" with
   `password authentication failed` in `docker compose logs api`:** the database was created
   by an earlier install with a different `.env`. Run `./install.sh` again (without a `.env`
   in the folder) and pick one of the options it offers; see [Upgrading](#upgrading).
-- **Lost the setup token:** it's `SETUP_TOKEN` in `.env`. It stops working once the
-  first account exists.
+- **Lost the setup token:** `dcubby status` shows it, with the setup address, until the first
+  account exists. It's also `SETUP_TOKEN` in `.env`. It stops working once the first account
+  exists.
 
 The same guide, packaged with each release, is in
 [DOCUMENTATION/01-INSTALL/README.md](DOCUMENTATION/01-INSTALL/README.md).

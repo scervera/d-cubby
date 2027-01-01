@@ -18,6 +18,8 @@ class User < ApplicationRecord
   has_many :drop_zone_subscriptions, class_name: "Dam::DropZoneSubscription", dependent: :destroy
   has_many :subscribed_drop_zones, through: :drop_zone_subscriptions, source: :drop_zone
   has_many :app_passwords, dependent: :delete_all
+  # Files on their way into the library (destroy, so their pieces on disk go too).
+  has_many :asset_uploads, class_name: "Dam::AssetUpload", dependent: :destroy
 
   normalizes :email, with: ->(email) { email.strip.downcase }
 

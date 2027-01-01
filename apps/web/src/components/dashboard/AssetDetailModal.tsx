@@ -17,6 +17,7 @@ import {
   VideoCameraIcon,
 } from '@heroicons/react/24/outline'
 
+import AssetSubmitter from '@/components/events/AssetSubmitter'
 import { CheckField, inputClass } from '@/components/forms/fields'
 import AudioThumbnail from '@/components/ui/AudioThumbnail'
 import Badge from '@/components/ui/Badge'
@@ -48,6 +49,8 @@ import {
   getAssetTags,
   getFileIcon,
   isAudio,
+  hasPagePreview,
+  isEditableImage,
   isImage,
   isVideo,
   tagName,
@@ -248,7 +251,7 @@ export default function AssetDetailModal({
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null
       const typing = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || !!target?.isContentEditable
-      if ((e.key === 'f' || e.key === 'F') && !e.metaKey && !e.ctrlKey && !e.altKey && !typing && !fullScreenUrl && (isImage(asset) || isVideo(asset))) {
+      if ((e.key === 'f' || e.key === 'F') && !e.metaKey && !e.ctrlKey && !e.altKey && !typing && !fullScreenUrl && (isImage(asset) || isVideo(asset) || hasPagePreview(asset))) {
         const url = fullResolutionUrl(asset)
         if (url) setFullScreenUrl(url)
       }
@@ -492,12 +495,12 @@ export default function AssetDetailModal({
   })()
 
   const exif = attrs.exif_data
-  const imageSrc = attrs.preview_url || attrs.thumbnail_url || attrs.file_url
+  const imageSrc = attrs.preview_url || attrs.thumbnail_url || (isEditableImage(asset) ? attrs.file_url : undefined)
 
   const sectionTitle = 'flex items-center gap-1.5 text-sm font-semibold text-fg'
   const metaLabel = 'text-xs text-subtle'
   const metaValue = 'break-all text-sm tabular-nums text-fg'
-  const showPreviewTools = isImage(asset) || isVideo(asset)
+  const showPreviewTools = isImage(asset) || isVideo(asset) || hasPagePreview(asset)
 
   const footer = (
     <>
@@ -507,7 +510,7 @@ export default function AssetDetailModal({
           {tAssets('details.actions.setPosterFrame')}
         </Button>
       )}
-      {isImage(asset) && mayTag && (
+      {isEditableImage(asset) && mayTag && (
         <Button variant="secondary" onClick={() => setShowImageEditor(true)} title={tAssets('details.actions.editImageTooltip')}>
           <ScissorsIcon className="h-4 w-4" aria-hidden />
           {tAssets('details.actions.editImage')}
@@ -523,7 +526,7 @@ export default function AssetDetailModal({
         <ArrowDownTrayIcon className="h-4 w-4" aria-hidden />
         {tAssets('details.actions.download')}
       </Button>
-      {isImage(asset) && watermarkEnabled && (
+      {isEditableImage(asset) && watermarkEnabled && (
         <Button
           variant="secondary"
           onClick={handleWatermarkedDownload}
@@ -712,9 +715,9 @@ export default function AssetDetailModal({
                   </div>
                 )}
               </div>
-            ) : attrs.thumbnail_url ? (
+            ) : imageSrc ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={attrs.thumbnail_url} alt={attrs.name} className="h-auto max-h-[60vh] w-full object-contain" />
+              <img src={imageSrc} alt={attrs.name} className="h-auto max-h-[60vh] w-full object-contain" onDoubleClick={openFullScreen} />
             ) : (
               (() => {
                 const Icon = getFileIcon(attrs.file_type)
@@ -878,6 +881,8 @@ export default function AssetDetailModal({
             )}
           </section>
 
+          <AssetSubmitter assetId={asset.id} />
+
           {/* EXIF */}
           {isImage(asset) && exif && (
             <section>
@@ -983,7 +988,7 @@ export default function AssetDetailModal({
         <PosterFrameSelector asset={asset} onClose={() => setShowPosterFrameSelector(false)} onGenerated={handlePosterFrameGenerated} />
       )}
 
-      {isImage(asset) && (
+      {isEditableImage(asset) && (
         <ImageEditorModal
           asset={asset}
           isOpen={showImageEditor}

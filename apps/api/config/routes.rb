@@ -10,7 +10,9 @@ Rails.application.routes.draw do
     post "auth/login", to: "auth#login"
     delete "auth/logout", to: "auth#logout"
     post "auth/password/forgot", to: "auth#forgot_password"
+    get "auth/password/reset", to: "auth#reset_password_account"
     post "auth/password/reset", to: "auth#reset_password"
+    get "auth/invitation", to: "auth#invitation_account"
     post "auth/invitation/accept", to: "auth#accept_invitation"
 
     get "users/me", to: "users#me"
@@ -36,6 +38,43 @@ Rails.application.routes.draw do
     get "backups", to: "backups#show"
     post "backups", to: "backups#create"
     patch "backups/schedule", to: "backups#schedule"
+    get "server_helper", to: "server_helper#show"
+    post "server_helper/jobs", to: "server_helper#create"
+    get "server_helper/jobs/:id", to: "server_helper#job"
+
+    # Events: guests without an account send photos and videos, which are reviewed here.
+    # Only with EVENTS_ENABLED=true (DCubby.events_enabled?); when off, these paths answer 404.
+    constraints(->(_request) { DCubby.events_enabled? }) do
+      resources :events, only: %i[index show create update destroy] do
+        member do
+          post :publish
+          post :close
+          post :invitations
+        end
+        resources :guests, only: %i[index update], controller: "event_guests"
+        resources :submissions, only: :index, controller: "event_submissions"
+      end
+      resources :event_submissions, only: :show do
+        member do
+          post :approve
+          post :reject
+          post :restore
+        end
+      end
+      get "assets/:asset_id/submitter", to: "event_submissions#submitter"
+
+      # What guests' devices call. Signing up is public; the rest needs the device's token.
+      namespace :guest do
+        get "events/:token", to: "signups#event"
+        get "events/:token/qr", to: "signups#qr"
+        post "events/:token/signups", to: "signups#create"
+        post "signups/:uid/code", to: "signups#resend"
+        post "signups/:uid/confirm", to: "signups#confirm"
+        resources :submissions, only: %i[index show create] do
+          put :chunk, on: :member
+        end
+      end
+    end
   end
 
   # The DAM API (assets, tags, smart folders, drop zones, groups, ...).

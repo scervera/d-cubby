@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_100000) do
+ActiveRecord::Schema[8.1].define(version: 2027_01_01_110000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -94,6 +94,35 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_100000) do
     t.index ["tenant_id", "asset_id"], name: "index_dam_asset_tags_on_tenant_id_and_asset_id"
     t.index ["tenant_id", "tag_id"], name: "index_dam_asset_tags_on_tenant_id_and_tag_id"
     t.index ["tenant_id"], name: "index_dam_asset_tags_on_tenant_id"
+  end
+
+  create_table "dam_asset_uploads", force: :cascade do |t|
+    t.bigint "tenant_id", null: false
+    t.bigint "user_id", null: false
+    t.string "client_id"
+    t.string "filename", null: false
+    t.bigint "byte_size", null: false
+    t.string "content_type"
+    t.string "name"
+    t.text "description"
+    t.string "tag_names", default: [], null: false, array: true
+    t.integer "image_width"
+    t.integer "image_height"
+    t.bigint "collection_id"
+    t.bigint "drop_zone_id"
+    t.string "destination", default: "server", null: false
+    t.string "status", default: "receiving", null: false
+    t.string "error"
+    t.bigint "asset_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.string "storage_key"
+    t.string "multipart_upload_id"
+    t.jsonb "parts"
+    t.index ["asset_id"], name: "index_dam_asset_uploads_on_asset_id"
+    t.index ["status", "updated_at"], name: "index_dam_asset_uploads_on_status_and_updated_at"
+    t.index ["tenant_id"], name: "index_dam_asset_uploads_on_tenant_id"
+    t.index ["user_id", "client_id"], name: "index_dam_asset_uploads_on_user_id_and_client_id", unique: true
   end
 
   create_table "dam_assets", force: :cascade do |t|
@@ -389,6 +418,105 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_100000) do
     t.index ["tenant_id"], name: "index_dam_watched_folders_on_tenant_id"
   end
 
+  create_table "event_code_sends", force: :cascade do |t|
+    t.bigint "event_id", null: false
+    t.string "contact_digest", null: false
+    t.string "ip"
+    t.datetime "created_at", null: false
+    t.index ["contact_digest", "created_at"], name: "index_event_code_sends_on_contact_digest_and_created_at"
+    t.index ["created_at"], name: "index_event_code_sends_on_created_at"
+    t.index ["event_id"], name: "index_event_code_sends_on_event_id"
+  end
+
+  create_table "event_guests", force: :cascade do |t|
+    t.bigint "event_id", null: false
+    t.string "name", null: false
+    t.string "email"
+    t.string "mobile"
+    t.string "confirmed_channel", null: false
+    t.string "confirmed_contact", null: false
+    t.datetime "removed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["event_id", "confirmed_channel", "confirmed_contact"], name: "index_event_guests_on_confirmed_contact", unique: true
+    t.index ["event_id"], name: "index_event_guests_on_event_id"
+  end
+
+  create_table "event_signups", force: :cascade do |t|
+    t.bigint "event_id", null: false
+    t.bigint "guest_id"
+    t.bigint "terms_id", null: false
+    t.string "uid", null: false
+    t.string "name", null: false
+    t.string "email"
+    t.string "mobile"
+    t.string "channel", null: false
+    t.datetime "terms_accepted_at", null: false
+    t.datetime "texts_accepted_at"
+    t.string "code_digest"
+    t.datetime "code_expires_at"
+    t.integer "code_attempts", default: 0, null: false
+    t.datetime "confirmed_at"
+    t.string "token_digest"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["event_id"], name: "index_event_signups_on_event_id"
+    t.index ["guest_id"], name: "index_event_signups_on_guest_id"
+    t.index ["terms_id"], name: "index_event_signups_on_terms_id"
+    t.index ["token_digest"], name: "index_event_signups_on_token_digest", unique: true
+    t.index ["uid"], name: "index_event_signups_on_uid", unique: true
+  end
+
+  create_table "event_submissions", force: :cascade do |t|
+    t.bigint "event_id", null: false
+    t.bigint "guest_id", null: false
+    t.bigint "asset_id"
+    t.bigint "reviewed_by_id"
+    t.string "client_id", null: false
+    t.string "filename", null: false
+    t.bigint "byte_size", null: false
+    t.string "content_type"
+    t.string "status", default: "uploading", null: false
+    t.string "error"
+    t.datetime "reviewed_at"
+    t.datetime "purge_after"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["asset_id"], name: "index_event_submissions_on_asset_id"
+    t.index ["event_id", "status"], name: "index_event_submissions_on_event_id_and_status"
+    t.index ["event_id"], name: "index_event_submissions_on_event_id"
+    t.index ["guest_id", "client_id"], name: "index_event_submissions_on_guest_id_and_client_id", unique: true
+    t.index ["guest_id"], name: "index_event_submissions_on_guest_id"
+    t.index ["reviewed_by_id"], name: "index_event_submissions_on_reviewed_by_id"
+  end
+
+  create_table "event_terms", force: :cascade do |t|
+    t.bigint "event_id", null: false
+    t.integer "version", null: false
+    t.text "body", null: false
+    t.datetime "created_at", null: false
+    t.index ["event_id", "version"], name: "index_event_terms_on_event_id_and_version", unique: true
+    t.index ["event_id"], name: "index_event_terms_on_event_id"
+  end
+
+  create_table "events", force: :cascade do |t|
+    t.bigint "organization_id", null: false
+    t.bigint "created_by_id"
+    t.string "name", null: false
+    t.text "description"
+    t.string "token", null: false
+    t.datetime "closes_at", null: false
+    t.datetime "published_at"
+    t.datetime "closed_at"
+    t.integer "max_file_size_mb", default: 2048, null: false
+    t.integer "max_files_per_guest", default: 100, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_by_id"], name: "index_events_on_created_by_id"
+    t.index ["organization_id"], name: "index_events_on_organization_id"
+    t.index ["token"], name: "index_events_on_token", unique: true
+  end
+
   create_table "organizations", force: :cascade do |t|
     t.string "name", null: false
     t.string "default_locale", default: "en", null: false
@@ -600,6 +728,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_100000) do
   add_foreign_key "dam_asset_tags", "dam_assets", column: "asset_id"
   add_foreign_key "dam_asset_tags", "dam_tags", column: "tag_id"
   add_foreign_key "dam_asset_tags", "organizations", column: "tenant_id"
+  add_foreign_key "dam_asset_uploads", "dam_assets", column: "asset_id", on_delete: :nullify
+  add_foreign_key "dam_asset_uploads", "organizations", column: "tenant_id", on_delete: :cascade
+  add_foreign_key "dam_asset_uploads", "users", on_delete: :cascade
   add_foreign_key "dam_assets", "dam_assets", column: "parent_asset_id", on_delete: :nullify
   add_foreign_key "dam_assets", "dam_folder_scans", column: "import_scan_id"
   add_foreign_key "dam_assets", "dam_watched_folders", column: "watched_folder_id"
@@ -642,6 +773,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_100000) do
   add_foreign_key "dam_watch_folder_notifications", "dam_watched_folders", column: "watched_folder_id"
   add_foreign_key "dam_watch_folder_notifications", "organizations", column: "tenant_id"
   add_foreign_key "dam_watched_folders", "organizations", column: "tenant_id"
+  add_foreign_key "event_code_sends", "events", on_delete: :cascade
+  add_foreign_key "event_guests", "events", on_delete: :cascade
+  add_foreign_key "event_signups", "event_guests", column: "guest_id", on_delete: :cascade
+  add_foreign_key "event_signups", "event_terms", column: "terms_id"
+  add_foreign_key "event_signups", "events", on_delete: :cascade
+  add_foreign_key "event_submissions", "dam_assets", column: "asset_id", on_delete: :nullify
+  add_foreign_key "event_submissions", "event_guests", column: "guest_id", on_delete: :cascade
+  add_foreign_key "event_submissions", "events", on_delete: :cascade
+  add_foreign_key "event_submissions", "users", column: "reviewed_by_id", on_delete: :nullify
+  add_foreign_key "event_terms", "events", on_delete: :cascade
+  add_foreign_key "events", "organizations"
+  add_foreign_key "events", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "organizations", "users", column: "beta_acknowledged_by_id", on_delete: :nullify
   add_foreign_key "solid_queue_batch_executions", "solid_queue_batches", column: "batch_id", on_delete: :cascade
   add_foreign_key "solid_queue_batch_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade

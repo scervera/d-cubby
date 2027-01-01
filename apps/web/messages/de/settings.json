@@ -158,6 +158,11 @@
       "title": "E-Mail",
       "description": "Einladungen und Passwort-Zurücksetzungen. Optional."
     },
+    "sms": {
+      "title": "Textnachrichten",
+      "description": "Bestätigungscodes für die Gäste von Events. Optional.",
+      "checkHint": "Der Test prüft nur die Einstellungen. Um eine Test-SMS zu senden, führe dcubby check --test-mobile +15551234567 auf dem Server aus."
+    },
     "ai": {
       "title": "KI-Auto-Tagging",
       "description": "Schlägt Tags für neue Bilder vor. Optional."
@@ -177,7 +182,12 @@
       "model": "Modell",
       "error": "Problem",
       "folder": "Ordner",
-      "location": "Ort"
+      "location": "Ort",
+      "domain": "Domain",
+      "drop_address": "Adresse für Ablageordner",
+      "certificate_ends": "Zertifikat gültig bis",
+      "country_codes": "Länder",
+      "missing": "Fehlende Einstellungen"
     },
     "backups": {
       "title": "Backups",
@@ -186,6 +196,16 @@
     "offsite": {
       "title": "Externe Kopie",
       "description": "Jedes Backup wird zusätzlich in einen Bucket an einem anderen Ort kopiert. Empfohlen."
+    },
+    "cloudflare": {
+      "title": "Cloudflare-Proxy",
+      "description": "Besucher erreichen diesen Server über Cloudflare, das dafür sein Origin-Zertifikat braucht.",
+      "certificateWarning": "Das Origin-Zertifikat läuft in weniger als 30 Tagen ab. Erstellen Sie in Cloudflare ein neues und führen Sie dcubby reconfigure aus."
+    },
+    "tunnel": {
+      "title": "Cloudflare Tunnel",
+      "description": "Besucher erreichen diesen Server über einen Cloudflare Tunnel (cloudflared), der auf ihm läuft.",
+      "descriptionRemote": "Besucher erreichen diesen Server über einen Cloudflare Tunnel (cloudflared), der auf einem anderen Rechner läuft, etwa dem Host dieser VM."
     }
   },
   "backups": {

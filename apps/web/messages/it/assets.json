@@ -5,7 +5,6 @@
   "errorLoadingAssets": "Errore nel caricamento delle risorse",
   "tryAgain": "Riprova",
   "uploadFiles": "Carica file",
-  "bulkDelete": "Elimina in blocco",
   "filters": {
     "context": {
       "all": "Filtra risorse",
@@ -46,9 +45,11 @@
     "modalTitle": "Carica file",
     "removeFile": "Rimuovi file",
     "dropFilesHere": "Rilascia i file qui",
+    "dropToUpload": "Rilascia i file per caricarli",
+    "dropToUploadHint": "Si apriranno nella finestra di caricamento, dove puoi prima aggiungere i tag.",
     "clickToUpload": "Clicca per caricare i file",
     "dragAndDropHint": "Trascina i file qui o clicca per selezionarli",
-    "supportsHint": "Supporta immagini, video, audio e documenti (max {maxSize} ciascuno)",
+    "supportsHint": "Supporta immagini, video, audio, documenti e file di progettazione grafica (Photoshop, Illustrator, InDesign, Pixelmator) (max {maxSize} ciascuno)",
     "selectedFiles": "File selezionati ({count})",
     "uploading": "Caricamento in corso...",
     "processing": "Elaborazione in corso...",
@@ -58,13 +59,19 @@
     "successfullyUploaded": "{count, plural, one {# file caricato} other {# file caricati}} correttamente",
     "failedToUpload": "Impossibile caricare {count, plural, one {# file} other {# file}}",
     "uploadFailed": "Caricamento non riuscito",
+    "waitingForConnection": "Connessione persa. Nuovo tentativo…",
+    "finishing": "Aggiunta alla libreria…",
+    "connectionLost": "La connessione si è interrotta. Riprova.",
+    "serverError": "Il server ha avuto un errore. Il suo log ne indica il motivo (docker compose logs api sul server).",
     "fileTooLarge": "Il file deve essere più piccolo di {maxSize}",
     "fileTypeNotSupported": "Tipo di file non supportato",
     "applyTagsLabel": "Applica i tag a tutti i file",
     "applyTagsHint": "Questi tag verranno aggiunti a ogni file di questo caricamento.",
     "tagPlaceholder": "Scrivi il nome di un tag…",
     "addTag": "Aggiungi",
-    "supportsHintNoLimit": "Supporta immagini, video, audio e documenti"
+    "supportsHintNoLimit": "Supporta immagini, video, audio, documenti e file di progettazione grafica (Photoshop, Illustrator, InDesign, Pixelmator)",
+    "pixelmatorFolder": "{name} è salvato come cartella, che un browser non può caricare. Esportalo da Pixelmator come file Photoshop (PSD).",
+    "iworkFolder": "{name} è salvato come cartella, che un browser non può caricare. Aprilo in Pages, Numbers o Keynote, scegli File > Avanzate > Cambia tipo di file > File singolo e salvalo."
   },
   "grid": {
     "emptyTitle": "Nessuna risorsa trovata",
@@ -75,14 +82,12 @@
     "tooltips": {
       "tapToViewDetails": "Tocca per vedere i dettagli",
       "doubleClickToViewDetails": "Fai doppio clic per vedere i dettagli",
-      "doubleClickToViewFullSize": "Fai doppio clic per vedere la dimensione intera"
+      "doubleClickToViewFullSize": "Fai doppio clic per vedere la dimensione intera",
+      "clickToSelect": "Fai clic per selezionare, doppio clic per vedere i dettagli",
+      "tapToSelect": "Tocca per selezionare"
     },
     "bulk": {
-      "selected": "{count, plural, one {# risorsa selezionata} other {# risorse selezionate}}",
-      "selectAll": "Seleziona tutto",
-      "clearSelection": "Deseleziona",
       "deleting": "Eliminazione in corso...",
-      "deleteCount": "Elimina {count}",
       "confirmBulkDelete": "Spostare {count, plural, one {# risorsa} other {# risorse}} nel cestino? Potrai ripristinarle dal cestino finché non verranno rimosse definitivamente.",
       "deletedSuccess": "{count, plural, one {# risorsa eliminata} other {# risorse eliminate}} correttamente",
       "deleteFailed": "Impossibile eliminare alcune risorse",
@@ -90,7 +95,29 @@
     },
     "confirmDeleteTitle": "Spostare nel cestino?",
     "actionsMenu": "Azioni per {name}",
-    "deleteFailed": "Impossibile eliminare la risorsa"
+    "deleteFailed": "Impossibile eliminare la risorsa",
+    "select": "Seleziona",
+    "doneSelecting": "Fine",
+    "selectAsset": "Seleziona {name}",
+    "selection": {
+      "label": "Selezione",
+      "count": "{count, plural, one {# selezionata} other {# selezionate}}",
+      "selectAll": "Seleziona tutto",
+      "clear": "Deseleziona",
+      "download": "Scarica",
+      "addTags": "Aggiungi tag",
+      "delete": "Elimina",
+      "downloadFailed": "{count, plural, one {Impossibile scaricare # file} other {Impossibile scaricare # file}}",
+      "multipleDownloadsHint": "Hai ricevuto solo il primo file? Il browser potrebbe trattenere gli altri: consenti a questo sito di scaricare più file dall'icona nella barra degli indirizzi, poi scarica di nuovo.",
+      "addTagsTitle": "Aggiungi tag a {count, plural, one {# risorsa} other {# risorse}}",
+      "addingTags": "Aggiunta…",
+      "tagsLabel": "Tag",
+      "addTagsHint": "Ogni tag viene aggiunto a tutte le risorse selezionate. I tag che hanno già restano.",
+      "tagsAdded": "{tags, plural, one {# tag aggiunto} other {# tag aggiunti}} a {count, plural, one {# risorsa} other {# risorse}}",
+      "tagsFailed": "{count, plural, one {Impossibile aggiungere tag a # risorsa} other {Impossibile aggiungere tag a # risorse}}",
+      "deleteSkips": "{count, plural, one {# risorsa selezionata è stata caricata da un'altra persona, quindi resta.} other {# risorse selezionate sono state caricate da altre persone, quindi restano.}}",
+      "compare": "Confronta"
+    }
   },
   "details": {
     "fileType": "Tipo di file:",
@@ -252,5 +279,22 @@
     "tagged": "Volto taggato",
     "tagFailed": "Impossibile taggare il volto",
     "createFailed": "Impossibile creare la persona o taggare il volto"
+  },
+  "compare": {
+    "title": "Confronta",
+    "viewLabel": "Vista",
+    "slider": "Cursore",
+    "sideBySide": "Affiancate",
+    "zoomIn": "Ingrandisci",
+    "zoomOut": "Riduci",
+    "fit": "Adatta allo schermo",
+    "swap": "Scambia i lati",
+    "divider": "Divisore",
+    "details": "Dettagli",
+    "detail": "Dato",
+    "open": "Apri",
+    "differs": "diverso",
+    "keysSlider": "S cambia vista · ← → spostano il divisore · + − 0 zoom · Esc chiude",
+    "keysSide": "S cambia vista · + − 0 zoom · Esc chiude"
   }
 }

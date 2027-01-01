@@ -1,0 +1,182 @@
+{
+  "title": "Eventi",
+  "subtitle": "Invita persone senza account a inviare foto e video. Tu li controlli prima che entrino nella libreria.",
+  "subtitleReview": "Foto e video inviati dagli ospiti. Controllali prima che entrino nella libreria.",
+  "create": "Crea evento",
+  "emptyTitle": "Ancora nessun evento",
+  "emptyBody": "Crea un evento, poi condividi il suo link o il codice QR con i tuoi ospiti.",
+  "emptyBodyReview": "Un amministratore non ha ancora creato nessun evento.",
+  "back": "Tutti gli eventi",
+  "status": {
+    "draft": "Bozza",
+    "open": "Aperto",
+    "closed": "Chiuso"
+  },
+  "closesOn": "Aperto fino al {date}",
+  "closedOn": "Chiuso il {date}",
+  "toReview": "{count, plural, one {# da controllare} other {# da controllare}}",
+  "actions": {
+    "edit": "Modifica",
+    "publish": "Pubblica",
+    "reopen": "Riapri",
+    "close": "Chiudi evento",
+    "delete": "Elimina evento",
+    "more": "Altre azioni"
+  },
+  "tabs": {
+    "label": "Sezioni dell'evento",
+    "review": "Controllo",
+    "guests": "Ospiti",
+    "invite": "Invita"
+  },
+  "publishPanel": {
+    "ready": "Pronto per la pubblicazione",
+    "readyBody": "Dopo la pubblicazione, chiunque abbia il link può iscriversi e inviare file fino alla chiusura dell'evento.",
+    "notReady": "Prima di poter pubblicare"
+  },
+  "problems": {
+    "terms": "Aggiungi i termini che gli ospiti devono accettare.",
+    "closing_date": "Scegli una data di chiusura nel futuro.",
+    "no_codes": "Configura email o SMS sul server, così gli ospiti possono ricevere un codice di conferma. Lo stato del sistema mostra cosa è configurato.",
+    "not_public": "Gli ospiti non riescono a raggiungere questo server da internet. Serve un indirizzo pubblico con HTTPS."
+  },
+  "form": {
+    "createTitle": "Crea evento",
+    "editTitle": "Modifica evento",
+    "name": "Nome",
+    "nameHint": "Gli ospiti lo vedono. I file approvati ricevono un tag con questo nome.",
+    "description": "Descrizione",
+    "descriptionHint": "Facoltativa. Gli ospiti la vedono nell'invito.",
+    "closesAt": "Data di chiusura",
+    "closesAtHint": "Dopo questa data gli ospiti non possono più inviare file. Nel tuo fuso orario.",
+    "maxFiles": "File per ospite",
+    "maxSize": "File più grande (MB)",
+    "terms": "Termini",
+    "termsHint": "Gli ospiti devono accettarli prima di poter inviare qualsiasi cosa. D-cubby conserva la versione e il momento in cui ogni ospite l'ha accettata.",
+    "termsHintSignedUp": "Gli ospiti già iscritti mantengono la versione che hanno accettato. I nuovi ospiti vedono le tue modifiche.",
+    "useStarter": "Usa il testo di partenza",
+    "starterNote": "Il testo di partenza non è una consulenza legale. Modificalo in base al tuo evento e fallo controllare da chi conosce la legge del tuo paese, soprattutto se nelle immagini possono comparire dei minori.",
+    "save": "Salva",
+    "saveFailed": "Impossibile salvare l'evento"
+  },
+  "starterTerms": "Inviando foto e video a {organization}, accetti quanto segue.\n\n1. I tuoi file. Le foto e i video li hai realizzati tu, oppure hai il permesso di chi li ha realizzati.\n\n2. Le persone riprese. Le persone riconoscibili hanno accettato di essere fotografate o filmate e di questo utilizzo. Per chi ha meno di 18 anni, ha accettato un genitore o un tutore.\n\n3. Come possono essere usati. Mantieni i tuoi diritti. Autorizzi {organization} a conservare, copiare, modificare, pubblicare e condividere i file, gratuitamente e senza limiti di tempo, per documentare e promuovere la propria attività, anche sul sito web, in stampa e sui social media.\n\n4. Cosa non inviare. Non inviare nulla che sia illegale, offensivo o privato di un'altra persona.\n\n5. Controllo. {organization} controlla ciò che invii e decide se usarlo.\n\n6. I tuoi dati. Il tuo nome e i tuoi recapiti vengono conservati insieme ai file che invii. Solo gli amministratori di {organization} possono vederli. Vengono usati per contattarti riguardo ai tuoi file.\n\n7. Se cambi idea. Per far rimuovere i tuoi file o i tuoi dati, contatta {organization}.",
+  "confirmClose": {
+    "title": "Chiudere questo evento?",
+    "body": "Gli ospiti non possono più iscriversi né inviare file, e gli invii in corso vengono interrotti. Puoi continuare a controllare i file e riaprire l'evento in seguito."
+  },
+  "confirmDelete": {
+    "title": "Eliminare questo evento?",
+    "body": "Elimina «{name}» insieme ai suoi ospiti e a tutti i file in attesa di controllo o rifiutati. L'azione non può essere annullata."
+  },
+  "review": {
+    "statusLabel": "Mostra",
+    "pending": "Da controllare",
+    "approved": "Approvati",
+    "rejected": "Rifiutati",
+    "guestFilter": "Inviati da",
+    "everyone": "Tutti",
+    "selectAll": "Seleziona tutto in questa pagina",
+    "select": "Seleziona {name}",
+    "open": "Apri {name}",
+    "approve": "Approva",
+    "reject": "Rifiuta",
+    "restore": "Ripristina",
+    "approveCount": "Approva {count}",
+    "rejectCount": "Rifiuta {count}",
+    "byGuest": "Inviato da un ospite",
+    "inRecycleBin": "Eliminato dalla libreria",
+    "removedOn": "Rimosso definitivamente il {date}",
+    "receiving": "{count, plural, one {# file è} other {# file sono}} ancora in arrivo.",
+    "empty": {
+      "pending": "Niente da controllare",
+      "pendingBody": "I file compaiono qui quando gli ospiti li inviano.",
+      "approved": "Ancora nessun file approvato",
+      "approvedBody": "I file approvati entrano nella libreria con il tag dell'evento.",
+      "rejected": "Nessun file rifiutato",
+      "rejectedBody": "I file rifiutati restano qui per un po', così puoi ripristinarli."
+    },
+    "viewer": {
+      "sentBy": "Inviato da",
+      "sent": "Inviato",
+      "size": "Dimensione",
+      "reviewedBy": "Controllato da",
+      "download": "Scarica l'originale",
+      "openAsset": "Apri nella libreria",
+      "previous": "Precedente",
+      "next": "Successivo",
+      "noPreview": "Nessuna anteprima. Scarica l'originale per vederlo.",
+      "videoFailed": "Questo browser non riesce a riprodurre il video. Scarica l'originale per vederlo."
+    }
+  },
+  "contact": {
+    "email": "Email",
+    "mobile": "Cellulare",
+    "confirmed": "Confermato",
+    "unconfirmed": "Non confermato",
+    "erased": "Email e numero di cellulare cancellati dopo la chiusura dell’evento"
+  },
+  "guests": {
+    "name": "Nome",
+    "contact": "Recapito",
+    "signedUp": "Iscritto il",
+    "files": "File",
+    "actions": "Azioni",
+    "showFiles": "{count, plural, one {# file} other {# file}} di {name}",
+    "remove": "Rimuovi",
+    "allow": "Consenti di nuovo",
+    "removed": "Rimosso",
+    "emptyTitle": "Ancora nessun ospite",
+    "emptyBody": "Le persone compaiono qui dopo aver accettato l'invito e confermato il codice.",
+    "privacy": "Solo proprietari e amministratori vedono questo elenco e chi ha inviato un file.",
+    "confirmTitle": "Rimuovere {name}?",
+    "confirmBody": "I suoi dispositivi vengono disconnessi e non può più inviare file né iscriversi di nuovo con la stessa email o lo stesso numero. I file già inviati restano."
+  },
+  "invite": {
+    "notOpenTitle": "Il link non è attivo",
+    "notOpenDraft": "Pubblica l'evento per ottenere il link e il codice QR.",
+    "notOpenClosed": "Questo evento è chiuso. Riaprilo per invitare di nuovo le persone.",
+    "linkTitle": "Link di invito",
+    "linkBody": "Condividilo in un messaggio o mettilo sul tuo sito web.",
+    "linkLabel": "Link di invito",
+    "openLink": "Guarda cosa vedono gli ospiti",
+    "qrTitle": "Codice QR",
+    "qrBody": "Stampalo, mostralo durante l'evento o mettilo sul tuo sito web. I telefoni aprono il link con la fotocamera.",
+    "qrAlt": "Codice QR per il link di invito",
+    "qrDownload": "Scarica il codice QR",
+    "emailTitle": "Invita via email",
+    "emailBody": "Ognuno riceve una propria email con il link e il codice QR. Nessuno vede gli altri indirizzi.",
+    "emailLabel": "Indirizzi email",
+    "emailHint": "Separali con virgole o andando a capo. Fino a {max} alla volta.",
+    "emailInvalid": "Controlla questi indirizzi: {list}",
+    "emailTooMany": "Sono {count} indirizzi. Puoi inviarne al massimo {max} alla volta.",
+    "send": "{count, plural, =0 {Invia inviti} one {Invia # invito} other {Invia # inviti}}",
+    "sent": "{count, plural, one {# invito è} other {# inviti sono}} in arrivo",
+    "sendFailed": "Impossibile inviare gli inviti",
+    "noEmail": "L'email non è configurata su questo server, quindi D-cubby non può inviare gli inviti. Puoi inviare il link dalla tua app di posta."
+  },
+  "submitter": {
+    "title": "Inviato da un ospite",
+    "event": "Evento",
+    "showAll": "Mostra i suoi file"
+  },
+  "toasts": {
+    "loadFailed": "Impossibile caricare gli eventi",
+    "loadOneFailed": "Impossibile caricare l'evento",
+    "created": "Evento creato come bozza",
+    "updated": "Evento aggiornato",
+    "published": "L'evento è aperto. Condividi il suo link.",
+    "publishFailed": "Impossibile pubblicare l'evento",
+    "closed": "Evento chiuso",
+    "closeFailed": "Impossibile chiudere l'evento",
+    "deleted": "Evento eliminato",
+    "deleteFailed": "Impossibile eliminare l'evento",
+    "reviewFailed": "Impossibile salvare la tua decisione",
+    "reviewSomeFailed": "{count, plural, one {# file non è stato modificato} other {# file non sono stati modificati}}. Forse qualcuno li ha già controllati.",
+    "approved": "{count, plural, one {# file aggiunto} other {# file aggiunti}} alla libreria",
+    "rejected": "{count, plural, one {# file rifiutato} other {# file rifiutati}}",
+    "restored": "{count, plural, one {# file è} other {# file sono}} di nuovo in attesa di controllo",
+    "guestsFailed": "Impossibile caricare gli ospiti",
+    "guestFailed": "Impossibile modificare l'ospite",
+    "assetFailed": "Impossibile aprire il file nella libreria"
+  }
+}

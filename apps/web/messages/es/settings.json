@@ -158,6 +158,11 @@
       "title": "Correo electrónico",
       "description": "Invitaciones y restablecimiento de contraseñas. Opcional."
     },
+    "sms": {
+      "title": "Mensajes de texto",
+      "description": "Códigos de confirmación para los invitados de Eventos. Opcional.",
+      "checkHint": "La prueba solo comprueba los ajustes. Para enviar un mensaje de prueba, ejecuta dcubby check --test-mobile +15551234567 en el servidor."
+    },
     "ai": {
       "title": "Etiquetado automático con IA",
       "description": "Sugiere etiquetas para las imágenes nuevas. Opcional."
@@ -177,7 +182,12 @@
       "model": "Modelo",
       "error": "Problema",
       "folder": "Carpeta",
-      "location": "Ubicación"
+      "location": "Ubicación",
+      "domain": "Dominio",
+      "drop_address": "Dirección de las carpetas de entrega",
+      "certificate_ends": "El certificado vence",
+      "country_codes": "Países",
+      "missing": "Ajustes que faltan"
     },
     "backups": {
       "title": "Copias de seguridad",
@@ -186,6 +196,16 @@
     "offsite": {
       "title": "Copia externa",
       "description": "Cada copia de seguridad se copia también a un bucket en otro lugar. Recomendado."
+    },
+    "cloudflare": {
+      "title": "Proxy de Cloudflare",
+      "description": "Los visitantes llegan a este servidor a través de Cloudflare, que necesita su certificado de origen.",
+      "certificateWarning": "El certificado de origen vence en menos de 30 días. Cree uno nuevo en Cloudflare y ejecute dcubby reconfigure."
+    },
+    "tunnel": {
+      "title": "Cloudflare Tunnel",
+      "description": "Los visitantes llegan a este servidor a través de un Cloudflare Tunnel (cloudflared) que se ejecuta en él.",
+      "descriptionRemote": "Los visitantes llegan a este servidor a través de un Cloudflare Tunnel (cloudflared) que se ejecuta en otra máquina, como el anfitrión de esta máquina virtual."
     }
   },
   "backups": {

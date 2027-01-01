@@ -1,0 +1,13 @@
+<%= t(".invites_text", organization: @org_name, event: @event.name) %>
+<% if @event.description.present? %>
+
+<%= @event.description %>
+<% end %>
+
+<%= t(".open_on_phone") %>
+
+<%= @event.url %>
+
+<%= t(".no_account") %>
+
+<%= t(".unknown_sender", organization: @org_name) %>

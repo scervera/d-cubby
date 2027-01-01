@@ -4,7 +4,8 @@ D-cubby garde les photos, vidéos, fichiers audio et documents de votre organisa
 
 - **Tous les fichiers** dans la barre latérale affiche toute la bibliothèque. **Images**, **Vidéos**, **Audio** et **Documents** n’affichent qu’un seul type de fichier.
 - Utilisez la zone de recherche et les filtres au-dessus de la grille pour affiner. Les boutons à côté permettent de passer de la grille à la liste et de changer la taille des miniatures.
-- Cliquez sur un fichier pour ouvrir ses détails : un aperçu plus grand, sa taille et son type, les informations de l’appareil photo pour les photos (EXIF) et ses étiquettes.
+- Double-cliquez sur un fichier (touchez-le sur un téléphone ou une tablette) pour ouvrir ses détails : un aperçu plus grand, sa taille et son type, les informations de l’appareil photo pour les photos (EXIF) et ses étiquettes.
+- Un clic sélectionne un fichier. Pour en sélectionner plusieurs, les télécharger ou les étiqueter ensemble, ou comparer deux photos, voir [Sélectionner et comparer des fichiers](/help/selecting-and-comparing).
 - Les [dossiers intelligents](/help/tags-and-smart-folders) épinglés dans la barre latérale ouvrent des vues enregistrées, par exemple tous les fichiers étiquetés « événements » et « 2026 ».
 
 ## Téléverser des fichiers
@@ -14,6 +15,8 @@ Les éditeurs, administrateurs et propriétaires peuvent téléverser des fichie
 1. Dans **Tous les fichiers**, cliquez sur **Télécharger des fichiers**.
 2. Faites glisser des fichiers dans la fenêtre, ou cliquez pour les choisir. Vous pouvez ajouter des étiquettes que recevra chaque fichier de ce téléversement.
 3. Cliquez sur **Télécharger**.
+
+Outre les photos, vidéos, fichiers audio, PDF, fichiers texte, livres ePub et documents Office, Pages, Numbers et Keynote, vous pouvez téléverser des fichiers Photoshop (PSD, PSB), Illustrator (AI), InDesign (INDD, IDML), Pixelmator et EPS. La plupart ont un aperçu. Les fichiers InDesign et Pixelmator affichent le petit aperçu enregistré dans le fichier, et un fichier EPS peut ne pas en avoir. Pour modifier un fichier Photoshop ou Pixelmator, ou y ajouter le filigrane, exportez-le d’abord en JPEG ou PNG.
 
 La taille maximale d’un fichier est définie sur le serveur (5 Go sauf si votre administrateur l’a modifiée). Autres façons d’ajouter des fichiers :
 

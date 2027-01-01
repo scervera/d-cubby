@@ -73,6 +73,28 @@ module Backups
       end
     end
 
+    # The backups in the bucket, newest first, for programs (dcubby backup list --offsite
+    # --json; see Backups::Describe).
+    def describe_snapshots(store)
+      files = snapshot_keys(store.list("snapshots/"))
+      snapshots(store).map { |s| Describe.snapshot(s, has_settings: files[s.id].include?("settings.env.enc")) }
+    end
+
+    # One backup in the bucket ("latest": the newest) for programs (dcubby backup show
+    # --offsite --json). With the passphrase, also where its settings keep the files; raises
+    # SettingsCrypto::WrongPassphrase when it doesn't open them.
+    def describe_snapshot(store, id, passphrase: nil, this_server: ENV)
+      list = snapshots(store)
+      raise Error, "There are no backups in #{location}." if list.empty?
+
+      snapshot = id.blank? || id == "latest" ? list.first : list.find { |s| s.id == id }
+      raise Error, "There's no backup #{id} in #{location}." unless snapshot
+
+      encrypted = store.read("snapshots/#{snapshot.id}/settings.env.enc")
+      settings = Describe.parse_settings(SettingsCrypto.decrypt(encrypted, passphrase)) if passphrase.present? && encrypted
+      Describe.show(snapshot, has_settings: encrypted.present?, this_server: this_server, settings_env: settings)
+    end
+
     # { "20261213-020000" => ["database.dump", "manifest.json", …] } from a listing of snapshots/.
     def snapshot_keys(listing)
       listing.keys.each_with_object(Hash.new { |h, k| h[k] = [] }) do |key, ids|

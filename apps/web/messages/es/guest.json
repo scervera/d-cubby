@@ -1,0 +1,100 @@
+{
+  "metaTitle": "Comparte fotos: {event}",
+  "metaDescription": "{organization} te invita a añadir tus fotos y vídeos.",
+  "invitedBy": "{organization} te invita a compartir tus fotos y vídeos",
+  "openUntil": "Abierto hasta el {date}",
+  "poweredBy": "Con la tecnología de D-cubby",
+  "loadFailed": "No se pudo cargar la invitación. Revisa tu conexión.",
+  "tryAgain": "Reintentar",
+  "notFoundTitle": "No encontramos la invitación",
+  "notFound": "Comprueba que abriste el enlace completo, o pide uno nuevo.",
+  "closedTitle": "Este evento está cerrado",
+  "closed": "Ya no admite fotos ni vídeos. Gracias por participar.",
+  "onPhone": {
+    "title": "¿Tienes las fotos en el móvil?",
+    "body": "Apunta la cámara de tu móvil a este código para abrir esta página allí.",
+    "qrAlt": "Código QR que abre esta página"
+  },
+  "signup": {
+    "title": "Acepta la invitación",
+    "name": "Tu nombre",
+    "mobile": "Número de móvil",
+    "mobilePlaceholder": "+34 612 34 56 78",
+    "email": "Correo electrónico",
+    "contactEither": "Escribe un número de móvil, un correo electrónico o ambos. Te enviaremos un código para confirmar que son tuyos.",
+    "contactEmail": "Escribe tu correo electrónico. Te enviaremos un código para confirmar que es tuyo. El número de móvil es opcional.",
+    "contactMobile": "Escribe tu número de móvil. Te enviaremos un código por mensaje de texto para confirmar que es tuyo. El correo electrónico es opcional.",
+    "privacy": "Tu nombre y tus datos de contacto solo los ven los administradores de la organización.",
+    "terms": "Términos",
+    "acceptTerms": "Acepto los términos",
+    "acceptTexts": "Acepto recibir un código de confirmación por mensaje de texto en este número",
+    "acceptTextsHint": "Pueden aplicarse tarifas de mensajes y datos. Responde STOP para dejar de recibirlos.",
+    "submit": "Envíame un código"
+  },
+  "code": {
+    "title": "Escribe tu código",
+    "sentSms": "Enviamos un código de 6 dígitos por mensaje de texto a {contact}. Funciona durante 10 minutos.",
+    "sentEmail": "Enviamos un código de 6 dígitos por correo a {contact}. Funciona durante 10 minutos.",
+    "label": "Código",
+    "submit": "Confirmar",
+    "resend": "Enviar un código nuevo",
+    "resendIn": "Enviar un código nuevo en {seconds} s",
+    "resent": "Te enviamos un código nuevo. El anterior ya no funciona.",
+    "change": "Cambiar mis datos"
+  },
+  "upload": {
+    "title": "Añade tus fotos y vídeos",
+    "hello": "Hola, {name}. Elige todos los que quieras. Se envían a {organization} para su revisión.",
+    "choose": "Elegir fotos y vídeos",
+    "chooseMore": "Elegir más",
+    "keepOpen": "Mantén esta página abierta hasta que se envíe todo.",
+    "offline": "Sin conexión. El envío continúa solo cuando vuelvas a estar en línea.",
+    "progress": "{done} de {total} enviados",
+    "allSent": "Todo enviado. ¡Gracias!",
+    "someFailed": "{count, plural, one {# archivo no se envió} other {# archivos no se enviaron}}",
+    "earlier": "{count, plural, one {Antes enviaste # archivo.} other {Antes enviaste # archivos.}}",
+    "limits": "Hasta {files, number} archivos, de {size} como máximo cada uno.",
+    "retry": "Reintentar",
+    "retryFile": "Reintentar: {name}",
+    "status": {
+      "waiting": "En espera",
+      "sending": "Enviando",
+      "paused": "En pausa",
+      "checking": "Comprobando",
+      "sent": "Enviado",
+      "failed": "No enviado"
+    }
+  },
+  "fileErrors": {
+    "too_big": "Supera {size}",
+    "invalid": "No se puede añadir este archivo",
+    "not_media": "Solo se pueden añadir fotos y vídeos",
+    "refused": "Solo se pueden añadir fotos y vídeos",
+    "empty": "Este archivo está vacío",
+    "too_many_files": "Llegaste al límite de {files, number} archivos",
+    "unreadable": "Tu dispositivo no pudo abrir este archivo. Vuelve a elegirlo.",
+    "server_full": "El servidor de la organización se quedó sin espacio. Inténtalo más tarde.",
+    "not_processed": "El servidor no pudo procesar este archivo. Vuelve a enviarlo.",
+    "other": "Algo salió mal"
+  },
+  "fields": {
+    "name": "Escribe tu nombre.",
+    "email": "Revisa el correo electrónico.",
+    "mobile": "Revisa el número e incluye el prefijo del país, como +34. Puede que este servidor no envíe mensajes de texto a todos los países.",
+    "terms_accepted_at": "Acepta los términos para participar.",
+    "texts_accepted_at": "Acepta recibir un mensaje de texto, o deja vacío el número de móvil y usa el correo."
+  },
+  "errors": {
+    "contact_needed": "Escribe un número de móvil o un correo electrónico al que podamos enviar un código.",
+    "terms_changed": "Los términos han cambiado. Léelos y vuelve a aceptarlos.",
+    "not_sent": "No se pudo enviar el código. Revisa lo que escribiste o inténtalo más tarde.",
+    "too_many": "Se pidieron demasiados códigos. Inténtalo más tarde.",
+    "wrong_code": "Ese código es incorrecto o ha caducado.",
+    "already_confirmed": "Este registro ya está confirmado. Empieza de nuevo para usar este dispositivo.",
+    "not_found": "Este registro ha caducado. Empieza de nuevo.",
+    "removed": "No puedes enviar archivos a este evento.",
+    "signed_out": "Se cerró la sesión en este dispositivo. Vuelve a registrarte para enviar más.",
+    "network": "Sin conexión. Revísala e inténtalo de nuevo.",
+    "other": "Algo salió mal. Inténtalo de nuevo."
+  }
+}

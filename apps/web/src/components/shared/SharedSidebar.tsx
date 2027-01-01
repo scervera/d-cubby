@@ -8,10 +8,12 @@ import {
   ArrowRightOnRectangleIcon,
   ArrowUturnLeftIcon,
   BuildingOfficeIcon,
+  CalendarDaysIcon,
   ChartPieIcon,
   ComputerDesktopIcon,
   CpuChipIcon,
   DocumentIcon,
+  ExclamationCircleIcon,
   EyeIcon,
   FolderIcon,
   InboxArrowDownIcon,
@@ -27,10 +29,12 @@ import {
   VideoCameraIcon,
 } from '@heroicons/react/24/outline'
 
+import QuarantineModal from '@/components/watched-folders/QuarantineModal'
 import { useAppConfig } from '@/hooks/useAppConfig'
 import { useAuth } from '@/hooks/useAuth'
 import { canWrite, isAdmin } from '@/lib/auth/permissions'
 import { smartFoldersApi, type SmartFolder } from '@/lib/smartFoldersApi'
+import { watchedFoldersApi } from '@/lib/watchedFoldersApi'
 
 export type SidebarPage =
   | 'home'
@@ -39,6 +43,7 @@ export type SidebarPage =
   | 'smart-folders'
   | 'tags'
   | 'drop-zones'
+  | 'events'
   | 'groups'
   | 'settings'
   | 'account'
@@ -48,7 +53,6 @@ interface SharedSidebarProps {
   currentPage?: SidebarPage
   selectedCategory?: string
   onCategoryChange?: (category: string) => void
-  showAssetCategories?: boolean
 }
 
 type Icon = ComponentType<{ className?: string }>
@@ -74,7 +78,6 @@ export default function SharedSidebar({
   currentPage = 'assets',
   selectedCategory,
   onCategoryChange,
-  showAssetCategories = true,
 }: SharedSidebarProps) {
   const t = useTranslations('nav')
   const router = useRouter()
@@ -98,6 +101,21 @@ export default function SharedSidebar({
     return () => window.removeEventListener(SMART_FOLDERS_CHANGED_EVENT, loadPinned)
   }, [loadPinned])
 
+  // The user's own network drops that couldn't be imported.
+  const mayDrop = canWrite(user)
+  const [quarantinedCount, setQuarantinedCount] = useState(0)
+  const [quarantineOpen, setQuarantineOpen] = useState(false)
+  const loadQuarantined = useCallback(async () => {
+    try {
+      setQuarantinedCount(mayDrop ? (await watchedFoldersApi.quarantined()).length : 0)
+    } catch {
+      setQuarantinedCount(0)
+    }
+  }, [mayDrop])
+  useEffect(() => {
+    loadQuarantined()
+  }, [loadQuarantined])
+
   // Without a handler (e.g. first render), fall back to the URL's ?category / ?smart_folder.
   const activeCategory =
     selectedCategory ??
@@ -116,6 +134,8 @@ export default function SharedSidebar({
     { id: 'smart-folders', label: t('smartFolders'), icon: CpuChipIcon, href: '/smart-folders' },
     { id: 'tags', label: t('tags'), icon: TagIcon, href: '/tags' },
     { id: 'drop-zones', label: t('dropZones'), icon: InboxArrowDownIcon, href: '/drop-zones' },
+    // For those who may review what guests send, when Events are turned on.
+    ...(config?.features.events && canWrite(user) ? [{ id: 'events', label: t('events'), icon: CalendarDaysIcon, href: '/events' }] : []),
     { id: 'groups', label: t('groups'), icon: UserGroupIcon, href: '/groups' },
     { id: 'recycle-bin', label: t('recycleBin'), icon: ArrowUturnLeftIcon, href: '/assets/recycle-bin' },
   ]
@@ -166,12 +186,10 @@ export default function SharedSidebar({
 
   return (
     <nav className="flex min-h-full flex-col gap-5" aria-label={t('mainNavigation')}>
-      {showAssetCategories && (
-        <section>
-          <div className={sectionLabelClass}>{t('library')}</div>
-          {renderLinks(categories, (l) => isCategoryActive(l.id), goCategory)}
-        </section>
-      )}
+      <section>
+        <div className={sectionLabelClass}>{t('library')}</div>
+        {renderLinks(categories, (l) => isCategoryActive(l.id), goCategory)}
+      </section>
 
       {pinnedFolders.length > 0 && (
         <section>
@@ -211,6 +229,19 @@ export default function SharedSidebar({
         {user && (
           <>
             <div className="truncate px-2 pb-1 text-xs text-subtle">{user.email}</div>
+            {quarantinedCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setQuarantineOpen(true)}
+                className="flex h-8 w-full items-center gap-2.5 rounded-control bg-danger-subtle px-2 text-left text-sm font-medium text-danger-text"
+              >
+                <ExclamationCircleIcon className="h-4 w-4 shrink-0" aria-hidden />
+                <span className="truncate">{t('notImported')}</span>
+                <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1 text-xs tabular-nums text-on-danger">
+                  {quarantinedCount}
+                </span>
+              </button>
+            )}
             <button type="button" onClick={() => router.push('/account')} className={itemClass(pathname === '/account')}>
               <UserCircleIcon className={iconClass(pathname === '/account')} />
               <span>{t('account')}</span>
@@ -239,6 +270,7 @@ export default function SharedSidebar({
           </>
         )}
       </section>
+      {quarantineOpen && <QuarantineModal onClose={() => setQuarantineOpen(false)} onChanged={loadQuarantined} />}
     </nav>
   )
 }

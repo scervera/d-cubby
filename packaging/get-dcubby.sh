@@ -116,4 +116,8 @@ echo "D-cubby is a public beta: not for production use. Keep the originals of yo
 echo "outside D-cubby, and check that you can restore from a backup before upgrading."
 echo ""
 echo "Next: dcubby install"
+if [ "$(uname -s)" = Linux ] && ! command -v docker >/dev/null 2>&1; then
+    echo "Docker isn't installed yet: dcubby install offers to install it (or add --install-docker"
+    echo "to install it without being asked)."
+fi
 echo "Already running D-cubby from a release folder? Run dcubby upgrade in that folder."

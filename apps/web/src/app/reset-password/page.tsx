@@ -11,7 +11,7 @@ export default function ResetPasswordPage() {
   const t = useTranslations('auth')
   return (
     <Suspense fallback={<PageSpinner />}>
-      <SetPasswordPage endpoint={API_ENDPOINTS.AUTH.RESET_PASSWORD} title={t('resetTitle')} subtitle={t('resetSubtitle')} />
+      <SetPasswordPage accountEndpoint={API_ENDPOINTS.AUTH.RESET_PASSWORD} endpoint={API_ENDPOINTS.AUTH.RESET_PASSWORD} title={t('resetTitle')} subtitle={t('resetSubtitle')} />
     </Suspense>
   )
 }

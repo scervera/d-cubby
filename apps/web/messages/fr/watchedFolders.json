@@ -83,6 +83,7 @@
     "title": "Comment se connecter",
     "address": "Adresse réseau",
     "signIn": "Connectez-vous avec votre adresse e-mail et un <link>mot de passe d’app</link>, pas avec le mot de passe de votre compte.",
+    "sizeLimit": "Via Cloudflare, chaque fichier déposé peut faire jusqu’à {mb} Mo. Envoyez les fichiers plus volumineux depuis l’app web ou l’app Mac.",
     "trust": "Chaque ordinateur doit d’abord faire confiance au certificat de ce serveur : <trust>obtenez-le ici</trust>, une fois par ordinateur.",
     "macTitle": "Mac (Finder)",
     "mac": "Choisissez <b>Aller → Se connecter au serveur…</b>, collez l’adresse et cliquez sur <b>Se connecter</b>.",
@@ -115,6 +116,24 @@
     "empty": "Aucune notification",
     "emptyHint": "Les problèmes d'import de ce dossier sont listés ici.",
     "unread": "non lue"
+  },
+  "quarantine": {
+    "badge": "{count, plural, one {# non importé} other {# non importés}}",
+    "title": "Dépôts réseau non importés",
+    "intro": "D-cubby n’a pas pu importer ces éléments. Ils se trouvent dans le dossier « ⚠️ Not imported » de votre dépôt réseau, où vous pouvez les reprendre. Rien n’est supprimé sans votre action.",
+    "introAdmin": "D-cubby n’a pas pu importer ces éléments. Chacun se trouve dans le dossier « ⚠️ Not imported » de la personne qui l’a déposé. Rien n’est supprimé sans une action de quelqu’un.",
+    "empty": "Rien ici. Tout ce qui a été déposé a été importé.",
+    "unknownUser": "Compte supprimé",
+    "delete": "Supprimer définitivement",
+    "deleteNamed": "Supprimer {name} définitivement",
+    "confirmDelete": "Supprimer « {name} » définitivement ? Cette action est irréversible. Si vous en avez besoin, vérifiez que l’original se trouve ailleurs.",
+    "loadFailed": "Impossible de charger la liste",
+    "deleteFailed": "Impossible de supprimer l’élément",
+    "advice": {
+      "iwork": "Ce document est enregistré sous forme de dossier. Ouvrez-le dans Pages, Numbers ou Keynote, choisissez Fichier > Avancé > Modifier le type de fichier > Fichier unique, enregistrez-le, puis déposez-le de nouveau.",
+      "pixelmator": "Ce document est enregistré sous forme de dossier. Exportez-le depuis Pixelmator en fichier Photoshop (PSD) et déposez ce fichier.",
+      "file": "D-cubby ne prend pas en charge ce type de fichier, ou le fichier est endommagé."
+    }
   },
   "toasts": {
     "loadFailed": "Impossible de charger les dossiers surveillés",

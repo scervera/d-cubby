@@ -4,7 +4,8 @@ D-cubby bewahrt die Fotos, Videos, Audiodateien und Dokumente deiner Organisatio
 
 - **Alle Dateien** in der Seitenleiste zeigt die ganze Bibliothek. **Bilder**, **Videos**, **Audio** und **Dokumente** zeigen jeweils eine Art von Dateien.
 - Mit dem Suchfeld und den Filtern über dem Raster grenzt du die Auswahl ein. Mit den Schaltflächen daneben wechselst du zwischen Raster und Liste und änderst die Größe der Vorschaubilder.
-- Klicke auf eine Datei, um ihre Details zu öffnen: eine größere Vorschau, Größe und Typ, Kameradaten bei Fotos (EXIF) und ihre Tags.
+- Doppelklicke auf eine Datei (tippe auf einem Smartphone oder Tablet darauf), um ihre Details zu öffnen: eine größere Vorschau, Größe und Typ, Kameradaten bei Fotos (EXIF) und ihre Tags.
+- Ein Klick wählt eine Datei aus. Wie du mehrere auswählst, gemeinsam herunterlädst oder taggst oder zwei Fotos vergleichst, steht unter [Dateien auswählen und vergleichen](/help/selecting-and-comparing).
 - [Smart-Ordner](/help/tags-and-smart-folders), die an die Seitenleiste angeheftet sind, öffnen gespeicherte Ansichten, zum Beispiel alle Dateien mit den Tags „events“ und „2026“.
 
 ## Dateien hochladen
@@ -14,6 +15,8 @@ Bearbeiter, Administratoren und Eigentümer können hochladen. Betrachter nicht.
 1. Klicke in **Alle Dateien** auf **Dateien hochladen**.
 2. Ziehe Dateien in das Fenster oder klicke, um sie auszuwählen. Du kannst Tags hinzufügen, die jede Datei dieses Uploads erhält.
 3. Klicke auf die Schaltfläche zum Hochladen (**Dateien hochladen**).
+
+Neben Fotos, Videos, Audio, PDFs, Textdateien, ePub-Büchern und Dokumenten aus Office, Pages, Numbers und Keynote kannst du Dateien aus Photoshop (PSD, PSB), Illustrator (AI), InDesign (INDD, IDML) und Pixelmator sowie EPS-Dateien hochladen. Die meisten erhalten eine Vorschau. InDesign- und Pixelmator-Dateien zeigen die kleine Vorschau, die in der Datei gespeichert ist; eine EPS-Datei hat eventuell keine. Um eine Photoshop- oder Pixelmator-Datei zu bearbeiten oder mit Wasserzeichen zu versehen, exportiere sie zuerst als JPEG oder PNG.
 
 Die größte Datei, die du hochladen kannst, wird auf dem Server festgelegt (5 GB, sofern deine Administration das nicht geändert hat). Weitere Möglichkeiten, Dateien hinzuzufügen:
 

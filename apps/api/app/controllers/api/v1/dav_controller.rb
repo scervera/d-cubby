@@ -155,13 +155,19 @@ module Api
       end
 
       # Finder and Windows create an empty file before writing it, and write clutter
-      # (._*, .DS_Store) the scanner ignores: neither is worth a notification.
+      # (._*, .DS_Store) the scanner ignores: neither is worth a notification. The files of a
+      # document that is a folder (Letter.pages/Index.zip) count as one drop, of that document.
       def record_drop(folder, user, size)
         name = File.basename(forwarded_path)
         return if size.nil? || Dam::WatchedFolderFiles.ignored?(name)
 
+        dropped_path = forwarded_path
+        parts = forwarded_path.split("/")
+        package = parts[0...-1].index { |part| Dam::WatchedFolderFiles.package?(part) }
+        dropped_path, name, size = parts[0..package].join("/"), parts[package], nil if package
+
         Rails.logger.info("[dav] upload user=#{user.id} folder=#{folder.id} file=#{name.inspect} size=#{size} ip=#{request.remote_ip}")
-        notice_key = "dav_dropped:#{folder.id}:#{user.id}:#{forwarded_path}"
+        notice_key = "dav_dropped:#{folder.id}:#{user.id}:#{dropped_path}"
         return unless NetworkDrops.cache.write(notice_key, true, expires_in: DROP_NOTICE_WINDOW, unless_exist: true)
 
         Dam::WatchFolderNotification.create_file_dropped(folder, user: user, file_name: name, size: size, ip: request.remote_ip)

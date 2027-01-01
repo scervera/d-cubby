@@ -158,6 +158,11 @@
       "title": "E-mail",
       "description": "Convites e redefinição de senha. Opcional."
     },
+    "sms": {
+      "title": "Mensagens de texto",
+      "description": "Códigos de confirmação para os convidados dos Eventos. Opcional.",
+      "checkHint": "O teste verifica só as configurações. Para enviar uma mensagem de teste, execute dcubby check --test-mobile +15551234567 no servidor."
+    },
     "ai": {
       "title": "Marcação automática por IA",
       "description": "Sugere tags para novas imagens. Opcional."
@@ -177,7 +182,12 @@
       "model": "Modelo",
       "error": "Problema",
       "folder": "Pasta",
-      "location": "Local"
+      "location": "Local",
+      "domain": "Domínio",
+      "drop_address": "Endereço das pastas de entrega",
+      "certificate_ends": "O certificado expira",
+      "country_codes": "Países",
+      "missing": "Configurações ausentes"
     },
     "backups": {
       "title": "Backups",
@@ -186,6 +196,16 @@
     "offsite": {
       "title": "Cópia externa",
       "description": "Cada backup também é copiado para um bucket em outro lugar. Recomendado."
+    },
+    "cloudflare": {
+      "title": "Proxy da Cloudflare",
+      "description": "Os visitantes chegam a este servidor através da Cloudflare, que precisa do seu certificado de origem.",
+      "certificateWarning": "O certificado de origem expira em menos de 30 dias. Crie um novo na Cloudflare e execute dcubby reconfigure."
+    },
+    "tunnel": {
+      "title": "Cloudflare Tunnel",
+      "description": "Os visitantes chegam a este servidor através de um Cloudflare Tunnel (cloudflared) que roda nele.",
+      "descriptionRemote": "Os visitantes chegam a este servidor através de um Cloudflare Tunnel (cloudflared) que roda em outra máquina, como o host desta VM."
     }
   },
   "backups": {

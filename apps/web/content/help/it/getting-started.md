@@ -4,7 +4,8 @@ D-cubby conserva le foto, i video, l'audio e i documenti della tua organizzazion
 
 - **Tutte le risorse** nella barra laterale mostra l'intera libreria. **Immagini**, **Video**, **Audio** e **Documenti** mostrano un solo tipo di file.
 - Usa la casella di ricerca e i filtri sopra la griglia per restringere i risultati. I pulsanti accanto passano dalla griglia all'elenco e cambiano la dimensione delle miniature.
-- Fai clic su un file per aprirne i dettagli: un'anteprima più grande, dimensione e tipo, i dati della fotocamera per le foto (EXIF) e i suoi tag.
+- Fai doppio clic su un file (toccalo su un telefono o un tablet) per aprirne i dettagli: un'anteprima più grande, dimensione e tipo, i dati della fotocamera per le foto (EXIF) e i suoi tag.
+- Un clic seleziona un file. Per selezionarne più di uno, scaricarli o aggiungere tag insieme, o confrontare due foto, vedi [Selezionare e confrontare i file](/help/selecting-and-comparing).
 - Le [cartelle smart](/help/tags-and-smart-folders) fissate nella barra laterale aprono viste salvate, ad esempio tutti i file con i tag "eventi" e "2026".
 
 ## Caricare i file
@@ -14,6 +15,8 @@ Gli editor, gli amministratori e i proprietari possono caricare. I visualizzator
 1. In **Tutte le risorse**, fai clic su **Carica file**.
 2. Trascina i file nella finestra, oppure fai clic per sceglierli. Puoi aggiungere dei tag che ricevono tutti i file di questo caricamento.
 3. Fai clic su **Carica**.
+
+Oltre a foto, video, audio, PDF, file di testo, libri ePub e documenti di Office, Pages, Numbers e Keynote, puoi caricare file Photoshop (PSD, PSB), Illustrator (AI), InDesign (INDD, IDML), Pixelmator ed EPS. La maggior parte ha un'anteprima. I file InDesign e Pixelmator mostrano la piccola anteprima salvata al loro interno, e un file EPS può non averne. Per modificare un file Photoshop o Pixelmator, o applicarvi la filigrana, esportalo prima come JPEG o PNG.
 
 Il file più grande che puoi caricare è stabilito sul server (5 GB, a meno che il tuo amministratore non lo abbia cambiato). Altri modi per aggiungere file:
 

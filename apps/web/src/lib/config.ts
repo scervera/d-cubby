@@ -12,6 +12,7 @@ export const API_ENDPOINTS = {
     FORGOT_PASSWORD: '/auth/password/forgot',
     RESET_PASSWORD: '/auth/password/reset',
     ACCEPT_INVITATION: '/auth/invitation/accept',
+    INVITATION: '/auth/invitation',
   },
   USERS: {
     ME: '/users/me',
@@ -36,6 +37,21 @@ export const API_ENDPOINTS = {
     SHOW: '/backups',
     CREATE: '/backups',
     SCHEDULE: '/backups/schedule',
+  },
+
+  // Events that guests send photos and videos to
+  EVENTS: {
+    LIST: '/events',
+    SHOW: (id: number | string) => `/events/${id}`,
+    PUBLISH: (id: number | string) => `/events/${id}/publish`,
+    CLOSE: (id: number | string) => `/events/${id}/close`,
+    INVITATIONS: (id: number | string) => `/events/${id}/invitations`,
+    GUESTS: (id: number | string) => `/events/${id}/guests`,
+    GUEST: (id: number | string, guestId: number) => `/events/${id}/guests/${guestId}`,
+    SUBMISSIONS: (id: number | string) => `/events/${id}/submissions`,
+    SUBMISSION: (id: number) => `/event_submissions/${id}`,
+    REVIEW: (id: number, action: 'approve' | 'reject' | 'restore') => `/event_submissions/${id}/${action}`,
+    SUBMITTER: (assetId: number | string) => `/assets/${assetId}/submitter`,
   },
 
   // Desktop sync (the dam-sync gem; only when config.features.desktop_sync is on)
@@ -89,6 +105,11 @@ export const API_ENDPOINTS = {
     /** Folders the form can pick from (a D-cubby endpoint, not the dam gem's). */
     CHOICES: '/watched_folder_choices',
   },
+  /** Network drops that couldn't be imported. */
+  QUARANTINED_DROPS: {
+    LIST: '/quarantined_drops',
+    DELETE: (id: string) => `/quarantined_drops/${id}`,
+  },
   SMART_FOLDERS: {
     LIST: '/smart_folders',
     CREATE: '/smart_folders',
@@ -137,7 +158,6 @@ export const API_ENDPOINTS = {
     SUBSCRIBE: (id: string | number) => `/drop_zones/${id}/subscribe`,
     UNSUBSCRIBE: (id: string | number) => `/drop_zones/${id}/unsubscribe`,
     FILES: (id: string | number) => `/drop_zones/${id}/files`,
-    UPLOAD: (id: string | number) => `/drop_zones/${id}/upload`,
   },
 } as const
 

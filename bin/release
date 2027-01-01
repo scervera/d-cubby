@@ -73,6 +73,9 @@ else
         die "CI failed on $(git rev-parse --short HEAD) ($ci_conclusion). Fix main first."
     fi
     ok "main ($(git rev-parse --short HEAD)) is clean, pushed and green."
+    # Servers behind Cloudflare trust the ranges in docker/Caddyfile, so each release ships
+    # the current list.
+    bin/cloudflare-ranges || die "Update Cloudflare's ranges on main first."
     git log -1 --format='   %h %s'
     read -r -p "Release $tag from this commit? [y/N] " answer
     case "$answer" in [Yy]*) ;; *) die "Nothing released." ;; esac

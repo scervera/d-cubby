@@ -11,7 +11,8 @@ export interface AppConfig {
   setup_needed: boolean
   organization: { name: string; default_locale: string; logo_url: string | null } | null
   password_reset_by_email: boolean
-  features: { desktop_sync: boolean }
+  /** events: Events are turned on (EVENTS_ENABLED on the server). */
+  features: { desktop_sync: boolean; events: boolean }
   /** LAN HTTPS: the public page that hands out the root certificate to trust. */
   ca_trust_url?: string | null
   max_file_size_gb?: number | null
@@ -24,7 +25,8 @@ export interface AppConfig {
   /** Public beta: false until the organization acknowledged the beta notice. */
   beta_acknowledged?: boolean
   /** Whether watched folders can take drops over WebDAV; reason says why not. */
-  network_drops?: { available: boolean; reason: string | null }
+  // max_file_mb: the largest file a drop takes when Cloudflare is in the way (100), else null.
+  network_drops?: { available: boolean; reason: string | null; url?: string | null; max_file_mb?: number | null }
 }
 
 interface ConfigContextValue {

@@ -17,7 +17,9 @@ module Api
           organization: org && OrganizationPresenter.public(org),
           password_reset_by_email: Integrations.smtp_enabled?,
           # Read by the Mac app before it signs in.
-          features: { desktop_sync: Dam.feature_flags[:desktop_sync] == true },
+          # events: whether Events are turned on (EVENTS_ENABLED), so the web app shows them.
+          features: { desktop_sync: Dam.feature_flags[:desktop_sync] == true, events: DCubby.events_enabled?,
+                      server_helper: ServerHelper.enabled? },
           # LAN HTTPS: the public page that hands out the root certificate to trust.
           ca_trust_url: ca_trust_url
         }
@@ -33,9 +35,10 @@ module Api
             # Public beta: false until the organization acknowledged the beta notice (setup
             # asks for it; older workspaces see a notice until an admin acknowledges it).
             beta_acknowledged: org&.beta_acknowledged? == true,
-            # Whether watched folders can take drops over WebDAV, and if not, why.
-            network_drops: { available: NetworkDrops.root.present? && NetworkDrops.unavailable_reason.nil?,
-                             reason: NetworkDrops.root.present? ? NetworkDrops.unavailable_reason : "Network drops aren't set up on this server." }
+            # Whether watched folders can take drops over WebDAV, and if not, why. `url` lists
+            # every folder the user may drop into; behind Cloudflare it's on the drop folder
+            # address, so clients take it from here rather than from the server's address.
+            network_drops: network_drops_config
           )
         end
         render_success(config)
@@ -50,6 +53,14 @@ module Api
         "http://#{host}/trust" if host.present?
       rescue URI::InvalidURIError
         nil
+      end
+
+      def network_drops_config
+        available = NetworkDrops.root.present? && NetworkDrops.unavailable_reason.nil?
+        { available: available,
+          reason: NetworkDrops.root.present? ? NetworkDrops.unavailable_reason : "Network drops aren't set up on this server.",
+          url: (NetworkDrops.dav_root_url if available),
+          max_file_mb: NetworkDrops.max_file_mb }
       end
     end
   end

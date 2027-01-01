@@ -158,6 +158,11 @@
       "title": "Email",
       "description": "Invitations and password resets. Optional."
     },
+    "sms": {
+      "title": "Text messages",
+      "description": "Confirmation codes for Events' guests. Optional.",
+      "checkHint": "The test checks the settings only. To send a test text, run dcubby check --test-mobile +15551234567 on the server."
+    },
     "ai": {
       "title": "AI auto-tagging",
       "description": "Suggests tags for new images. Optional."
@@ -177,7 +182,12 @@
       "model": "Model",
       "error": "Problem",
       "folder": "Folder",
-      "location": "Location"
+      "location": "Location",
+      "domain": "Domain",
+      "drop_address": "Drop folder address",
+      "certificate_ends": "Certificate ends",
+      "country_codes": "Countries",
+      "missing": "Missing settings"
     },
     "backups": {
       "title": "Backups",
@@ -186,6 +196,16 @@
     "offsite": {
       "title": "Off-site copy",
       "description": "Each backup is also copied to a bucket somewhere else. Recommended."
+    },
+    "cloudflare": {
+      "title": "Cloudflare proxy",
+      "description": "Visitors reach this server through Cloudflare, which needs its Origin Certificate.",
+      "certificateWarning": "The Origin Certificate ends within 30 days. Make a new one in Cloudflare and run dcubby reconfigure."
+    },
+    "tunnel": {
+      "title": "Cloudflare Tunnel",
+      "description": "Visitors reach this server through a Cloudflare Tunnel (cloudflared) that runs on it.",
+      "descriptionRemote": "Visitors reach this server through a Cloudflare Tunnel (cloudflared) that runs on another machine, such as this VM's host."
     }
   },
   "backups": {

@@ -12,6 +12,7 @@
   "smartFolders": "Smart folders",
   "tags": "Tags",
   "dropZones": "Drop zones",
+  "events": "Events",
   "groups": "Groups",
   "recycleBin": "Recycle bin",
   "administration": "Administration",
@@ -24,6 +25,7 @@
   "theme": "Theme",
   "account": "My account",
   "devices": "Devices",
+  "notImported": "Not imported",
   "appPasswords": "App passwords",
   "logout": "Sign out",
   "help": "Help"

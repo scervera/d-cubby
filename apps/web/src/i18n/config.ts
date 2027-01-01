@@ -38,4 +38,6 @@ export const namespaces = [
   'tags',
   'watchedFolders',
   'help',
+  'guest',
+  'events',
 ] as const

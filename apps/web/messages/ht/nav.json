@@ -12,6 +12,7 @@
   "smartFolders": "Dosye entelijan",
   "tags": "Etikèt",
   "dropZones": "Zòn depo",
+  "events": "Evènman",
   "groups": "Gwoup",
   "recycleBin": "Poubèl",
   "administration": "Administrasyon",
@@ -24,6 +25,7 @@
   "theme": "Tèm",
   "account": "Kont mwen",
   "devices": "Aparèy",
+  "notImported": "Pa enpòte",
   "appPasswords": "Modpas aplikasyon",
   "logout": "Dekonekte",
   "help": "Èd"

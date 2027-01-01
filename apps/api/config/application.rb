@@ -22,6 +22,12 @@ module DCubby
   # Set by the release build (docker build --build-arg APP_VERSION=...).
   VERSION = ENV.fetch("APP_VERSION", "0.1.0-dev")
 
+  # Events (guests send photos and videos to be reviewed) are still being finished: off
+  # unless EVENTS_ENABLED=true. Off, their routes don't exist and the web app hides them.
+  def self.events_enabled?
+    ENV["EVENTS_ENABLED"].to_s.strip.downcase == "true"
+  end
+
   class Application < Rails::Application
     # Initialize configuration defaults for originally generated Rails version.
     config.load_defaults 8.1
@@ -43,6 +49,12 @@ module DCubby
     # Middleware like session, flash, cookies can be added back manually.
     # Skip views, helpers and assets when generating a new resource.
     config.api_only = true
+
+    # Guests' emails and texts are in their language (config/locales/events). Missing
+    # strings fall back to English.
+    config.i18n.available_locales = %w[en es pt ht fr de it]
+    config.i18n.load_path += Dir[Rails.root.join("config/locales/**/*.yml")]
+    config.i18n.fallbacks = [ :en ]
     config.active_job.queue_adapter = :solid_queue
 
     # STORAGE_PROVIDER=local|s3 (see config/storage.yml).

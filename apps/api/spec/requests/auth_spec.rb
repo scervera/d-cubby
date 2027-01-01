@@ -82,5 +82,43 @@ RSpec.describe "Authentication", type: :request do
       post "/api/v1/auth/password/reset", params: { token: token, password: "another-password" }, as: :json
       expect(response).to have_http_status(:unprocessable_content)
     end
+
+    it "tells the page which account a valid link is for, so password managers save the email" do
+      token = user.generate_token_for(:password_reset)
+      get "/api/v1/auth/password/reset", params: { token: token }
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to eq("email" => user.email)
+
+      get "/api/v1/auth/password/reset", params: { token: "#{token}x" }
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body).not_to have_key("email")
+    end
+  end
+
+  describe "invitation" do
+    it "shows the invited email, then no longer once the password is set" do
+      token = user.generate_token_for(:invitation)
+      get "/api/v1/auth/invitation", params: { token: token }
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body["email"]).to eq(user.email)
+
+      post "/api/v1/auth/invitation/accept", params: { token: token, password: "brand-new-password" }, as: :json
+      expect(response).to have_http_status(:ok)
+
+      get "/api/v1/auth/invitation", params: { token: token }
+      expect(response).to have_http_status(:unprocessable_content)
+    end
+
+    it "does not show the email of a disabled account" do
+      token = user.generate_token_for(:invitation)
+      user.update!(disabled_at: Time.current)
+      get "/api/v1/auth/invitation", params: { token: token }
+      expect(response).to have_http_status(:unprocessable_content)
+    end
+
+    it "does not accept a password-reset token as an invitation" do
+      get "/api/v1/auth/invitation", params: { token: user.generate_token_for(:password_reset) }
+      expect(response).to have_http_status(:unprocessable_content)
+    end
   end
 end

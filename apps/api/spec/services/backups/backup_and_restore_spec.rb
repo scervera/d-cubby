@@ -35,7 +35,9 @@ RSpec.describe "Backups", :pg_tools do
     Backups::Create.new(root: root, passphrase: passphrase, **options).call
   end
 
-  def disk_path(blob) = ActiveStorage::Blob.service.path_for(blob.key)
+  # Through the storage service, so these run on disk and in an S3 bucket alike.
+  def storage = ActiveStorage::Blob.service
+  def stored(blob) = storage.download(blob.key)
 
   describe Backups::Create do
     it "saves the database, the encrypted settings and every stored file" do
@@ -73,7 +75,7 @@ RSpec.describe "Backups", :pg_tools do
 
     it "reports a file that no longer matches its checksum, and still keeps it" do
       asset = make_asset("a.txt", "first file")
-      File.write(disk_path(asset.file.blob), "damaged!!!")
+      storage.upload(asset.file.blob.key, StringIO.new("damaged!!!"))
 
       result = backup
 
@@ -123,13 +125,61 @@ RSpec.describe "Backups", :pg_tools do
       gone = make_asset("a.txt", "first file")
       kept = make_asset("b.txt", "second file")
       backup
-      File.delete(disk_path(gone.file.blob))
+      storage.delete(gone.file.blob.key)
 
       result = Backups::Restore.new(source: root).restore_files
 
       expect(result).to include(files_restored: 1, files_present: 1, missing: [])
-      expect(File.read(disk_path(gone.file.blob))).to eq("first file")
-      expect(File.read(disk_path(kept.file.blob))).to eq("second file")
+      expect(stored(gone.file.blob)).to eq("first file")
+      expect(stored(kept.file.blob)).to eq("second file")
+    end
+
+    describe "moving the library into this server's storage" do
+      let(:this_storage) { ActiveStorage::Blob.service.name.to_s }
+      # A kind of storage this server doesn't use, as a backup from another server would name.
+      let(:other_provider) { Integrations.storage_provider == "s3" ? "local" : "s3" }
+
+      # As a backup made where the files were kept in other storage ("local": this server's
+      # disk, in storage.yml) restores: its file records name that storage.
+      def as_if_kept_elsewhere(blob)
+        blob.update_columns(service_name: "local")
+        storage.delete(blob.key)
+      end
+
+      it "records every file as in this server's storage and copies it there from the backup" do
+        asset = make_asset("a.txt", "first file")
+        present = make_asset("b.txt", "second file")
+        backup
+        as_if_kept_elsewhere(asset.file.blob)
+        present.file.blob.update_columns(service_name: "local")
+
+        restore = Backups::Restore.new(source: root, migrate_storage: true)
+        moved = restore.move_to_this_storage
+        result = restore.restore_files
+
+        expect(moved).to eq(2)
+        expect(ActiveStorage::Blob.distinct.pluck(:service_name)).to eq([ this_storage ])
+        expect(result).to include(files_restored: 1, files_present: 1, missing: [])
+        expect(stored(asset.file.blob.reload)).to eq("first file")
+      end
+
+      it "refuses a backup from another kind of storage unless it's moving the library" do
+        make_asset("a.txt", "first file")
+        snapshot = backup.snapshot
+        File.write(snapshot.path("manifest.json"), snapshot.manifest.merge("storage_provider" => other_provider).to_json)
+
+        expect { Backups::Restore.new(source: root).check_storage! }.to raise_error(Backups::Error, /--migrate-storage/)
+        expect { Backups::Restore.new(source: root, migrate_storage: true).check_storage! }.not_to raise_error
+      end
+
+      it "accepts a backup from the same kind of storage, and an older one that doesn't say" do
+        make_asset("a.txt", "first file")
+        snapshot = backup.snapshot
+
+        expect { Backups::Restore.new(source: root).check_storage! }.not_to raise_error
+        File.write(snapshot.path("manifest.json"), snapshot.manifest.except("storage_provider").to_json)
+        expect { Backups::Restore.new(source: root).check_storage! }.not_to raise_error
+      end
     end
 
     it "refuses a backup made by a newer D-cubby" do
@@ -158,8 +208,8 @@ RSpec.describe "Backups", :pg_tools do
   end
 
   describe "bin/backup-tool" do
-    def tool(*args, stdin: "")
-      Open3.capture3(Rails.root.join("bin/backup-tool").to_s, *args, stdin_data: stdin)
+    def tool(*args, stdin: "", env: {})
+      Open3.capture3(env, Rails.root.join("bin/backup-tool").to_s, *args, stdin_data: stdin)
     end
 
     it "lists backups and shows one" do
@@ -171,7 +221,43 @@ RSpec.describe "Backups", :pg_tools do
       expect(out.split("\t").first(4)).to eq([ id, Backups::Catalog.new(root).find(id).created_at, DCubby::VERSION, "1" ])
 
       out, = tool("show", root, "latest")
-      expect(out).to include("ID=#{id}\n", "SETTINGS=yes\n")
+      expect(out).to include("ID=#{id}\n", "SETTINGS=yes\n", "STORAGE=#{Integrations.storage_provider}\n")
+    end
+
+    it "lists backups as JSON, with whether each holds settings" do
+      make_asset("a.txt", "first file")
+      id = backup.snapshot.id
+
+      out, _err, status = tool("list-json", root)
+
+      expect(status).to be_success
+      expect(JSON.parse(out)).to contain_exactly(include("id" => id, "assets" => 1, "app_version" => DCubby::VERSION,
+                                                         "storage_provider" => Integrations.storage_provider, "has_settings" => true))
+    end
+
+    it "shows a backup as JSON, with where its settings keep the files only once they're opened" do
+      make_asset("a.txt", "first file")
+      bucket = { "STORAGE_PROVIDER" => "s3", "S3_ENDPOINT" => "https://acct.r2.cloudflarestorage.com", "S3_BUCKET" => "media",
+                 "S3_SECRET_ACCESS_KEY" => "very-secret" }
+      id = with_env(bucket) { backup.snapshot.id }
+      this_server = { "STORAGE_PROVIDER" => "local", "STORAGE_HOST_PATH" => "/srv/files" }
+
+      out, _err, status = tool("show-json", root, id, env: this_server)
+      expect(status).to be_success
+      shown = JSON.parse(out)
+      expect(shown["backup"]).to include("id" => id, "has_settings" => true)
+      expect(shown["this_server"]).to eq("storage" => { "provider" => "local", "description" => "the server's disk (/srv/files)" })
+      expect(shown).not_to have_key("settings")
+
+      out, _err, status = tool("show-json", root, id, stdin: "#{passphrase}\n", env: this_server)
+      expect(status).to be_success
+      expect(JSON.parse(out)["settings"]).to eq("opened" => true, "same_storage" => false,
+                                                 "storage" => { "provider" => "s3", "description" => "bucket media at acct.r2.cloudflarestorage.com" })
+      expect(out).not_to include("very-secret")
+
+      out, _err, status = tool("show-json", root, id, stdin: "wrong passphrase!!\n", env: this_server)
+      expect(status.exitstatus).to eq(2)
+      expect(out).to be_empty
     end
 
     it "opens the settings only with the right passphrase" do

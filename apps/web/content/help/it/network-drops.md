@@ -1,6 +1,6 @@
 I rilasci in rete ti permettono di copiare file in D-cubby dal tuo computer, direttamente da **Finder** (Mac), **Esplora file di Windows** o **Cyberduck**, senza aprire D-cubby. La cartella di rilascio appare come un'unità di rete. D-cubby importa ogni file e lo attribuisce a chi lo ha rilasciato.
 
-Dietro le quinte si usa WebDAV, un modo standard per condividere cartelle sul web, sullo stesso indirizzo sicuro (HTTPS) di D-cubby.
+Dietro le quinte si usa WebDAV, un modo standard per condividere cartelle sul web, su un indirizzo sicuro (HTTPS): di solito quello di D-cubby, oppure un indirizzo separato per le cartelle di rilascio configurato dal tuo amministratore. Usa sempre l'indirizzo mostrato in **Come connettersi**.
 
 ## Cosa serve
 
@@ -37,6 +37,7 @@ Copia i file nella cartella come faresti con qualsiasi altra cartella. Puoi crea
 - **Solo i tuoi file:** ognuno vede soltanto i file che ha rilasciato e che non sono ancora stati importati. I rilasci degli altri non compaiono.
 - **Importazione:** la scansione successiva della cartella importa i tuoi file, oppure subito se un amministratore fa clic su **Scansiona ora**. Un file viene importato quando è rimasto invariato per circa 10 secondi, così una copia ancora in corso non viene mai importata a metà.
 - **Poi escono dalla cartella di rilascio:** una volta importato, un file viene rimosso dalla cartella di rilascio e compare nella libreria, attribuito a te, con i tag della cartella. Dopo un po' è normale trovare vuota la cartella di rilascio.
+- **Se qualcosa non può essere importato,** non viene eliminato: passa in una cartella chiamata **⚠️ Not imported** nella tua cartella di rilascio, e D-cubby mostra un avviso rosso **Non importati** nella barra laterale. Succede con file non supportati o danneggiati, e con documenti di Pages, Numbers, Keynote e Pixelmator che in realtà sono cartelle. Aprili nella loro app, scegli **File → Avanzate → Cambia tipo di file → File singolo** (in Pixelmator, esporta un PSD) e rilasciali di nuovo. Togli quello vecchio dalla cartella, o eliminalo, per far sparire l'avviso. Proprietari e amministratori vedono quelli di tutti nella pagina **Cartelle monitorate**.
 - **I file nascosti** che il tuo computer aggiunge da solo (`.DS_Store`, i file `._`, `Thumbs.db`, `desktop.ini`, i file `~$` di Office) vengono accettati perché la copia non fallisca, poi ignorati e ripuliti.
 - Le **Notifiche** della cartella elencano ogni rilascio e ogni rilascio rifiutato (password errata, utente non autorizzato, file troppo grande).
 
@@ -45,6 +46,7 @@ Copia i file nella cartella come faresti con qualsiasi altra cartella. Puoi crea
 - I file più grandi della **Dimensione massima file** della cartella vengono rifiutati prima del caricamento.
 - D-cubby rifiuta un rilascio che lascerebbe meno di 2 GB liberi sul server.
 - Dopo 10 password errate per la stessa email in 15 minuti, o 20 da un singolo computer in 5 minuti, gli accessi da quel computer vengono rifiutati per qualche minuto.
+- Se D-cubby è dietro il proxy di Cloudflare senza un indirizzo separato per le cartelle di rilascio, i file oltre 100 MB vengono rifiutati. Tramite un Cloudflare Tunnel, vengono sempre rifiutati.
 
 ## Se qualcosa non funziona
 
@@ -53,3 +55,4 @@ Copia i file nella cartella come faresti con qualsiasi altra cartella. Puoi crea
 - **«Network drops need HTTPS» quando selezioni la casella:** il server usa HTTP semplice; vedi Cosa serve.
 - **Windows non riesce a connettere l'unità:** il servizio **WebClient** deve essere in esecuzione (Servizi → WebClient → Avvia, tipo di avvio Automatico).
 - **Windows rifiuta i file di oltre 50 MB circa:** è un limite di Windows stesso. Un amministratore può aumentare `FileSizeLimitInBytes` in `HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\WebClient\Parameters` (fino a `4294967295`) e riavviare il servizio WebClient. Cyberduck non ha un limite simile.
+- **I file oltre 100 MB non riescono (errore 413):** D-cubby è dietro il proxy di Cloudflare, che rifiuta i file più grandi. Un amministratore può dare alle cartelle di rilascio un indirizzo proprio con `dcubby reconfigure` sul server. Poi connettiti di nuovo con il nuovo indirizzo mostrato in **Come connettersi**. Tramite un Cloudflare Tunnel questo indirizzo non esiste: carica i file grandi nell’app web o nell’app per Mac.

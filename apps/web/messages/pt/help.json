@@ -14,6 +14,10 @@
       "title": "Primeiros passos",
       "summary": "Envie, encontre, baixe e exclua arquivos da biblioteca."
     },
+    "selecting-and-comparing": {
+      "title": "Selecionar e comparar arquivos",
+      "summary": "Selecione vários arquivos para baixar, etiquetar ou excluir, e compare duas fotos."
+    },
     "roles-and-groups": {
       "title": "Funções e grupos",
       "summary": "O que proprietários, administradores, editores e leitores podem fazer, e para que servem os grupos."
@@ -25,6 +29,10 @@
     "drop-zones": {
       "title": "Zonas de envio",
       "summary": "Páginas de envio que etiquetam os arquivos automaticamente e avisam quem as acompanha."
+    },
+    "events": {
+      "title": "Eventos",
+      "summary": "Receba fotos e vídeos de convidados sem conta e revise-os antes que entrem na biblioteca."
     },
     "app-passwords": {
       "title": "Senhas de app",

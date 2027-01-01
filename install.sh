@@ -28,7 +28,35 @@
 #                                    server's. --offsite: download it from the off-site
 #                                    bucket first (into the backup folder, or --from DIR).
 #                                    --with-settings: restore the settings saved in the
-#                                    backup too (asks for the backup passphrase)
+#                                    backup too (asks for the backup passphrase).
+#                                    --migrate-storage: move the library into this server's
+#                                    storage (its disk, or the bucket it's set up with),
+#                                    copying every stored file there from the backup
+#   ./install.sh --storage           change where new files are stored (this server's disk or
+#                                    an S3-compatible bucket); move the library's files there
+#                                    afterwards with --restore --migrate-storage
+#   ./install.sh --check-folders     are the folders D-cubby uses there (its files, the
+#                                    database, backups, watched folders)? Says which aren't,
+#                                    for example on a drive that isn't connected (dcubby start
+#                                    and restart ask this first)
+#   ./install.sh --status --json     this install as JSON (address, version, edition, storage,
+#                                    backups), for programs such as the Mac app
+#   ./install.sh --show-backup       one backup (--backup-id ID; --from DIR or --offsite) as
+#                                    JSON; with RESTORE_PASSPHRASE, also where its settings keep
+#                                    the files. --list-backups --json lists them as JSON
+#   ./install.sh --helper on|off     the server helper (Licensed Edition), through which the
+#                                    D-cubby Mac app manages backups and restores from any Mac.
+#                                    Run through dcubby (dcubby helper on), which keeps it
+#                                    running; --no-agent: you run dcubby helper run yourself
+#
+# Unattended, --backups, --backup-offsite and --storage take their settings from the
+# environment, over .env: BACKUP_HOST_PATH and BACKUP_PASSPHRASE; the BACKUP_OFFSITE_* names
+# (--backup-offsite --off turns the off-site copy off); STORAGE_PROVIDER, STORAGE_HOST_PATH
+# and the S3_* names. --storage also needs --yes.
+#
+# Exit status: 0 done; 1 failed, nothing changed; 2 the backup passphrase doesn't open the
+# backup's settings (--show-backup); 3 a restore stopped after D-cubby was stopped (D-cubby
+# stays stopped: fix the problem and run the same restore again).
 #
 # Most people run these through the dcubby command (dcubby install, dcubby upgrade,
 # dcubby license add KEY), which keeps this folder's files up to date.
@@ -38,9 +66,19 @@
 #   --build           build images from this checkout instead of pulling them
 #   --no-start        write .env but don't start the stack
 #   --skip-tests      don't run live integration tests
+#   --install-docker  first install, on Linux: if Docker is missing, install it without
+#                     asking, with Docker's own script (https://get.docker.com), and let
+#                     this user run it. Needs root or sudo. Without this option an
+#                     interactive install asks, and --non-interactive stops
 #   --test-email ADDR address for the SMTP test email (--check / --non-interactive)
+#   --test-mobile NUM mobile number for a test text message, with the country code, like
+#                     +15551234567 (--check / --non-interactive)
 #   --ca-cert FILE    LAN HTTPS: save the root certificate that computers must trust to FILE,
 #                     and print its fingerprint
+#   --origin-cert FILE, --origin-key FILE
+#                     behind Cloudflare's proxy: the Cloudflare Origin Certificate and its
+#                     private key (PEM files). With --reconfigure, they replace the current
+#                     ones without asking for them
 #   --reset           delete this server's D-cubby data (database, uploaded files in the
 #                     Docker volume, certificates) and install fresh; asks before deleting
 #   --yes             with --reset --non-interactive: delete without asking; with
@@ -57,8 +95,17 @@
 # plus APP_DOMAIN (domain for HTTPS) or APP_HOST (address for plain HTTP; add
 # CADDY_TLS=internal for LAN HTTPS). Example:
 #   APP_DOMAIN=dam.example.org STORAGE_PROVIDER=local ./install.sh --non-interactive
+# Behind Cloudflare's proxy, add CADDY_TLS=cloudflare and the certificate files, and
+# DROP_ADDRESS for the drop folder address (or leave it out for none):
+#   APP_DOMAIN=dam.example.org CADDY_TLS=cloudflare DROP_ADDRESS=drop.example.org \
+#     ./install.sh --non-interactive --origin-cert origin.pem --origin-key origin.key
+# Through a Cloudflare Tunnel you already run, add CADDY_TLS=tunnel, and HTTP_PORT
+# for the port on 127.0.0.1 that the tunnel sends requests to (80 if left out):
+#   APP_DOMAIN=dam.example.org CADDY_TLS=tunnel HTTP_PORT=8080 ./install.sh --non-interactive
+# When the tunnel runs on another machine (such as the host of this VM, often with a reverse
+# proxy), add TUNNEL_CONNECTOR=remote: D-cubby then answers on this machine's network address.
 #
-# Requires: bash, Docker with Compose v2, openssl. Compatible with macOS bash 3.2.
+# Requires: bash, openssl, Docker with Compose v2 (on Linux the installer can install Docker). Compatible with macOS bash 3.2.
 
 # Settings are read indirectly (${!key}) when .env is written, so ShellCheck can't see
 # their uses:
@@ -69,7 +116,15 @@ set -Eeo pipefail
 trap 'echo -e "\033[0;31m✗ install.sh stopped unexpectedly (line $LINENO). Please report this at https://github.com/scervera/d-cubby/issues\033[0m" >&2' ERR
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# Where the command was typed (dcubby passes it on), for file names given relative to it.
+CALLER_DIR="${DCUBBY_CALLER_DIR:-$PWD}"
 cd "$ROOT"
+
+# caller_path PATH: PATH with ~ expanded, and relative to where the command was typed.
+caller_path() {
+    local path="${1/#\~/$HOME}"
+    case "$path" in /*) printf '%s' "$path" ;; *) printf '%s/%s' "$CALLER_DIR" "$path" ;; esac
+}
 ENV_FILE="$ROOT/.env"
 PENDING_FILE="$ROOT/.env.pending"
 OVERRIDE_FILE="$ROOT/docker-compose.override.yml"
@@ -79,7 +134,7 @@ if [ -t 1 ]; then
 else
     RED=''; GREEN=''; YELLOW=''; BLUE=''; BOLD=''; DIM=''; NC=''
 fi
-die()  { echo -e "${RED}✗ $*${NC}" >&2; exit 1; }
+die()  { echo -e "${RED}✗ $*${NC}" >&2; exit "${DIE_STATUS:-1}"; }
 warn() { echo -e "${YELLOW}! $*${NC}" >&2; }
 info() { echo -e "${BLUE}$*${NC}"; }
 ok()   { echo -e "${GREEN}✓ $*${NC}"; }
@@ -158,28 +213,39 @@ PROBE_FILE="$ROOT/.env.probe"
 PROJECT="${COMPOSE_PROJECT_NAME:-d-cubby}"
 
 WORK_DIR=""
-trap 'rm -f "$PENDING_FILE" "$PROBE_FILE"; [ -z "$WORK_DIR" ] || rm -rf "$WORK_DIR"' EXIT
+# DIE_STATUS=3 while a restore has D-cubby stopped: any failure then exits with 3.
+DIE_STATUS=1
+# shellcheck disable=SC2154  # __status is set in the trap itself
+trap '__status=$?; rm -f "$PENDING_FILE" "$PROBE_FILE"; [ -z "$WORK_DIR" ] || rm -rf "$WORK_DIR"; [ -z "${STTY_HIDDEN:-}" ] || stty echo; if [ "$__status" -ne 0 ] && [ "$DIE_STATUS" = 3 ]; then exit 3; fi' EXIT
 
 # ---------------------------------------------------------------------------------------
 # Options
 # ---------------------------------------------------------------------------------------
-MODE=install; INTERACTIVE=true; BUILD=false; START=true; RUN_TESTS=true; TEST_EMAIL=""; VERSION_OPT=""
-SPECIFY=false; CA_FILE_OPT=""; KEEP_LOCAL_CA=""; RESET=false; ASSUME_YES=false; LICENSE_OPT=""; FROM_OPT=""; BACKUP_ID_OPT=""; WITH_SETTINGS=false; OFFSITE=false
+MODE=install; INTERACTIVE=true; BUILD=false; START=true; RUN_TESTS=true; TEST_EMAIL=""; TEST_MOBILE=""; VERSION_OPT=""
+SPECIFY=false; CA_FILE_OPT=""; ORIGIN_CERT_OPT=""; ORIGIN_KEY_OPT=""; REMOVE_ORIGIN=false; KEEP_LOCAL_CA=""; RESET=false; ASSUME_YES=false; LICENSE_OPT=""; FROM_OPT=""; BACKUP_ID_OPT=""; WITH_SETTINGS=false; MIGRATE_STORAGE=false; OFFSITE=false; JSON=false; OFFSITE_OFF=false
+HELPER_OPT=""; NO_AGENT=false
 # Kept when .env is loaded, so OPTIONAL_GEMS=sync ./install.sh --build still means the private build.
 SHELL_OPTIONAL_GEMS="${OPTIONAL_GEMS:-}"
+INSTALL_DOCKER=false
+ORIGINAL_ARGS=("$@")  # for rerun_in_docker_group
 while [ $# -gt 0 ]; do
     case "$1" in
         --reconfigure) MODE=reconfigure ;;
         --specify) SPECIFY=true ;;
         --watchers) MODE=watchers ;;
         --check) MODE=check ;;
-        --ca-cert) [ -n "${2:-}" ] || die "--ca-cert needs a file name"; MODE="ca-cert"; CA_FILE_OPT="$2"; shift ;;
+        --check-folders) MODE=check-folders ;;
+        --ca-cert) [ -n "${2:-}" ] || die "--ca-cert needs a file name"; MODE="ca-cert"; CA_FILE_OPT="$(caller_path "$2")"; shift ;;
+        --origin-cert) [ -n "${2:-}" ] || die "--origin-cert needs a file"; ORIGIN_CERT_OPT="$(caller_path "$2")"; shift ;;
+        --origin-key) [ -n "${2:-}" ] || die "--origin-key needs a file"; ORIGIN_KEY_OPT="$(caller_path "$2")"; shift ;;
         --non-interactive) INTERACTIVE=false ;;
         --version) [ -n "${2:-}" ] || die "--version needs a tag"; VERSION_OPT="$2"; shift ;;
         --build) BUILD=true ;;
         --no-start) START=false ;;
         --skip-tests) RUN_TESTS=false ;;
+        --install-docker) INSTALL_DOCKER=true ;;
         --test-email) [ -n "${2:-}" ] || die "--test-email needs an address"; TEST_EMAIL="$2"; shift ;;
+        --test-mobile) [ -n "${2:-}" ] || die "--test-mobile needs a number"; TEST_MOBILE="$2"; shift ;;
         --reset) RESET=true ;;
         --yes) ASSUME_YES=true ;;
         --upgrade) MODE=upgrade ;;
@@ -191,9 +257,17 @@ while [ $# -gt 0 ]; do
         --offsite) OFFSITE=true ;;
         --list-backups) MODE=list-backups ;;
         --restore) MODE=restore ;;
-        --from) [ -n "${2:-}" ] || die "--from needs a folder"; FROM_OPT="$2"; shift ;;
+        --from) [ -n "${2:-}" ] || die "--from needs a folder"; FROM_OPT="$(caller_path "$2")"; shift ;;
         --backup-id) [ -n "${2:-}" ] || die "--backup-id needs a backup (see --list-backups)"; BACKUP_ID_OPT="$2"; shift ;;
         --with-settings) WITH_SETTINGS=true ;;
+        --migrate-storage) MIGRATE_STORAGE=true ;;
+        --storage) MODE=storage ;;
+        --status) MODE=status ;;
+        --show-backup) MODE=show-backup ;;
+        --json) JSON=true ;;
+        --off) OFFSITE_OFF=true ;;
+        --helper) [ -n "${2:-}" ] || die "--helper needs on or off"; MODE=helper; HELPER_OPT="$2"; shift ;;
+        --no-agent) NO_AGENT=true ;;
         -h|--help) sed -n '2,/^$/p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) die "unknown option: $1 (see --help)" ;;
     esac
@@ -201,31 +275,52 @@ while [ $# -gt 0 ]; do
 done
 [ -t 0 ] || [ "$MODE" = check ] || INTERACTIVE=false
 [ "$RESET" = true ] && [ "$MODE" != install ] && die "--reset can't be combined with --reconfigure, --watchers or --check"
+[ "$INSTALL_DOCKER" = true ] && [ "$MODE" != install ] && die "--install-docker goes with a first install"
 [ "$SPECIFY" = true ] && [ "$MODE" != reconfigure ] && die "--specify goes with --reconfigure"
 [ "$SPECIFY" = true ] && [ "$INTERACTIVE" != true ] && die "--specify asks which settings to change: run it in a terminal."
 # --license with an existing install (and no other mode) only adds the license.
 [ -n "$LICENSE_OPT" ] && [ "$MODE" = install ] && [ -f "$ENV_FILE" ] && MODE=license
 # Upgrading and adding a license keep every setting, so they ask nothing.
-case "$MODE" in upgrade|license|backup|list-backups|ca-cert) INTERACTIVE=false ;; esac
-[ "$OFFSITE" = true ] && [ "$MODE" != list-backups ] && [ "$MODE" != restore ] && die "--offsite goes with --list-backups or --restore"
+case "$MODE" in upgrade|license|backup|list-backups|ca-cert|status|show-backup|check-folders) INTERACTIVE=false ;; esac
+case "$MODE" in list-backups|restore|show-backup) ;; *) [ "$OFFSITE" = true ] && die "--offsite goes with --list-backups, --show-backup or --restore" ;; esac
+[ "$MIGRATE_STORAGE" = true ] && [ "$MODE" != restore ] && die "--migrate-storage goes with --restore"
+case "$MODE" in status|list-backups|show-backup) ;; *) [ "$JSON" = true ] && die "--json goes with --status, --list-backups or --show-backup" ;; esac
+[ "$MODE" = status ] && [ "$JSON" != true ] && die "--status needs --json (for people: dcubby status)"
+[ "$MODE" = show-backup ] && [ "$JSON" != true ] && die "--show-backup needs --json"
+[ "$OFFSITE_OFF" = true ] && [ "$MODE" != backup-offsite ] && die "--off goes with --backup-offsite"
+[ "$NO_AGENT" = true ] && [ "$HELPER_OPT" != on ] && die "--no-agent goes with --helper on"
+case "$MODE" in helper) INTERACTIVE=false ;; esac
+
+# Settings that --backups, --backup-offsite and --storage take from the environment when
+# unattended (see take_env_settings). Remembered now, before .env is read over them.
+ENV_INPUT_KEYS="BACKUP_HOST_PATH BACKUP_PASSPHRASE BACKUP_OFFSITE_ENDPOINT BACKUP_OFFSITE_REGION BACKUP_OFFSITE_BUCKET
+BACKUP_OFFSITE_PREFIX BACKUP_OFFSITE_ACCESS_KEY_ID BACKUP_OFFSITE_SECRET_ACCESS_KEY BACKUP_OFFSITE_FORCE_PATH_STYLE
+STORAGE_PROVIDER STORAGE_HOST_PATH S3_ENDPOINT S3_REGION S3_BUCKET S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY
+S3_FORCE_PATH_STYLE S3_PUBLIC_ENDPOINT S3_DIRECT_UPLOADS"
+for __key in $ENV_INPUT_KEYS; do
+    if [ "${!__key+set}" = set ]; then printf -v "__env_$__key" '%s' "${!__key}"; printf -v "__envset_$__key" '%s' 1; fi
+done
 
 # ---------------------------------------------------------------------------------------
 # Settings storage: every setting is a shell variable named like its .env key.
 # ---------------------------------------------------------------------------------------
 KEYS="APP_VERSION APP_URL CADDY_SITE_ADDRESS CADDY_TLS CADDY_LOCAL_CA CADDY_LOCAL_CA_FINGERPRINT CADDY_EXTRA_NAMES
-CADDY_DEFAULT_SNI RAILS_DISABLE_SSL HTTP_PORT HTTPS_PORT BONJOUR BONJOUR_NAME BONJOUR_INSTANCE COMPOSE_PROFILES
+CADDY_DEFAULT_SNI RAILS_DISABLE_SSL HTTP_PORT HTTPS_PORT BONJOUR BONJOUR_NAME BONJOUR_INSTANCE COMPOSE_PROFILES SERVER_HELPER
+CLOUDFLARE_ORIGIN_CERT CLOUDFLARE_ORIGIN_KEY DROP_ADDRESS DROP_SITE TUNNEL_CONNECTOR
 SECRET_KEY_BASE JWT_SECRET_KEY POSTGRES_PASSWORD SETUP_TOKEN
 STORAGE_PROVIDER STORAGE_HOST_PATH S3_ENDPOINT S3_REGION S3_BUCKET S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY S3_FORCE_PATH_STYLE
+S3_PUBLIC_ENDPOINT S3_DIRECT_UPLOADS
 MAX_UPLOAD_SIZE_GB DAM_MAX_FILE_SIZE_GB WATCHED_MOUNTS WATCHED_FOLDER_KEEP_ORIGINALS
 BACKUP_HOST_PATH BACKUP_PASSPHRASE
 BACKUP_OFFSITE_ENDPOINT BACKUP_OFFSITE_REGION BACKUP_OFFSITE_BUCKET BACKUP_OFFSITE_PREFIX
 BACKUP_OFFSITE_ACCESS_KEY_ID BACKUP_OFFSITE_SECRET_ACCESS_KEY BACKUP_OFFSITE_FORCE_PATH_STYLE
 SMTP_HOST SMTP_PORT SMTP_USERNAME SMTP_PASSWORD SMTP_TLS SMTP_FROM
+SMS_PROVIDER SMS_FROM SMS_ACCOUNT_ID SMS_API_KEY SMS_API_SECRET SMS_COUNTRY_CODES
 DAM_AI_PROVIDER DAM_AI_API_KEY DAM_AI_MODEL DAM_AI_BASE_URL
 DAM_FACE_DETECTION_ENABLED AWS_REGION AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY
-DAM_SYNC_LICENSE OPTIONAL_GEMS
+DAM_SYNC_LICENSE OPTIONAL_GEMS EVENTS_ENABLED EVENT_CONTACT_RETENTION_DAYS EVENT_MIN_FREE_GB EVENT_CODES_PER_DAY
 WEB_CONCURRENCY RAILS_MAX_THREADS JOB_CONCURRENCY"
-SECRET_KEYS=" CADDY_LOCAL_CA SECRET_KEY_BASE JWT_SECRET_KEY POSTGRES_PASSWORD SETUP_TOKEN S3_SECRET_ACCESS_KEY SMTP_PASSWORD DAM_AI_API_KEY AWS_SECRET_ACCESS_KEY DAM_SYNC_LICENSE BACKUP_PASSPHRASE BACKUP_OFFSITE_SECRET_ACCESS_KEY "
+SECRET_KEYS=" CADDY_LOCAL_CA CLOUDFLARE_ORIGIN_KEY SECRET_KEY_BASE JWT_SECRET_KEY POSTGRES_PASSWORD SETUP_TOKEN S3_SECRET_ACCESS_KEY SMTP_PASSWORD SMS_API_SECRET DAM_AI_API_KEY AWS_SECRET_ACCESS_KEY DAM_SYNC_LICENSE BACKUP_PASSPHRASE BACKUP_OFFSITE_SECRET_ACCESS_KEY "
 
 is_secret() { case "$SECRET_KEYS" in *" $1 "*) return 0 ;; esac; return 1; }
 
@@ -261,6 +356,11 @@ derive_settings() {
     # On a Mac, a LaunchAgent announces instead (bonjour_agent).
     COMPOSE_PROFILES=""
     if [ "${BONJOUR:-}" = on ] && ! is_macos; then COMPOSE_PROFILES=bonjour; fi
+    # Caddy adds the drop folder site only behind Cloudflare, and only with an address.
+    DROP_SITE=off
+    if [ "${CADDY_TLS:-}" = cloudflare ] && [ -n "${DROP_ADDRESS:-}" ]; then DROP_SITE=on; fi
+    # Where the tunnel runs matters only through a tunnel.
+    [ "${CADDY_TLS:-}" = tunnel ] || TUNNEL_CONNECTOR=""
 }
 
 write_env_file() {
@@ -550,35 +650,85 @@ dc() {
     D_CUBBY_ENV_FILE="$env_file" docker compose --env-file "$env_file" $(compose_files) "$@"
 }
 
+# The registry sign-ins Docker has saved for this user. Docker sends a saved sign-in with every
+# download, even of a public image, and the registry refuses the download when the sign-in is
+# wrong or expired ("denied", "incorrect username or password"). D-cubby's images and the
+# ones it uses (Caddy, PostgreSQL) are public: they need no sign-in at all.
+saved_registry_logins() {
+    local config="${DOCKER_CONFIG:-$HOME/.docker}/config.json"
+    [ -f "$config" ] || return 0
+    grep -q '"ghcr.io"' "$config" && echo ghcr.io
+    grep -Eq '"(https://)?(index\.)?docker\.io(/v1/?)?"' "$config" && echo "Docker Hub"
+    return 0
+}
+
+# Printed when a download or build fails: says which saved sign-ins to remove, if any.
+registry_login_hint() {
+    local logins registry
+    logins="$(saved_registry_logins)"
+    if [ -z "$logins" ]; then
+        warn "The usual causes: no internet connection, or a version that doesn't exist (see"
+        warn "https://github.com/scervera/d-cubby/releases)."
+        return 0
+    fi
+    warn "Docker has saved sign-ins for: $(echo "$logins" | paste -sd, - | sed 's/,/, /g')."
+    warn "D-cubby's images are public and need no sign-in, but Docker sends a saved one anyway,"
+    warn "and the registry refuses the download when it's wrong or expired (\"denied\" or"
+    warn "\"incorrect username or password\" above). Sign out, then run this again:"
+    while IFS= read -r registry; do
+        case "$registry" in
+            ghcr.io) warn "    docker logout ghcr.io" ;;
+            *)       warn "    docker logout" ;;
+        esac
+    done <<< "$logins"
+}
+
+# pull_services EXCLUDED... — the services to download: all of them (the override and
+# profiles can add some) except the ones named, which are built or loaded here instead.
+pull_services() {
+    local svc out=""
+    for svc in $(dc "$PENDING_FILE" config --services); do
+        case " $* " in *" $svc "*) ;; *) out="$out $svc" ;; esac
+    done
+    echo "$out"
+}
+
 images_ready=false
 prepare_images() {
     [ "$images_ready" = true ] && return
     write_env_file "$PENDING_FILE"
+    local skip="" pull
     if [ "$BUILD" = true ]; then
         info "Building images from this checkout (first build takes a few minutes)…"
-        dc "$PENDING_FILE" build api web dav
-    else
-        local pull="api web dav"
-        if is_private; then
-            WORK_DIR="${WORK_DIR:-$(mktemp -d)}"  # made here, so the EXIT trap removes it
-            # In a subshell, so a refused key or failed download can be answered (see
-            # licensed_image_failed) rather than ending the installer.
-            until ( fetch_private_image ); do
-                licensed_image_failed || break
-            done
-            write_env_file "$PENDING_FILE"  # the edition or key may have changed
-            if is_private; then pull="web dav"; fi
+        if ! dc "$PENDING_FILE" build api web dav; then
+            registry_login_hint
+            die "couldn't build the images (see Docker's messages above)"
         fi
-        info "Downloading D-cubby ${APP_VERSION} images…"
-        # shellcheck disable=SC2086
-        if ! dc "$PENDING_FILE" pull --quiet $pull; then
-            if docker image inspect "$(api_image)" "ghcr.io/scervera/d-cubby-web:${APP_VERSION}" \
-                    "ghcr.io/scervera/d-cubby-dav:${APP_VERSION}" >/dev/null 2>&1; then
-                warn "Couldn't download ${APP_VERSION}; using the copies already on this server."
-            else
-                die "couldn't pull the images (check the version tag and your internet connection)"
-            fi
-        fi
+        skip="api worker web dav bonjour"
+    elif is_private; then
+        WORK_DIR="${WORK_DIR:-$(mktemp -d)}"  # made here, so the EXIT trap removes it
+        # In a subshell, so a refused key or failed download can be answered (see
+        # licensed_image_failed) rather than ending the installer.
+        until ( fetch_private_image ); do
+            licensed_image_failed || break
+        done
+        write_env_file "$PENDING_FILE"  # the edition or key may have changed
+        if is_private; then skip="api worker"; fi
+    fi
+    # Every image is downloaded here, not left to 'docker compose up', so a failed download
+    # stops with a reason rather than partway through starting.
+    # shellcheck disable=SC2086  # skip is a list of service names
+    pull="$(pull_services $skip)"
+    info "Downloading D-cubby ${APP_VERSION} images…"
+    # shellcheck disable=SC2086
+    if ! dc "$PENDING_FILE" pull --quiet $pull; then
+        local image missing=false
+        for image in $(dc "$PENDING_FILE" config --images); do
+            docker image inspect "$image" >/dev/null 2>&1 || missing=true
+        done
+        registry_login_hint
+        [ "$missing" = false ] || die "couldn't download the images (see Docker's messages above)"
+        warn "Couldn't download ${APP_VERSION}; using the copies already on this server."
     fi
     images_ready=true
 }
@@ -600,13 +750,16 @@ sha256_of() {
     else shasum -a 256 "$1" | cut -d' ' -f1; fi
 }
 
+# Licensed images exist for releases only. A release's own installer knows its version; one from
+# a checkout or a branch download runs 'latest' unless --version names a release.
+licensed_version_ok() { [ "$BUILD" = true ] || case "$APP_VERSION" in latest|'') return 1 ;; esac; }
+LICENSED_VERSION_HELP="The Licensed Edition needs a release version, and this installer doesn't have one. Add --version with a release from https://github.com/scervera/d-cubby/releases, for example: --version 0.10.0"
+
 fetch_private_image() {
     local image arch file expected
     image="$(api_image)"
     [ -n "${DAM_SYNC_LICENSE:-}" ] || die "Desktop sync needs a license key: ./install.sh --license KEY"
-    case "$APP_VERSION" in
-        latest|'') die "The licensed image needs a release version, not 'latest'. Pass --version, e.g. --version 0.3.0" ;;
-    esac
+    licensed_version_ok || die "$LICENSED_VERSION_HELP"
     if docker image inspect "$image" >/dev/null 2>&1; then
         ok "The licensed image for ${APP_VERSION} is already on this server."
         return 0
@@ -705,9 +858,83 @@ port_in_use() {
 # ---------------------------------------------------------------------------------------
 # Sections
 # ---------------------------------------------------------------------------------------
+DOCKER_DOCS="https://docs.docker.com/engine/install/"
+
+# Docker is missing: on Linux, offers to install it with Docker's own script, which adds
+# Docker's package repository and installs Docker Engine with Compose. Only for a first
+# install, and never without a yes or --install-docker. An existing Docker is never touched.
+install_docker() {
+    if is_macos; then die "Docker is not installed. Install and start Docker Desktop or OrbStack, then run this again."; fi
+    [ "$MODE" = install ] || die "Docker is not installed. See $DOCKER_DOCS"
+
+    local sudo="" user script
+    user="$(id -un)"
+    if [ "$(id -u)" != 0 ]; then
+        command -v sudo >/dev/null 2>&1 || die "Docker is not installed, and installing it needs root. Run this as root, or see $DOCKER_DOCS"
+        sudo=sudo
+    fi
+    if [ "$INSTALL_DOCKER" != true ]; then
+        [ "$INTERACTIVE" = true ] || die "Docker is not installed. Add --install-docker to install it, or see $DOCKER_DOCS"
+        echo "Docker is not installed. The installer can install it now, with Docker's official"
+        echo "script (https://get.docker.com): it adds Docker's package repository to this server."
+        echo "Docker doesn't recommend this script for production servers: it installs the newest"
+        echo "version, with few choices. To choose the version yourself, answer no and see"
+        echo "$DOCKER_DOCS"
+        if [ -n "$sudo" ]; then
+            echo "It uses sudo, and adds $user to the docker group so that you can run D-cubby."
+            echo "Anyone in that group can control this whole server, as root can."
+        fi
+        yes_no "Install Docker?" y || die "D-cubby needs Docker. Install it ($DOCKER_DOCS), then run this again."
+    fi
+
+    # Downloaded in full before it runs, so a dropped connection can't run half a script.
+    WORK_DIR="$(mktemp -d)"
+    script="$WORK_DIR/get-docker.sh"
+    if command -v curl >/dev/null 2>&1; then curl -fsSL --retry 3 -o "$script" https://get.docker.com || rm -f "$script"
+    elif command -v wget >/dev/null 2>&1; then wget -qO "$script" https://get.docker.com || rm -f "$script"
+    else die "Downloading Docker needs curl or wget. Install one, or see $DOCKER_DOCS"; fi
+    [ -s "$script" ] || die "Couldn't download Docker's install script. Check the internet connection, or see $DOCKER_DOCS"
+    info "Installing Docker (this takes a few minutes)…"
+    # The script would read these as its own options.
+    $sudo env -u VERSION -u CHANNEL sh "$script" ||
+        die "Docker's install script failed (see above). Install Docker yourself ($DOCKER_DOCS), then run this again."
+    rm -rf "$WORK_DIR"; WORK_DIR=""
+    hash -r
+    command -v docker >/dev/null 2>&1 || die "Docker still isn't installed. See $DOCKER_DOCS"
+
+    # The script starts Docker where systemd runs; elsewhere, try the service command.
+    if ! $sudo docker info >/dev/null 2>&1; then
+        $sudo service docker start >/dev/null 2>&1 || true
+        local i
+        for i in 1 2 3 4 5 6 7 8 9 10; do
+            $sudo docker info >/dev/null 2>&1 && break
+            [ "$i" = 10 ] || sleep 2
+        done
+        $sudo docker info >/dev/null 2>&1 || die "Docker is installed but didn't start. Start it, then run this again."
+    fi
+    ok "Docker is installed."
+    if [ -n "$sudo" ] && ! docker info >/dev/null 2>&1; then
+        sudo usermod -aG docker "$user" || die "Couldn't add $user to the docker group. Run: sudo usermod -aG docker $user, then log in again and run this again."
+        rerun_in_docker_group "$user"
+    fi
+}
+
+# A new group only counts from the next login, so this starts the installer again with it
+# (sg), with the same options. DCUBBY_DOCKER_GROUP skips the questions already answered.
+rerun_in_docker_group() {
+    local arg command
+    ok "$1 can now use Docker. In other terminals, log out and in again first."
+    command -v sg >/dev/null 2>&1 || die "Log out and in again, then run this again to continue."
+    command="exec bash ./install.sh"
+    for arg in ${ORIGINAL_ARGS[@]+"${ORIGINAL_ARGS[@]}"}; do
+        command="$command '$(printf '%s' "$arg" | sed "s/'/'\\\\''/g")'"
+    done
+    DCUBBY_DOCKER_GROUP=1 exec sg docker -c "$command"
+}
+
 preflight() {
     step "Checking this server"
-    command -v docker >/dev/null 2>&1 || die "Docker is not installed. See https://docs.docker.com/engine/install/"
+    command -v docker >/dev/null 2>&1 || install_docker
     docker info >/dev/null 2>&1 || die "Docker is installed but not running, or this user can't use it (try sudo, or add the user to the docker group)."
     docker compose version >/dev/null 2>&1 || die "Docker Compose v2 is missing (the 'docker compose' command)."
     command -v openssl >/dev/null 2>&1 || die "openssl is required to generate secrets."
@@ -762,7 +989,33 @@ https_only_tld() {
 # On Linux the bonjour service does it (docker/dav/bonjour, host network); on a Mac, a
 # LaunchAgent running dns-sd under the Mac's own .local name.
 # ---------------------------------------------------------------------------------------
-BONJOUR_AGENT_LABEL=org.dcubby.bonjour
+# One LaunchAgent per install: a second install on the same Mac (COMPOSE_PROJECT_NAME, e.g.
+# a test) gets its own, so it never replaces the first one's announcement.
+if [ "$PROJECT" = d-cubby ]; then
+    BONJOUR_AGENT_LABEL=org.dcubby.bonjour
+else
+    BONJOUR_AGENT_LABEL="org.dcubby.bonjour.$(printf '%s' "$PROJECT" | tr -c 'A-Za-z0-9.-' '-')"
+fi
+
+# The server helper's folder, LaunchAgent (macOS) and systemd unit (Linux): one per install.
+HELPER_DIR="$ROOT/helper"
+if [ "$PROJECT" = d-cubby ]; then
+    HELPER_AGENT_LABEL=org.dcubby.helper; HELPER_UNIT=dcubby-helper.service
+else
+    HELPER_AGENT_LABEL="org.dcubby.helper.$(printf '%s' "$PROJECT" | tr -c 'A-Za-z0-9.-' '-')"
+    HELPER_UNIT="dcubby-helper-$(printf '%s' "$PROJECT" | tr -c 'A-Za-z0-9.-' '-').service"
+fi
+
+# BONJOUR is on or off; true/false, yes/no and 1/0 mean the same. Anything else stops the
+# installer rather than guessing.
+normalize_bonjour() {
+    case "$(printf '%s' "${BONJOUR:-}" | tr '[:upper:]' '[:lower:]')" in
+        '') ;;
+        on|true|yes|1) BONJOUR=on ;;
+        off|false|no|0) BONJOUR=off ;;
+        *) die "BONJOUR must be on or off (it is '$BONJOUR')" ;;
+    esac
+}
 
 # This Mac's own .local name, which macOS announces itself (like studio-mac.local).
 mac_local_name() {
@@ -814,6 +1067,7 @@ free_local_name() {
 # Asks whether to announce D-cubby on this network; sets BONJOUR (on|off).
 ask_bonjour() {
     local def=y
+    normalize_bonjour
     [ "${BONJOUR:-}" = off ] && def=n
     echo "D-cubby can announce itself on this network (Bonjour): the Mac app then lists it when"
     echo "you sign in, and a .local name reaches it even after the router changes its IP address."
@@ -882,6 +1136,7 @@ apply_bonjour() {
 bonjour_agent() {
     local plist="$HOME/Library/LaunchAgents/$BONJOUR_AGENT_LABEL.plist" domain new
     domain="gui/$(id -u)"
+    normalize_bonjour
     if [ "${BONJOUR:-}" != on ]; then
         [ -f "$plist" ] || return 0
         launchctl bootout "$domain/$BONJOUR_AGENT_LABEL" >/dev/null 2>&1 || true
@@ -911,6 +1166,177 @@ bonjour_running() {
     [ -n "$(docker ps -q --filter "label=com.docker.compose.project=$PROJECT" \
         --filter "label=com.docker.compose.service=bonjour" 2>/dev/null || true)" ]
 }
+
+# ---------------------------------------------------------------------------------------
+# Server helper (Licensed Edition): a small process on this server, outside Docker, that runs
+# a few dcubby commands (backups, restores, storage) when the server's owner asks for them in
+# the D-cubby Mac app, from any Mac. It opens no network port: the API writes each request
+# into the helper folder (mounted into the api container only) and reads the job's status
+# and log back from it. SERVER_HELPER: off; on (kept running by a LaunchAgent or a systemd
+# unit); manual (on, but you keep `dcubby helper run` running yourself).
+# ---------------------------------------------------------------------------------------
+helper_on() { case "${SERVER_HELPER:-off}" in on|manual) return 0 ;; esac; return 1; }
+
+# Makes the helper folder before D-cubby starts (Docker would otherwise make it, as root).
+# The API runs as uid 1000 in its container and writes the requests.
+prepare_helper_dir() {
+    mkdir -p "$HELPER_DIR/requests" "$HELPER_DIR/jobs"
+    chmod 700 "$HELPER_DIR" "$HELPER_DIR/requests"
+    chmod 755 "$HELPER_DIR/jobs"
+    if ! is_macos && [ "$(id -u)" != 1000 ]; then
+        chown 1000:1000 "$HELPER_DIR" "$HELPER_DIR/requests" "$HELPER_DIR/jobs" 2>/dev/null ||
+            warn "Couldn't hand $HELPER_DIR to uid 1000 (the app's account): sudo chown -R 1000:1000 '$HELPER_DIR'"
+    fi
+    return 0
+}
+
+# The PATH the helper runs with: where docker is, then the usual places.
+helper_path() {
+    local docker_dir=""
+    docker_dir="$(dirname "$(command -v docker 2>/dev/null || echo /usr/local/bin/docker)")"
+    printf '%s:/usr/local/bin:/opt/homebrew/bin:/Applications/Docker.app/Contents/Resources/bin:/usr/bin:/bin:/usr/sbin:/sbin' "$docker_dir"
+}
+
+helper_agent_plist() {
+    local arg args=""
+    for arg in "$DCUBBY_SELF" --home "$ROOT" helper run; do
+        args="$args
+		<string>$(xml_escape "$arg")</string>"
+    done
+    cat <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>$HELPER_AGENT_LABEL</string>
+	<key>ProgramArguments</key>
+	<array>$args
+	</array>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>PATH</key>
+		<string>$(xml_escape "$(helper_path)")</string>
+	</dict>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<true/>
+	<key>ThrottleInterval</key>
+	<integer>10</integer>
+	<key>StandardOutPath</key>
+	<string>$(xml_escape "$HELPER_DIR/helper.log")</string>
+	<key>StandardErrorPath</key>
+	<string>$(xml_escape "$HELPER_DIR/helper.log")</string>
+</dict>
+</plist>
+PLIST
+}
+
+# macOS: a LaunchAgent, so the helper runs while you're logged in (as Docker Desktop does).
+helper_agent_mac() {
+    local plist="$HOME/Library/LaunchAgents/$HELPER_AGENT_LABEL.plist" domain new
+    domain="gui/$(id -u)"
+    if [ "${SERVER_HELPER:-off}" != on ]; then
+        [ -f "$plist" ] || return 0
+        launchctl bootout "$domain/$HELPER_AGENT_LABEL" >/dev/null 2>&1 || true
+        rm -f "$plist"
+        ok "Stopped the server helper."
+        return 0
+    fi
+    new="$(helper_agent_plist)"
+    if [ -f "$plist" ] && [ "$(cat "$plist")" = "$new" ] &&
+        launchctl print "$domain/$HELPER_AGENT_LABEL" >/dev/null 2>&1; then
+        return 0
+    fi
+    mkdir -p "$(dirname "$plist")"
+    launchctl bootout "$domain/$HELPER_AGENT_LABEL" >/dev/null 2>&1 || true
+    printf '%s\n' "$new" > "$plist"
+    if launchctl bootstrap "$domain" "$plist" >/dev/null 2>&1; then
+        ok "The server helper is running: the D-cubby Mac app can manage this server."
+    else
+        warn "Couldn't start the server helper (launchctl refused; are you logged in to this Mac's"
+        warn "desktop?). It starts at your next login: $plist"
+    fi
+}
+
+# Linux: a systemd unit. As root, a system unit; otherwise a user unit, kept running after
+# you log out (loginctl enable-linger).
+helper_unit_file() {
+    if [ "$(id -u)" = 0 ]; then echo "/etc/systemd/system/$HELPER_UNIT"
+    else echo "${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/$HELPER_UNIT"; fi
+}
+helper_systemctl() { if [ "$(id -u)" = 0 ]; then systemctl "$@"; else systemctl --user "$@"; fi; }
+helper_unit() {
+    local target=default.target
+    [ "$(id -u)" = 0 ] && target=multi-user.target
+    cat <<UNIT
+[Unit]
+Description=D-cubby server helper ($ROOT)
+After=docker.service
+
+[Service]
+ExecStart="$DCUBBY_SELF" --home "$ROOT" helper run
+Environment="PATH=$(helper_path)"
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=$target
+UNIT
+}
+helper_agent_linux() {
+    local unit new
+    command -v systemctl >/dev/null 2>&1 || {
+        [ "${SERVER_HELPER:-off}" = on ] && warn "No systemd here: keep the server helper running yourself with: dcubby helper run"
+        return 0
+    }
+    unit="$(helper_unit_file)"
+    if [ "${SERVER_HELPER:-off}" != on ]; then
+        [ -f "$unit" ] || return 0
+        helper_systemctl disable --now "$HELPER_UNIT" >/dev/null 2>&1 || true
+        rm -f "$unit"
+        helper_systemctl daemon-reload >/dev/null 2>&1 || true
+        ok "Stopped the server helper."
+        return 0
+    fi
+    case "$DCUBBY_SELF$ROOT" in *'"'*|*\\*|*'%'*|*'$'*)
+        warn "The server helper can't be started from a folder whose name has \" \\ % or \$ in it: run dcubby helper run yourself"
+        return 0 ;;
+    esac
+    new="$(helper_unit)"
+    if [ -f "$unit" ] && [ "$(cat "$unit")" = "$new" ] && helper_systemctl is-active --quiet "$HELPER_UNIT" 2>/dev/null; then
+        return 0
+    fi
+    mkdir -p "$(dirname "$unit")"
+    printf '%s\n' "$new" > "$unit"
+    if [ "$(id -u)" != 0 ]; then
+        loginctl enable-linger "$(id -un)" >/dev/null 2>&1 ||
+            warn "Couldn't keep your services running after you log out: sudo loginctl enable-linger $(id -un)"
+    fi
+    if helper_systemctl daemon-reload >/dev/null 2>&1 && helper_systemctl enable "$HELPER_UNIT" >/dev/null 2>&1 &&
+        helper_systemctl restart "$HELPER_UNIT" >/dev/null 2>&1; then
+        ok "The server helper is running: the D-cubby Mac app can manage this server."
+    else
+        warn "Couldn't start the server helper with systemd ($unit). Start it with: dcubby helper run"
+    fi
+}
+
+# Brings the helper in line with SERVER_HELPER: starts, updates or stops it.
+apply_helper() {
+    # Run by the helper itself (a restore from the Mac app): leave it running.
+    [ -n "${DCUBBY_HELPER_JOB:-}" ] && return 0
+    helper_on && prepare_helper_dir
+    if [ "${SERVER_HELPER:-off}" = on ] && [ -z "${DCUBBY_SELF:-}" ]; then
+        warn "The server helper is on, but this wasn't run through dcubby, so it can't be started: dcubby helper on"
+        return 0
+    fi
+    if is_macos; then helper_agent_mac; else helper_agent_linux; fi
+    return 0
+}
+
+# Has the helper written its heartbeat in the last minute? For --check and --status.
+helper_running() { [ -f "$HELPER_DIR/heartbeat" ] && [ -n "$(find "$HELPER_DIR/heartbeat" -mmin -1 2>/dev/null)" ]; }
 
 # The address of the public page that hands out the LAN HTTPS root certificate.
 trust_url() { printf 'http://%s/trust' "${CADDY_SITE_ADDRESS:-localhost}"; }
@@ -1012,6 +1438,307 @@ configure_lan_https() {
     fi
 }
 
+# ---------------------------------------------------------------------------------------
+# Behind Cloudflare's proxy (CADDY_TLS=cloudflare). Caddy serves a Cloudflare Origin
+# Certificate, which only Cloudflare trusts. .env keeps the certificate and its key
+# (CLOUDFLARE_ORIGIN_CERT and _KEY, base64 PEM), so backups include them (encrypted);
+# start_stack copies them into the caddy_data volume, where the Caddyfile reads them.
+# ---------------------------------------------------------------------------------------
+ORIGIN_DIR=/data/dcubby
+
+origin_cert_pem() { printf '%s' "${CLOUDFLARE_ORIGIN_CERT:-}" | openssl base64 -d -A; }
+
+# The DNS names a certificate (PEM in $1) is for, one per line.
+cert_names() {
+    printf '%s\n' "$1" | openssl x509 -noout -text 2>/dev/null |
+        awk '/Subject Alternative Name/ { getline; print }' | tr ',' '\n' |
+        sed -n 's/^[[:space:]]*DNS:\(.*\)$/\1/p'
+}
+
+# cert_covers NAMES DOMAIN: whether one of the names (one per line) is DOMAIN, or a wildcard
+# for it (*.example.org covers dam.example.org, not example.org or a.b.example.org).
+cert_covers() {
+    local name
+    while IFS= read -r name; do
+        [ "$name" = "$2" ] && return 0
+        case "$name" in '*.'*) [ "${2#*.}" = "${name#\*.}" ] && return 0 ;; esac
+    done <<< "$1"
+    return 1
+}
+
+# The certificate's names and end date, for the review.
+origin_cert_summary() {
+    local pem end
+    pem="$(origin_cert_pem 2>/dev/null || true)"
+    end="$(printf '%s\n' "$pem" | openssl x509 -noout -enddate 2>/dev/null | sed 's/^notAfter=//')"
+    if [ -z "$end" ]; then echo "(unreadable)"; return; fi
+    echo "Origin Certificate for $(cert_names "$pem" | tr '\n' ' ')(ends $end)"
+}
+
+# origin_problem CERT KEY DOMAIN: why this certificate and key (PEM) can't serve DOMAIN
+# behind Cloudflare, or nothing when they can.
+origin_problem() {
+    local cert="$1" key="$2" domain="$3" names cert_pub key_pub
+    if ! printf '%s\n' "$cert" | openssl x509 -noout >/dev/null 2>&1; then
+        echo "the certificate isn't a PEM certificate"; return
+    fi
+    if ! printf '%s\n' "$cert" | openssl x509 -noout -issuer 2>/dev/null | grep -qi "CloudFlare Origin"; then
+        echo "it isn't a Cloudflare Origin Certificate"; return
+    fi
+    cert_pub="$(printf '%s\n' "$cert" | openssl x509 -noout -pubkey 2>/dev/null)"
+    key_pub="$(printf '%s\n' "$key" | openssl pkey -pubout -passin pass: 2>/dev/null || true)"
+    if [ -z "$key_pub" ]; then echo "the private key isn't a PEM private key (without a password)"; return; fi
+    if [ "$cert_pub" != "$key_pub" ]; then echo "the private key doesn't belong to the certificate"; return; fi
+    names="$(cert_names "$cert")"
+    if ! cert_covers "$names" "$domain"; then
+        echo "it is for $(printf '%s' "$names" | tr '\n' ' ' | sed 's/ $//'), not $domain"; return
+    fi
+    if ! printf '%s\n' "$cert" | openssl x509 -noout -checkend 0 >/dev/null 2>&1; then
+        echo "it has expired"; return
+    fi
+}
+
+# read_pem VAR "what" [hidden] — reads a pasted PEM block (BEGIN line to END line) into VAR.
+# Hidden doesn't show the text, for a private key. Stray carriage returns and the terminal's
+# paste markers are dropped; text before the BEGIN line is ignored.
+read_pem() {
+    local var="$1" what="$2" hidden="${3:-}" line pem="" count=0 started=false
+    echo -e "${BOLD}Paste the ${what}${NC}, from its -----BEGIN line to its -----END line:"
+    # Echo stays off for the whole paste (read -s per line would show lines between reads).
+    if [ -n "$hidden" ] && [ -t 0 ]; then stty -echo; STTY_HIDDEN=true; fi
+    while true; do
+        IFS= read -r line || break
+        line="${line//$'\r'/}"; line="${line//$'\e[200~'/}"; line="${line//$'\e[201~'/}"
+        line="$(printf '%s' "$line" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+        case "$line" in -----BEGIN*) started=true ;; esac
+        [ "$started" = true ] || continue
+        pem="${pem}${line}"$'\n'
+        count=$((count + 1))
+        case "$line" in -----END*-----) break ;; esac
+        [ "$count" -lt 500 ] || break
+    done
+    if [ "${STTY_HIDDEN:-}" = true ]; then stty echo; STTY_HIDDEN=""; echo ""; fi
+    printf -v "$var" '%s' "${pem%$'\n'}"
+}
+
+# Puts the Origin Certificate and key for DOMAIN in CLOUDFLARE_ORIGIN_CERT and _KEY. They
+# come from files (--origin-cert/--origin-key, or CLOUDFLARE_ORIGIN_CERT_FILE/_KEY_FILE), else
+# are pasted in; the current pair is kept when it still fits and nothing new was given.
+configure_origin_cert() {
+    local domain="$1" problem cert key
+    local cert_file="${ORIGIN_CERT_OPT:-${CLOUDFLARE_ORIGIN_CERT_FILE:-}}"
+    local key_file="${ORIGIN_KEY_OPT:-${CLOUDFLARE_ORIGIN_KEY_FILE:-}}"
+    if [ -z "$cert_file$key_file" ] && [ -n "${CLOUDFLARE_ORIGIN_CERT:-}" ] && [ -n "${CLOUDFLARE_ORIGIN_KEY:-}" ]; then
+        cert="$(origin_cert_pem 2>/dev/null || true)"
+        key="$(printf '%s' "$CLOUDFLARE_ORIGIN_KEY" | openssl base64 -d -A 2>/dev/null || true)"
+        problem="$(origin_problem "$cert" "$key" "$domain")"
+        if [ -n "$problem" ]; then
+            warn "The current Origin Certificate can't be used: $problem."
+        elif [ "$INTERACTIVE" != true ] || yes_no "Keep the current $(origin_cert_summary)?" y; then
+            ok "Keeping the current Origin Certificate."
+            return 0
+        fi
+    fi
+    if [ -n "$cert_file$key_file" ] || [ "$INTERACTIVE" != true ]; then
+        [ -n "$cert_file" ] && [ -n "$key_file" ] ||
+            die "Behind Cloudflare, give the Origin Certificate and its key: --origin-cert FILE --origin-key FILE"
+        cert_file="$(caller_path "$cert_file")"; key_file="$(caller_path "$key_file")"
+        [ -r "$cert_file" ] || die "Can't read $cert_file."
+        [ -r "$key_file" ] || die "Can't read $key_file."
+        cert="$(cat "$cert_file")"; key="$(cat "$key_file")"
+        problem="$(origin_problem "$cert" "$key" "$domain")"
+        [ -z "$problem" ] || die "The Origin Certificate can't be used: $problem."
+    else
+        echo ""
+        echo "In Cloudflare, open SSL/TLS > Origin Server > Create Certificate. Keep the suggested"
+        echo "names ($domain's domain and its wildcard, or add $domain) and the PEM format,"
+        echo "then click Create. Cloudflare shows the certificate and its private key: copy each"
+        echo "into this window when asked. Cloudflare shows the private key only once."
+        while true; do
+            echo ""
+            read_pem cert "Origin Certificate"
+            read_pem key "private key (it won't show as you paste)" hidden
+            [ -n "$key" ] && ok "Private key received."
+            problem="$(origin_problem "$cert" "$key" "$domain")"
+            [ -z "$problem" ] && break
+            warn "That can't be used: $problem."
+            yes_no "Paste them again?" y || die "Nothing saved. Run the installer again with the certificate and key at hand."
+        done
+    fi
+    CLOUDFLARE_ORIGIN_CERT="$(printf '%s\n' "$cert" | openssl base64 -A)"
+    CLOUDFLARE_ORIGIN_KEY="$(printf '%s\n' "$key" | openssl base64 -A)"
+    ok "$(origin_cert_summary)"
+    if [ -n "$key_file" ]; then
+        info "D-cubby keeps a copy in .env (and in backups, encrypted), so you can delete $key_file."
+    else
+        info "D-cubby keeps them in .env (and in backups, encrypted), and writes the files Caddy reads when it starts."
+    fi
+}
+
+# DROP_ADDRESS: the DNS-only name for network drop folders, or empty for none.
+configure_drop_address() {
+    local domain="$1" drop="${DROP_ADDRESS:-}" resolved problem
+    echo ""
+    echo "Network drop folders (Finder, Windows Explorer) send each file whole, and Cloudflare's"
+    echo "proxy refuses anything over 100 MB. A second name for drop folders, set to DNS only in"
+    echo "Cloudflare, sends them straight to this server. That name shows this server's IP"
+    echo "address, which the proxy otherwise hides. Without it, drops work up to 100 MB a file."
+    if [ "$INTERACTIVE" = true ]; then
+        if ! yes_no "Give drop folders their own address?" y; then
+            DROP_ADDRESS=""
+            return 0
+        fi
+        [ -n "$drop" ] || drop="drop.$domain"
+    fi
+    while true; do
+        [ "$INTERACTIVE" = true ] && ask drop "Drop folder address" "$drop"
+        drop="$(printf '%s' "$drop" | tr '[:upper:]' '[:lower:]' | sed -e 's#^https\{0,1\}://##' -e 's#/.*##')"
+        [ -n "$drop" ] || break
+        if [ "$drop" = "$domain" ]; then problem="it must differ from $domain"
+        else case "$drop" in *.*) break ;; esac; problem="enter a full name like drop.$domain"; fi
+        [ "$INTERACTIVE" = true ] || die "DROP_ADDRESS: $problem"
+        warn "That can't be used: $problem."
+        drop="drop.$domain"
+    done
+    DROP_ADDRESS="$drop"
+    [ -n "$drop" ] || return 0
+    resolved="$(resolve_names "$drop")"
+    if [ -n "$resolved" ]; then ok "$drop points to: $resolved— make sure that's this server, not Cloudflare."
+    else warn "$drop doesn't resolve yet. Add its DNS record (DNS only) pointing at this server."; fi
+}
+
+# The addresses a name resolves to, separated by spaces (empty when it doesn't resolve).
+resolve_names() {
+    if command -v getent >/dev/null 2>&1; then getent hosts "$1" 2>/dev/null | awk '{print $1}' | sort -u | tr '\n' ' ' || true
+    elif command -v host >/dev/null 2>&1; then host "$1" 2>/dev/null | awk '/has (IPv6 )?address/ {print $NF}' | tr '\n' ' ' || true; fi
+}
+
+# What to set in Cloudflare's dashboard. Printed after the address step and the install.
+cloudflare_steps() {
+    [ "${CADDY_TLS:-}" = cloudflare ] || return 0
+    echo ""
+    echo "  In Cloudflare's dashboard for ${CADDY_SITE_ADDRESS}:"
+    echo "  - DNS: the record for ${CADDY_SITE_ADDRESS} points at this server and is Proxied (orange cloud)."
+    if [ -n "${DROP_ADDRESS:-}" ]; then
+        echo "  - DNS: the record for ${DROP_ADDRESS} points at this server and is DNS only (grey"
+        echo "    cloud). Ports 80 and 443 must stay open to everyone, for its Let's Encrypt certificate."
+    fi
+    echo "  - SSL/TLS: encryption mode Full (strict). With Flexible, pages redirect in a loop."
+    cache_rule_step "${CADDY_SITE_ADDRESS}"
+    echo -e "  Then check it with: ${BOLD}$(cli_hint check)${NC}"
+}
+
+# cache_rule_step DOMAIN — Cloudflare must never cache D-cubby (see "Turning off Cloudflare's
+# caching" in the install guide): rules made for another site on the zone would otherwise
+# hand one person's answers to others.
+cache_rule_step() {
+    echo "  - Caching > Cache Rules: create a rule for the hostname $1 (expression:"
+    echo "    http.host eq \"$1\") with Bypass cache and Browser TTL: Respect origin TTL, placed Last."
+    echo "    Rules made for another site on this domain would otherwise cache D-cubby's answers."
+}
+
+# What to set in the Cloudflare Tunnel. Printed after the address step and the install.
+tunnel_remote() { [ "${CADDY_TLS:-}" = tunnel ] && [ "${TUNNEL_CONNECTOR:-local}" = remote ]; }
+
+# Where the tunnel (or the proxy in front of D-cubby) sends requests: localhost when
+# cloudflared runs on this machine, this machine's network address when it runs on another.
+tunnel_service() {
+    local host=localhost
+    if tunnel_remote; then host="$(lan_ip)"; [ -n "$host" ] || host="<this machine's address>"; fi
+    printf 'http://%s:%s' "$host" "${HTTP_PORT:-80}"
+}
+
+tunnel_steps() {
+    [ "${CADDY_TLS:-}" = tunnel ] || return 0
+    local domain="${APP_URL#https://}" service
+    service="$(tunnel_service)"
+    echo ""
+    echo "  In your Cloudflare Tunnel, send ${domain} to D-cubby:"
+    echo -e "    ${BOLD}${domain}  ->  ${service}${NC}"
+    echo "  - In Cloudflare's dashboard: Zero Trust > Networks > Tunnels > your tunnel > Edit, then"
+    echo "    add a public hostname (published application route) with that name and service."
+    echo "    Cloudflare adds the DNS record for it: a CNAME to the tunnel. Delete any A or AAAA"
+    echo "    record for ${domain} first; it would send Cloudflare to a server instead of the tunnel."
+    echo "  - Or, with a tunnel set up in cloudflared's config.yml, add these lines under ingress:,"
+    echo "    above the last rule, then restart cloudflared:"
+    echo "      - hostname: ${domain}"
+    echo "        service: ${service}"
+    if tunnel_remote; then
+        echo "  If a reverse proxy on the tunnel's machine (such as Caddy) sends each domain to its app,"
+        echo "  send ${domain} to ${service} there instead, over plain HTTP. In a Caddyfile:"
+        echo "      http://${domain} {"
+        echo "          reverse_proxy ${service#http://}"
+        echo "      }"
+        echo "  Keep this machine reachable only from the tunnel's machine: a VM on a host-only or"
+        echo "  shared (NAT) network, or a firewall. Anything else that reaches port ${HTTP_PORT:-80} gets around Cloudflare."
+    else
+        echo "  If cloudflared runs in a Docker container, use host.docker.internal instead of localhost."
+    fi
+    cache_rule_step "${domain}"
+    echo "  Network drops (Finder, Windows Explorer) are limited to 100 MB a file through the tunnel."
+    echo -e "  Then check it with: ${BOLD}$(cli_hint check)${NC}"
+}
+
+# After starting with a tunnel: the site through Cloudflare, so a missing DNS record or one
+# that isn't the tunnel's (an A record) shows now, not as a browser error later. A proxied
+# CNAME and a proxied A record look the same in DNS (both give Cloudflare's addresses), so
+# this asks the site itself (CloudflareTunnel in the API says which it is). An interactive
+# install can fix it in Cloudflare and check again.
+tunnel_site_check() {
+    [ "${CADDY_TLS:-}" = tunnel ] || return 0
+    echo ""
+    while true; do
+        info "Checking ${APP_URL} through Cloudflare…"
+        dc "$ENV_FILE" exec -T -e RAILS_LOG_LEVEL=warn api bin/rails d_cubby:check:tunnel 2>&1 && return 0
+        if [ "$INTERACTIVE" != true ]; then
+            warn "Fix it in Cloudflare, then check again with: $(cli_hint check)"
+            return 0
+        fi
+        yes_no "Check again (after changing the tunnel or DNS in Cloudflare)?" y || return 0
+    done
+}
+
+# Through a tunnel on this machine, D-cubby must answer on 127.0.0.1 (where cloudflared sends
+# requests) and nowhere else: an answer on the network address would get around Cloudflare.
+# Through a tunnel on another machine, it must answer on its network address.
+tunnel_port_check() {
+    local port="${HTTP_PORT:-80}" lan status=0
+    lan="$(lan_ip)"
+    if tunnel_remote; then
+        if [ -z "$lan" ]; then
+            echo "FAIL tunnel: couldn't find this machine's network address, where the tunnel sends requests"; status=1
+        elif curl -fsS -m 5 -o /dev/null "http://$lan:$port/health" 2>/dev/null; then
+            echo "OK   tunnel: D-cubby answers at http://$lan:$port, where the tunnel's machine sends requests"
+        else
+            echo "FAIL tunnel: D-cubby doesn't answer at http://$lan:$port (is it running? $(cli_hint start))"; status=1
+        fi
+        return $status
+    fi
+    if curl -fsS -m 5 -o /dev/null "http://127.0.0.1:$port/health" 2>/dev/null; then
+        echo "OK   tunnel: D-cubby answers at http://localhost:$port, where the tunnel sends requests"
+    else
+        echo "FAIL tunnel: D-cubby doesn't answer at http://localhost:$port (is it running? $(cli_hint start))"; status=1
+    fi
+    if [ -n "$lan" ] && curl -fsS -m 3 -o /dev/null "http://$lan:$port/health" 2>/dev/null; then
+        echo "FAIL tunnel: D-cubby also answers at http://$lan:$port, around Cloudflare. Run $(cli_hint reconfigure)"
+        echo "     to publish it on 127.0.0.1 only, or to say that the tunnel runs on another machine."; status=1
+    fi
+    return $status
+}
+
+# Asks for the domain name into the variable named $1, lower case, without a scheme or path.
+ask_domain() {
+    local d="${!1}"
+    while true; do
+        ask d "Domain name (e.g. dam.example.org)" "$d"
+        d="$(echo "$d" | tr '[:upper:]' '[:lower:]' | sed -e 's#^https\{0,1\}://##' -e 's#/.*##')"
+        case "$d" in *.*) break ;; esac
+        [ "$INTERACTIVE" = true ] || die "APP_DOMAIN must be a domain name"
+        echo "Enter a full domain name like dam.example.org."
+    done
+    printf -v "$1" '%s' "$d"
+}
+
 configure_address() {
     step "Address"
     echo "With a domain name pointing at this server, D-cubby gets a free HTTPS certificate"
@@ -1019,43 +1746,57 @@ configure_address() {
     echo "On a private network without a domain, D-cubby can make its own HTTPS certificates:"
     echo "each computer then trusts D-cubby's certificate authority once. The Mac app and"
     echo "network drops (Finder, Windows Explorer) need HTTPS. Plain HTTP works in a browser only."
-    local mode domain host port
+    echo "Behind Cloudflare's proxy, D-cubby uses a Cloudflare Origin Certificate instead."
+    echo "Through a Cloudflare Tunnel (cloudflared) you already run, here or on another machine"
+    echo "such as this VM's host, no ports need to be open: Cloudflare handles HTTPS, and the"
+    echo "tunnel passes requests to D-cubby."
+    local mode domain host port prev_tls="${CADDY_TLS:-}"
     # Default to HTTPS (recommended) unless the current settings use plain HTTP or LAN HTTPS.
     case "${CADDY_SITE_ADDRESS:-}" in :*) mode=http ;; *) mode=https ;; esac
     [ "${CADDY_TLS:-}" = internal ] && mode=lan
-    [ -n "${APP_DOMAIN:-}" ] && mode=https
+    [ "${CADDY_TLS:-}" = cloudflare ] && mode=cloudflare
+    [ "${CADDY_TLS:-}" = tunnel ] && mode=tunnel
+    if [ -n "${APP_DOMAIN:-}" ]; then
+        case "${CADDY_TLS:-}" in
+            cloudflare|tunnel) mode="$CADDY_TLS" ;;
+            *) mode=https ;;
+        esac
+    fi
     if [ -n "${APP_HOST:-}" ]; then
         if [ "${CADDY_TLS:-}" = internal ]; then mode=lan; else mode=http; fi
     fi
     choose mode "How will people reach D-cubby?" \
         "https|A domain name, with HTTPS (recommended)" \
+        "cloudflare|A domain name behind Cloudflare's proxy (Cloudflare Origin Certificate)" \
+        "tunnel|A domain name through a Cloudflare Tunnel you already run (cloudflared)" \
         "lan|An address on this network, with HTTPS from D-cubby's own certificate authority" \
         "http|An IP address or local name, plain HTTP (browsers only)"
 
     if [ "$mode" = lan ]; then
         configure_lan_https
-    elif [ "$mode" = https ]; then
+    elif [ "$mode" = tunnel ]; then
+        configure_tunnel_address
+    elif [ "$mode" = https ] || [ "$mode" = cloudflare ]; then
         domain="${APP_DOMAIN:-${CADDY_SITE_ADDRESS:-}}"
-        while true; do
-            ask domain "Domain name (e.g. dam.example.org)" "$domain"
-            domain="$(echo "$domain" | tr '[:upper:]' '[:lower:]' | sed -e 's#^https\{0,1\}://##' -e 's#/.*##')"
-            case "$domain" in *.*) break ;; esac
-            [ "$INTERACTIVE" = true ] || die "APP_DOMAIN must be a domain name"
-            echo "Enter a full domain name like dam.example.org."
-        done
-        local resolved=""
-        # Lookups fail (non-zero) when the name doesn't resolve yet; that's reported below.
-        if command -v getent >/dev/null 2>&1; then resolved="$(getent hosts "$domain" 2>/dev/null | awk '{print $1}' | sort -u | tr '\n' ' ' || true)"
-        elif command -v host >/dev/null 2>&1; then resolved="$(host "$domain" 2>/dev/null | awk '/has (IPv6 )?address/ {print $NF}' | tr '\n' ' ' || true)"; fi
-        if [ -n "$resolved" ]; then
-            ok "$domain points to: $resolved— make sure that's this server."
-        else
+        ask_domain domain
+        local resolved
+        resolved="$(resolve_names "$domain")"
+        if [ -z "$resolved" ]; then
             warn "$domain doesn't resolve yet. Create a DNS A/AAAA record pointing at this server; HTTPS starts working once it does."
+        elif [ "$mode" = cloudflare ]; then
+            ok "$domain points to: $resolved(with the record Proxied, these are Cloudflare's addresses)."
+        else
+            ok "$domain points to: $resolved— make sure that's this server."
         fi
         HTTP_PORT=80; HTTPS_PORT=443
         CADDY_SITE_ADDRESS="$domain"
         CADDY_EXTRA_NAMES=""; CADDY_DEFAULT_SNI=""
         CADDY_TLS=auto
+        if [ "$mode" = cloudflare ]; then
+            CADDY_TLS=cloudflare
+            configure_origin_cert "$domain"
+            configure_drop_address "$domain"
+        fi
         APP_URL="https://$domain"
         RAILS_DISABLE_SSL=false
         # A server with a public domain is found by its name; nothing to announce.
@@ -1109,9 +1850,66 @@ configure_address() {
     fi
     if [ "$FRESH_INSTALL" = true ]; then
         port_in_use "$HTTP_PORT" && warn "Port $HTTP_PORT is already in use on this server; D-cubby can't start until it's free."
-        [ "$mode" != http ] && port_in_use "$HTTPS_PORT" && warn "Port $HTTPS_PORT is already in use on this server."
+        [ "$mode" != http ] && [ "$mode" != tunnel ] && port_in_use "$HTTPS_PORT" && warn "Port $HTTPS_PORT is already in use on this server."
+    fi
+    if [ "$CADDY_TLS" != cloudflare ]; then
+        CLOUDFLARE_ORIGIN_CERT=""; CLOUDFLARE_ORIGIN_KEY=""; DROP_ADDRESS=""
+        # start_stack takes the certificate and key out of Caddy's data.
+        [ "$prev_tls" = cloudflare ] && REMOVE_ORIGIN=true
     fi
     ok "D-cubby will be at $APP_URL"
+    cloudflare_steps
+    tunnel_steps
+}
+
+# Through a Cloudflare Tunnel: Caddy answers plain HTTP on a port that only this server can
+# reach (127.0.0.1; see write_override), or, when cloudflared runs on another machine (such
+# as this VM's host), on this machine's network address. Cloudflare serves HTTPS.
+configure_tunnel_address() {
+    local domain port resolved
+    # The address of a domain install that isn't a tunnel yet is its domain name; a tunnel
+    # install's site address is :80, so its domain comes from APP_URL.
+    domain="${APP_DOMAIN:-}"
+    if [ -z "$domain" ]; then
+        case "${APP_URL:-}" in https://*) domain="${APP_URL#https://}" ;; esac
+        domain="${domain%%[:/]*}"
+    fi
+    ask_domain domain
+    resolved="$(resolve_names "$domain")"
+    if [ -z "$resolved" ]; then
+        warn "$domain doesn't resolve yet. Adding it to your tunnel creates its DNS record."
+    else
+        ok "$domain points to: $resolved(through a tunnel, these are Cloudflare's addresses)."
+    fi
+    TUNNEL_CONNECTOR="${TUNNEL_CONNECTOR:-local}"
+    choose TUNNEL_CONNECTOR "Where does cloudflared run?" \
+        "local|On this machine" \
+        "remote|On another machine that sends requests here (such as the host of this VM, maybe through a reverse proxy)"
+    case "$TUNNEL_CONNECTOR" in local|remote) ;; *) die "TUNNEL_CONNECTOR must be local or remote" ;; esac
+    if [ "$TUNNEL_CONNECTOR" = remote ]; then
+        echo "The tunnel's machine sends requests to a port on this machine's network address."
+    else
+        echo "The tunnel sends requests to a port on this server, which only this server can reach."
+    fi
+    while true; do
+        port="${HTTP_PORT:-80}"
+        ask port "Port for the tunnel to send requests to" "$port"
+        case "$port" in *[!0-9]*|'') ;; *) [ "$port" -ge 1 ] && [ "$port" -le 65535 ] && break ;; esac
+        [ "$INTERACTIVE" = true ] || die "HTTP_PORT must be a port number"
+        echo "Enter a number from 1 to 65535."
+        HTTP_PORT=""
+    done
+    HTTP_PORT="$port"; HTTPS_PORT="${HTTPS_PORT:-443}"
+    CADDY_SITE_ADDRESS=":80"
+    CADDY_EXTRA_NAMES=""; CADDY_DEFAULT_SNI=""
+    CADDY_TLS=tunnel
+    APP_URL="https://$domain"
+    RAILS_DISABLE_SSL=false
+    # A server with a public domain is found by its name; nothing to announce.
+    BONJOUR=off; BONJOUR_NAME=""
+    info "Network drops (Finder, Windows Explorer) are limited to 100 MB a file through a"
+    info "tunnel: Cloudflare refuses larger requests. The web app and the Mac app upload larger"
+    info "files in pieces."
 }
 
 configure_storage() {
@@ -1148,7 +1946,7 @@ configure_storage() {
                         warn "Couldn't hand $STORAGE_HOST_PATH to uid 1000. If uploads fail, run: sudo chown -R 1000:1000 $STORAGE_HOST_PATH"
                 fi
             fi
-            S3_ENDPOINT=""; S3_BUCKET=""; S3_ACCESS_KEY_ID=""; S3_SECRET_ACCESS_KEY=""; S3_FORCE_PATH_STYLE=""
+            S3_ENDPOINT=""; S3_BUCKET=""; S3_ACCESS_KEY_ID=""; S3_SECRET_ACCESS_KEY=""; S3_FORCE_PATH_STYLE=""; S3_PUBLIC_ENDPOINT=""
         else
             STORAGE_HOST_PATH=""
             ask S3_ENDPOINT "Endpoint URL (empty for AWS S3)" "${S3_ENDPOINT:-}"
@@ -1158,6 +1956,22 @@ configure_storage() {
             ask_secret S3_SECRET_ACCESS_KEY "Secret access key"
             [ -n "$S3_BUCKET" ] && [ -n "$S3_ACCESS_KEY_ID" ] && [ -n "$S3_SECRET_ACCESS_KEY" ] || die "S3 needs a bucket, access key ID and secret access key"
             if [ -n "$S3_ENDPOINT" ]; then S3_FORCE_PATH_STYLE="${S3_FORCE_PATH_STYLE:-true}"; else S3_FORCE_PATH_STYLE=false; fi
+            # Browsers upload straight to the bucket, which an https site can only do over https.
+            case "$S3_ENDPOINT" in
+                http://*)
+                    if [ "$INTERACTIVE" = true ]; then
+                        echo "Browsers upload files straight to the bucket when they can reach it over https."
+                        echo "If it has an https address for browsers (for example through a reverse proxy), enter it;"
+                        echo "otherwise leave this empty and uploads go through this server."
+                    fi
+                    ask S3_PUBLIC_ENDPOINT "Bucket address for browsers (https, optional)" "${S3_PUBLIC_ENDPOINT:-}"
+                    case "$S3_PUBLIC_ENDPOINT" in
+                        ''|https://*) ;;
+                        *) die "the bucket address for browsers must start with https://" ;;
+                    esac
+                    ;;
+                *) S3_PUBLIC_ENDPOINT="" ;;
+            esac
         fi
         test_integration storage && break
     done
@@ -1217,21 +2031,45 @@ configure_watched() {
 }
 
 write_override() {
-    local entry name path svc
-    if [ -z "${WATCHED_MOUNTS:-}" ] && [ -z "${BACKUP_HOST_PATH:-}" ]; then
+    local entry name path svc helper=false
+    helper_on && helper=true
+    if [ -z "${WATCHED_MOUNTS:-}" ] && [ -z "${BACKUP_HOST_PATH:-}" ] && [ "${CADDY_TLS:-}" != tunnel ] && [ "$helper" = false ]; then
         rm -f "$OVERRIDE_FILE"
         return
     fi
     {
-        echo "# Generated by install.sh from WATCHED_MOUNTS and BACKUP_HOST_PATH in .env — don't edit; rerun ./install.sh --reconfigure."
+        echo "# Generated by install.sh from WATCHED_MOUNTS, BACKUP_HOST_PATH, CADDY_TLS and SERVER_HELPER in .env — don't edit; rerun ./install.sh --reconfigure."
         echo "services:"
+        # Through a Cloudflare Tunnel, Caddy answers only over plain HTTP. With cloudflared on
+        # this server, only this server may reach it: nothing on the network can get around
+        # Cloudflare. With cloudflared on another machine, that machine reaches it here.
+        if [ "${CADDY_TLS:-}" = tunnel ]; then
+            echo "  caddy:"
+            echo "    ports: !override"
+            if tunnel_remote; then
+                echo "      - \"${HTTP_PORT:-80}:80\""
+            else
+                echo "      - \"127.0.0.1:${HTTP_PORT:-80}:80\""
+            fi
+        fi
+        [ -n "${WATCHED_MOUNTS:-}" ] || [ -n "${BACKUP_HOST_PATH:-}" ] || [ "$helper" = true ] || return 0
         for svc in api worker; do
+            # The worker needs none of this when only the server helper is on.
+            [ "$svc" = worker ] && [ -z "${WATCHED_MOUNTS:-}" ] && [ -z "${BACKUP_HOST_PATH:-}" ] && continue
             echo "  $svc:"
-            if [ -n "${BACKUP_HOST_PATH:-}" ]; then
+            if [ -n "${BACKUP_HOST_PATH:-}" ] || { [ "$helper" = true ] && [ "$svc" = api ]; }; then
                 echo "    environment:"
-                echo "      BACKUP_PATH: /backups"
+                if [ -n "${BACKUP_HOST_PATH:-}" ]; then echo "      BACKUP_PATH: /backups"; fi
+                # The server helper's folder, through which the API asks it to run dcubby
+                # commands (only the API: it's the one that writes requests).
+                if [ "$helper" = true ] && [ "$svc" = api ]; then echo "      SERVER_HELPER_PATH: /helper"; fi
             fi
             echo "    volumes:"
+            if [ "$helper" = true ] && [ "$svc" = api ]; then
+                echo "      - type: bind"
+                echo "        source: \"$ROOT/helper\""
+                echo "        target: /helper"
+            fi
             if [ -n "${BACKUP_HOST_PATH:-}" ]; then
                 echo "      - type: bind"
                 echo "        source: \"$BACKUP_HOST_PATH\""
@@ -1254,6 +2092,136 @@ write_override() {
     } > "$OVERRIDE_FILE"
 }
 
+# The folders on this server that D-cubby's containers use, one "LABEL|PATH|COMMAND" a line:
+# the library's files, the database, backups and each watched folder. COMMAND detaches the
+# folder, for the ones D-cubby can do without.
+host_folders() {
+    local entry
+    case "${STORAGE_HOST_PATH:-}" in /*) echo "Files|$STORAGE_HOST_PATH|" ;; esac
+    case "${POSTGRES_HOST_PATH:-}" in /*) echo "Database|$POSTGRES_HOST_PATH|" ;; esac
+    case "${BACKUP_HOST_PATH:-}" in /*) echo "Backups|$BACKUP_HOST_PATH|backups" ;; esac
+    while IFS= read -r entry; do
+        case "${entry#*=}" in /*) echo "Watched folder|${entry#*=}|watchers" ;; esac
+    done < <(printf '%s\n' "${WATCHED_MOUNTS:-}" | tr ',' '\n')
+}
+
+# missing_drive PATH — the name of the drive PATH is on, when that drive isn't connected
+# (a Mac mounts each drive at /Volumes/NAME).
+missing_drive() {
+    case "$1" in /Volumes/?*) ;; *) return 1 ;; esac
+    local name="${1#/Volumes/}"
+    name="${name%%/*}"
+    [ -d "/Volumes/$name" ] && return 1
+    printf '%s' "$name"
+}
+
+# check_host_folders [RETRY] — stops, saying which, when a folder D-cubby uses isn't there:
+# most often a drive that isn't connected. Docker would otherwise create the containers that
+# use it but leave them stopped, with only "mkdir /host_mnt/Volumes/…: permission denied" to
+# say why (on Linux, it would make an empty folder in the drive's place and fill that).
+# RETRY is the command to run once the folders are back (default: start D-cubby).
+check_host_folders() {
+    local retry="${1:-$(cli_hint start)}" label path command drive note missing="" drives="" detach=""
+    while IFS='|' read -r label path command; do
+        [ -d "$path" ] && continue
+        drive="$(missing_drive "$path" || true)" note=""
+        [ -z "$drive" ] || note="  (drive \"$drive\" isn't connected)"
+        missing+="$(printf '  %-16s%s' "$label:" "$path")$note"$'\n'
+        if [ -n "$drive" ]; then
+            case "$drives" in *"\"$drive\""*) ;; *) drives+="${drives:+, }\"$drive\"" ;; esac
+        fi
+        if [ -n "$command" ]; then
+            case "$detach" in *"$(cli_hint "$command")"*) ;; *) detach+="${detach:+ or }$(cli_hint "$command")" ;; esac
+        fi
+    done < <(host_folders)
+    [ -n "$missing" ] || return 0
+    echo -e "${RED}✗ D-cubby can't start: these folders it uses aren't there.${NC}" >&2
+    printf '%s' "$missing" >&2
+    if [ -n "$detach" ]; then
+        echo "(To stop using a watched folder or the backup folder instead: $detach)" >&2
+    fi
+    if [ -n "$drives" ]; then
+        case "$drives" in *,*) die "Connect the drives ($drives), then run: $retry" ;; esac
+        die "Connect the drive $drives, then run: $retry"
+    else die "If a folder is on a drive, connect the drive. Then run: $retry"; fi
+}
+
+# The email service an SMTP server belongs to, from its address: brevo, postmark, sendgrid,
+# mailgun, ses, resend, google, or other.
+email_provider_for() {  # email_provider_for HOST
+    case "$1" in
+        smtp-relay.brevo.com|smtp-relay.sendinblue.com) echo brevo ;;
+        smtp.postmarkapp.com) echo postmark ;;
+        smtp.sendgrid.net) echo sendgrid ;;
+        smtp.mailgun.org|smtp.eu.mailgun.org) echo mailgun ;;
+        email-smtp.*.amazonaws.com) echo ses ;;
+        smtp.resend.com) echo resend ;;
+        smtp.gmail.com) echo google ;;
+        *) echo other ;;
+    esac
+}
+
+# Fills in the server of a known email service, says where its login and password come from,
+# and sets SMTP_LOGIN_HINT and SMTP_PASSWORD_HINT for the questions. A login the service always
+# uses (SendGrid's "apikey", Resend's "resend") is filled in too. The port and encryption
+# become 587 and STARTTLS when the server changes; on the same server they're kept.
+email_provider_settings() {  # email_provider_settings PROVIDER
+    local provider="$1" region old_host="${SMTP_HOST:-}"
+    SMTP_LOGIN_HINT="SMTP login (empty if the server needs none)"
+    SMTP_PASSWORD_HINT="Password (hidden as you type)"
+    [ "$provider" = other ] && return 0
+    case "$provider" in
+        brevo)
+            SMTP_HOST=smtp-relay.brevo.com
+            echo "Brevo shows the login and the SMTP key under SMTP & API > SMTP. Use an SMTP key,"
+            echo "not an API key: an API key is for text messages, asked later if Events are on."
+            SMTP_LOGIN_HINT="SMTP login (from Brevo's SMTP page, often like 1a2b3c@smtp-brevo.com)"
+            SMTP_PASSWORD_HINT="SMTP key, not the API key (hidden as you type)" ;;
+        postmark)
+            SMTP_HOST=smtp.postmarkapp.com
+            echo "Postmark uses the Server API token (Servers > your server > API Tokens) as both"
+            echo "the login and the password."
+            SMTP_LOGIN_HINT="Server API token"
+            SMTP_PASSWORD_HINT="The same Server API token (hidden as you type)" ;;
+        sendgrid)
+            SMTP_HOST=smtp.sendgrid.net
+            echo "SendGrid's login is the word apikey; the password is an API key that may send mail."
+            SMTP_USERNAME=apikey
+            SMTP_LOGIN_HINT="SMTP login (always apikey)"
+            SMTP_PASSWORD_HINT="SendGrid API key (hidden as you type)" ;;
+        mailgun)
+            [ "${SMTP_HOST:-}" = smtp.eu.mailgun.org ] || SMTP_HOST=smtp.mailgun.org
+            choose SMTP_HOST "Mailgun region" "smtp.mailgun.org|US" "smtp.eu.mailgun.org|EU"
+            echo "Mailgun's SMTP login and password are under Sending > Domain settings > SMTP credentials."
+            SMTP_LOGIN_HINT="SMTP login (like postmaster@mg.example.org)"
+            SMTP_PASSWORD_HINT="SMTP password (hidden as you type)" ;;
+        ses)
+            region="${SMTP_HOST#email-smtp.}"; region="${region%.amazonaws.com}"
+            [ "$region" != "${SMTP_HOST:-}" ] && [ -n "$region" ] || region=us-east-1
+            ask region "AWS region of your Amazon SES account" "$region"
+            SMTP_HOST="email-smtp.${region}.amazonaws.com"
+            echo "Amazon SES needs SMTP credentials (SES > SMTP settings > Create SMTP credentials),"
+            echo "not an AWS access key."
+            SMTP_LOGIN_HINT="SMTP user name"
+            SMTP_PASSWORD_HINT="SMTP password (hidden as you type)" ;;
+        resend)
+            SMTP_HOST=smtp.resend.com
+            echo "Resend's login is the word resend; the password is an API key that may send mail."
+            SMTP_USERNAME=resend
+            SMTP_LOGIN_HINT="SMTP login (always resend)"
+            SMTP_PASSWORD_HINT="Resend API key (hidden as you type)" ;;
+        google)
+            SMTP_HOST=smtp.gmail.com
+            echo "Google needs an app password (Google Account > Security > App passwords), which"
+            echo "needs 2-Step Verification. Google limits how many messages an account may send a day."
+            SMTP_LOGIN_HINT="Google address (you@example.org)"
+            SMTP_PASSWORD_HINT="App password, not the account's password (hidden as you type)" ;;
+    esac
+    if [ "$SMTP_HOST" != "$old_host" ] || [ -z "${SMTP_PORT:-}" ]; then
+        SMTP_PORT=587; SMTP_TLS=starttls
+    fi
+}
+
 configure_smtp() {
     while true; do
         step "Email (optional)"
@@ -1263,13 +2231,47 @@ configure_smtp() {
             SMTP_HOST=""; SMTP_USERNAME=""; SMTP_PASSWORD=""; SMTP_FROM=""
             return
         fi
-        ask SMTP_HOST "SMTP server" "${SMTP_HOST:-}"
-        ask SMTP_PORT "Port (587 = STARTTLS, 465 = TLS)" "${SMTP_PORT:-587}"
-        local tls_default=starttls; [ "$SMTP_PORT" = 465 ] && tls_default=tls
-        SMTP_TLS="${SMTP_TLS:-$tls_default}"
-        choose SMTP_TLS "Encryption" "starttls|STARTTLS (usually port 587)" "tls|TLS (usually port 465)" "none|None (local relay only)"
-        ask SMTP_USERNAME "Username (empty if none)" "${SMTP_USERNAME:-}"
-        [ -n "$SMTP_USERNAME" ] && ask_secret SMTP_PASSWORD "Password"
+        local provider previous
+        provider="$(email_provider_for "${SMTP_HOST:-}")"; previous="$provider"
+        [ -n "${SMTP_HOST:-}" ] || provider=brevo
+        choose provider "Email service" \
+            "brevo|Brevo" "postmark|Postmark" "sendgrid|SendGrid" "mailgun|Mailgun" \
+            "ses|Amazon SES" "resend|Resend" "google|Google Workspace or Gmail" \
+            "other|Another SMTP server"
+        # Another service's login and password mean nothing to this one.
+        if [ -n "${SMTP_HOST:-}" ] && [ "$provider" != "$previous" ]; then
+            SMTP_USERNAME=""; SMTP_PASSWORD=""
+            [ "$provider" = other ] && SMTP_HOST=""
+        fi
+        email_provider_settings "$provider"
+        if [ "$provider" = other ]; then
+            ask SMTP_HOST "SMTP server" "${SMTP_HOST:-}"
+            ask SMTP_PORT "Port (587 = STARTTLS, 465 = TLS)" "${SMTP_PORT:-587}"
+            local tls_default=starttls; [ "$SMTP_PORT" = 465 ] && tls_default=tls
+            SMTP_TLS="${SMTP_TLS:-$tls_default}"
+            choose SMTP_TLS "Encryption" "starttls|STARTTLS (usually port 587)" "tls|TLS (usually port 465)" "none|None (local relay only)"
+        else
+            info "Server: ${SMTP_HOST}, port ${SMTP_PORT}, ${SMTP_TLS:-starttls}"
+        fi
+        case "$provider" in
+            sendgrid|resend) ;;
+            *) ask SMTP_USERNAME "$SMTP_LOGIN_HINT" "${SMTP_USERNAME:-}" ;;
+        esac
+        if [ -n "$SMTP_USERNAME" ]; then
+            ask_secret SMTP_PASSWORD "$SMTP_PASSWORD_HINT"
+            if [ -z "${SMTP_PASSWORD:-}" ]; then
+                [ "$INTERACTIVE" = true ] || die "SMTP_USERNAME is set, so SMTP_PASSWORD is needed too (for Brevo, an SMTP key)"
+                warn "A login needs its password: ${SMTP_PASSWORD_HINT% (hidden as you type)}."
+                continue
+            fi
+        else
+            [ "$provider" = other ] || {
+                [ "$INTERACTIVE" = true ] || die "$provider's email needs SMTP_USERNAME and SMTP_PASSWORD"
+                warn "This service needs a login."
+                continue
+            }
+            SMTP_PASSWORD=""
+        fi
         ask SMTP_FROM "From address (e.g. Acme Media <dam@example.org>)" "${SMTP_FROM:-}"
         [ -n "$SMTP_HOST" ] && [ -n "$SMTP_FROM" ] || die "SMTP needs a server and a From address"
         local to="$TEST_EMAIL"
@@ -1278,6 +2280,111 @@ configure_smtp() {
             [ -n "$to" ] || { warn "No address; skipping the email test."; return; }
         fi
         test_integration smtp -e "TO=$to" && return
+    done
+}
+
+# A whole number, asked again until it is one (or the installer stops, when not interactive).
+ask_number() {  # ask_number VAR "Question" default minimum
+    local var="$1" question="$2" default="$3" min="$4" value
+    while true; do
+        value="${!var:-$default}"
+        ask value "$question" "$value"
+        case "$value" in
+            ''|*[!0-9]*) ;;
+            *) if [ "$value" -ge "$min" ]; then printf -v "$var" '%s' "$value"; return; fi ;;
+        esac
+        [ "$INTERACTIVE" = true ] || die "$var must be a whole number, at least $min"
+        warn "Enter a whole number, at least $min."
+        printf -v "$var" '%s' ""
+    done
+}
+
+# Events: guests without an account send photos and videos, which are reviewed before they
+# join the library. Off unless turned on here.
+configure_events() {
+    step "Events (optional)"
+    echo "Guests without an account send photos and videos to an event from their phone's"
+    echo "browser, and Owners, Admins and Editors review them before they join the library."
+    echo "Guests confirm their email address or mobile number with a code, so Events need email,"
+    echo "text messages, or both. Publishing an event also needs a public HTTPS address."
+    local use=n; [ "${EVENTS_ENABLED:-false}" = true ] && use=y
+    if ! yes_no "Turn on Events?" "$use"; then
+        EVENTS_ENABLED=false
+        return
+    fi
+    EVENTS_ENABLED=true
+    ask_number EVENT_CONTACT_RETENTION_DAYS "Days to keep guests' email addresses and mobile numbers after an event closes" 30 0
+    ask_number EVENT_MIN_FREE_GB "Refuse guests' files while less than this much disk space would be left, in GB" 10 1
+    ask_number EVENT_CODES_PER_DAY "Most confirmation codes to send in a day, for all events together" 1000 1
+    configure_texts
+    if [ -z "${SMTP_HOST:-}" ] && [ -z "${SMS_PROVIDER:-}" ]; then
+        warn "Guests can't get a code yet: set up email or text messages too."
+    fi
+}
+
+# Text messages send Events' confirmation codes. Asked only while Events are on.
+configure_texts() {
+    [ "${EVENTS_ENABLED:-false}" = true ] || return 0
+    while true; do
+        step "Text messages (optional)"
+        echo "Events can text guests a code that confirms their mobile number. Without texts, guests"
+        echo "confirm their email address instead (if email is set up). You need an account with a"
+        echo "text provider and a number allowed to send texts: see"
+        echo "DOCUMENTATION/01-INSTALL/text-messages.md."
+        local provider="${SMS_PROVIDER:-none}" offered=false
+        if [ "$INTERACTIVE" = true ] && [ -z "${SMS_PROVIDER:-}" ] && [ "$(email_provider_for "${SMTP_HOST:-}")" = brevo ]; then
+            # The email's Brevo account can send texts too, with an API key of the same account.
+            echo "Email goes through Brevo, which can send the texts too."
+            yes_no "Send text messages through Brevo too?" y && { provider=brevo; offered=true; }
+        fi
+        [ "$offered" = true ] || \
+            choose provider "Text provider" "none|Off" "telnyx|Telnyx" "twilio|Twilio" "plivo|Plivo" "brevo|Brevo"
+        if [ "$provider" = none ]; then
+            SMS_PROVIDER=""; SMS_FROM=""; SMS_ACCOUNT_ID=""; SMS_API_KEY=""; SMS_API_SECRET=""
+            return
+        fi
+        # Another provider's keys mean nothing to this one.
+        [ "$provider" != "${SMS_PROVIDER:-}" ] && { SMS_ACCOUNT_ID=""; SMS_API_KEY=""; SMS_API_SECRET=""; }
+        SMS_PROVIDER="$provider"
+        case "$provider" in
+            telnyx)
+                ask SMS_FROM "Sending number, with the country code (e.g. +15551234567)" "${SMS_FROM:-}"
+                SMS_ACCOUNT_ID=""; SMS_API_KEY=""
+                ask_secret SMS_API_SECRET "Telnyx API key" ;;
+            twilio)
+                ask SMS_FROM "Sending number (e.g. +15551234567) or Messaging Service SID (MG…)" "${SMS_FROM:-}"
+                ask SMS_ACCOUNT_ID "Account SID (AC…)" "${SMS_ACCOUNT_ID:-}"
+                ask SMS_API_KEY "API key SID (SK…)" "${SMS_API_KEY:-}"
+                ask_secret SMS_API_SECRET "API key secret" ;;
+            plivo)
+                ask SMS_FROM "Sending number, with the country code (e.g. +15551234567)" "${SMS_FROM:-}"
+                ask SMS_ACCOUNT_ID "Auth ID" "${SMS_ACCOUNT_ID:-}"
+                SMS_API_KEY=""
+                ask_secret SMS_API_SECRET "Auth Token" ;;
+            brevo)
+                echo "Texts to the US and Canada go out only from a toll-free number Brevo has approved;"
+                echo "elsewhere a sender name of up to 11 letters and digits may do. Brevo's API key is"
+                echo "under SMTP & API > API keys: not the SMTP key that email uses."
+                ask SMS_FROM "Sender: toll-free number with the country code (e.g. +18005550100), or a name" "${SMS_FROM:-}"
+                SMS_ACCOUNT_ID=""; SMS_API_KEY=""
+                ask_secret SMS_API_SECRET "Brevo API key" ;;
+        esac
+        ask SMS_COUNTRY_CODES "Countries to text, by calling code, comma-separated (1 = US, Canada, Caribbean)" "${SMS_COUNTRY_CODES:-1}"
+        local missing=""
+        [ -n "${SMS_FROM:-}" ] || missing="$missing, sending number"
+        case "$provider" in telnyx|brevo) ;; *) [ -n "${SMS_ACCOUNT_ID:-}" ] || missing="$missing, account ID" ;; esac
+        [ "$provider" != twilio ] || [ -n "${SMS_API_KEY:-}" ] || missing="$missing, API key SID"
+        [ -n "${SMS_API_SECRET:-}" ] || missing="$missing, secret"
+        if [ -n "$missing" ]; then
+            [ "$INTERACTIVE" = true ] || die "Text messages need these settings too: ${missing#, }"
+            warn "Still needed: ${missing#, }"
+            continue
+        fi
+        local to="$TEST_MOBILE"
+        if [ "$RUN_TESTS" = true ]; then
+            ask to "Send a test text to (a mobile number with the country code; Enter to skip)" "$to"
+        fi
+        test_integration sms -e "TO=$to" && return
     done
 }
 
@@ -1343,11 +2450,16 @@ MIN_PASSPHRASE=12
 # server's own (its address, ports, folders, database password and tuning, and its backups:
 # the folder, passphrase and off-site bucket it was set up with).
 SERVER_KEYS="APP_VERSION APP_URL CADDY_SITE_ADDRESS CADDY_EXTRA_NAMES CADDY_DEFAULT_SNI CADDY_TLS RAILS_DISABLE_SSL HTTP_PORT HTTPS_PORT
-BONJOUR BONJOUR_NAME BONJOUR_INSTANCE COMPOSE_PROFILES POSTGRES_PASSWORD
+CLOUDFLARE_ORIGIN_CERT CLOUDFLARE_ORIGIN_KEY DROP_ADDRESS DROP_SITE TUNNEL_CONNECTOR
+BONJOUR BONJOUR_NAME BONJOUR_INSTANCE COMPOSE_PROFILES SERVER_HELPER POSTGRES_PASSWORD
 STORAGE_HOST_PATH WATCHED_MOUNTS WATCHED_FOLDER_KEEP_ORIGINALS BACKUP_HOST_PATH BACKUP_PASSPHRASE
 BACKUP_OFFSITE_ENDPOINT BACKUP_OFFSITE_REGION BACKUP_OFFSITE_BUCKET BACKUP_OFFSITE_PREFIX
 BACKUP_OFFSITE_ACCESS_KEY_ID BACKUP_OFFSITE_SECRET_ACCESS_KEY BACKUP_OFFSITE_FORCE_PATH_STYLE
 WEB_CONCURRENCY RAILS_MAX_THREADS JOB_CONCURRENCY"
+# Where the library's files are kept. A restore with --migrate-storage keeps this server's
+# (STORAGE_HOST_PATH, the folder, is in SERVER_KEYS already).
+STORAGE_KEYS="STORAGE_PROVIDER S3_ENDPOINT S3_REGION S3_BUCKET S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY S3_FORCE_PATH_STYLE
+S3_PUBLIC_ENDPOINT S3_DIRECT_UPLOADS"
 
 # What happens when the passphrase is lost. Shown whenever a passphrase is chosen.
 passphrase_warning() {
@@ -1527,7 +2639,7 @@ clear_offsite() {
 # Where off-site copies go, for people (no keys).
 offsite_location() {
     local host="${BACKUP_OFFSITE_ENDPOINT:-AWS S3}"
-    host="${host#*://}"; host="${host%%/*}"
+    host="$(without_credentials "$host")"; host="${host#*://}"; host="${host%%/*}"
     echo "$host: $BACKUP_OFFSITE_BUCKET/${BACKUP_OFFSITE_PREFIX:-d-cubby}"
 }
 
@@ -1648,6 +2760,18 @@ offsite_task() {
 
 list_backups() {
     local dir lines id created version assets files bytes where
+    if [ "$JSON" = true ]; then
+        if [ "$OFFSITE" = true ]; then
+            where="$(offsite_location)"
+            lines="$(offsite_task list -e FORMAT=json)" || die "Couldn't list the backups in $where."
+        else
+            dir="$(backup_dir)"
+            where="$dir"
+            lines="$(backup_tool "$dir" list-json)" || die "Couldn't read the backups in $dir."
+        fi
+        printf '{"location":%s,"backups":%s}\n' "$(json_string "$where")" "$lines"
+        return 0
+    fi
     if [ "$OFFSITE" = true ]; then
         where="$(offsite_location)"
         lines="$(offsite_task list)" || die "Couldn't list the backups in $where."
@@ -1673,6 +2797,29 @@ list_backups() {
     elif [ -n "$FROM_OPT" ]; then hint="$hint --from $dir"; fi
     echo ""
     echo "Restore one with: $hint"
+}
+
+# --show-backup --json: one backup, and this server's storage; with RESTORE_PASSPHRASE, also
+# where the backup's settings keep the files. Exits 2 when the passphrase doesn't open them.
+show_backup() {
+    local dir out status=0 id="${BACKUP_ID_OPT:-latest}"
+    if [ "$OFFSITE" = true ]; then
+        if [ -n "${RESTORE_PASSPHRASE:-}" ]; then
+            out="$(printf '%s\n' "$RESTORE_PASSPHRASE" | offsite_task show -e BACKUP_ID="$id")" || status=$?
+        else
+            out="$(offsite_task show -e BACKUP_ID="$id" < /dev/null)" || status=$?
+        fi
+    else
+        dir="$(backup_dir)"
+        if [ -n "${RESTORE_PASSPHRASE:-}" ]; then
+            out="$(printf '%s\n' "$RESTORE_PASSPHRASE" | backup_tool "$dir" show-json "$id")" || status=$?
+        else
+            out="$(backup_tool "$dir" show-json "$id" < /dev/null)" || status=$?
+        fi
+    fi
+    [ $status -ne 2 ] || exit 2
+    [ $status -eq 0 ] || die "Couldn't read backup $id. See: $(cli_hint list-backups)"
+    printf '%s\n' "$out"
 }
 
 # decrypt_settings DIR ID FILE — writes the backup's settings to FILE, asking for the backup
@@ -1702,12 +2849,148 @@ decrypt_settings() {
     return 1
 }
 
-# Takes the settings from FILE, except those that describe this server (SERVER_KEYS).
+# Takes the settings from FILE, except those that describe this server (SERVER_KEYS), and
+# its storage too when the library moves there (--migrate-storage).
 apply_restored_settings() {
-    local file="$1" key saved
-    for key in $SERVER_KEYS; do printf -v "__keep_$key" '%s' "${!key:-}"; done
+    local file="$1" key saved keep="$SERVER_KEYS"
+    [ "$MIGRATE_STORAGE" = true ] && keep="$keep $STORAGE_KEYS"
+    for key in $keep; do printf -v "__keep_$key" '%s' "${!key:-}"; done
     load_env_file "$file"
-    for key in $SERVER_KEYS; do saved="__keep_$key"; printf -v "$key" '%s' "${!saved}"; done
+    for key in $keep; do saved="__keep_$key"; printf -v "$key" '%s' "${!saved}"; done
+}
+
+# take_env_settings KEY... — unattended, the settings given in the environment win over
+# .env (only those set there; an empty value counts). A new endpoint without its own
+# path-style setting has it worked out again.
+take_env_settings() {
+    local key set
+    [ "$INTERACTIVE" = true ] && return 0
+    for key in "$@"; do
+        set="__envset_$key"
+        [ "${!set:-}" = 1 ] || continue
+        set="__env_$key"; printf -v "$key" '%s' "${!set}"
+    done
+    if [ "${__envset_BACKUP_OFFSITE_ENDPOINT:-}" = 1 ] && [ "${__envset_BACKUP_OFFSITE_FORCE_PATH_STYLE:-}" != 1 ]; then
+        BACKUP_OFFSITE_FORCE_PATH_STYLE=""
+    fi
+    if [ "${__envset_S3_ENDPOINT:-}" = 1 ] && [ "${__envset_S3_FORCE_PATH_STYLE:-}" != 1 ]; then S3_FORCE_PATH_STYLE=""; fi
+    return 0
+}
+
+# JSON for programs (--json): a string, or null when empty.
+json_string() {
+    local s="$1"
+    s="${s//\\/\\\\}"; s="${s//\"/\\\"}"
+    s="${s//$'\n'/\\n}"; s="${s//$'\r'/\\r}"; s="${s//$'\t'/\\t}"
+    printf '"%s"' "$s"
+}
+json_or_null() { if [ -n "$1" ]; then json_string "$1"; else printf null; fi; }
+json_bool() { if [ "$1" = true ]; then printf true; else printf false; fi; }
+
+# --status --json: this install, for programs (the Mac app). Never a secret.
+status_json() {
+    local running=false edition=community backups=false offsite=false provider=local
+    api_running && running=true
+    [ "${OPTIONAL_GEMS:-}" = sync ] && edition=licensed
+    [ -n "${BACKUP_HOST_PATH:-}" ] && [ -n "${BACKUP_PASSPHRASE:-}" ] && backups=true
+    [ -n "${BACKUP_OFFSITE_BUCKET:-}" ] && offsite=true
+    [ "${STORAGE_PROVIDER:-local}" = s3 ] && provider=s3
+    printf '{"home":%s,"version":%s,"edition":"%s","url":%s,"running":%s,' \
+        "$(json_string "$ROOT")" "$(json_or_null "${APP_VERSION:-}")" "$edition" "$(json_or_null "${APP_URL:-}")" "$running"
+    printf '"storage":%s,' "$(storage_json "$provider")"
+    printf '"helper":{"setting":%s,"running":%s},' "$(json_string "${SERVER_HELPER:-off}")" \
+        "$(if helper_on && helper_running; then echo true; else echo false; fi)"
+    printf '"backups":{"configured":%s,"folder":%s,"offsite":{"configured":%s,"location":%s}}}\n' \
+        "$backups" "$(json_or_null "${BACKUP_HOST_PATH:-}")" "$offsite" \
+        "$(if [ "$offsite" = true ]; then json_string "$(offsite_location)"; else printf null; fi)"
+}
+
+# Where the files are kept, field by field: a bucket's endpoint (null for AWS S3), name and
+# region, or the folder on the server's disk. Without a folder of its own, local storage is a
+# Docker volume: its name, and its folder where the host has one (storage_volume_path).
+storage_json() {
+    local endpoint="" bucket="" region="" path="" volume=""
+    if [ "$1" = s3 ]; then
+        endpoint="$(without_credentials "${S3_ENDPOINT:-}")"; bucket="${S3_BUCKET:-}"; region="${S3_REGION:-}"
+    elif [ -n "${STORAGE_HOST_PATH:-}" ]; then path="$STORAGE_HOST_PATH"
+    else volume="${PROJECT}_storage"; path="$(storage_volume_path "$volume")"; fi
+    printf '{"provider":"%s","description":%s,"endpoint":%s,"bucket":%s,"region":%s,"path":%s,"volume":%s}' \
+        "$1" "$(json_string "$(storage_description)")" "$(json_or_null "$endpoint")" "$(json_or_null "$bucket")" \
+        "$(json_or_null "$region")" "$(json_or_null "$path")" "$(json_or_null "$volume")"
+}
+
+# A Docker volume's folder on this computer. Nothing on a Mac or with Docker Desktop, whose
+# volumes are inside its virtual machine, or when Docker doesn't answer.
+storage_volume_path() {
+    is_macos && return 0
+    case "$(docker info -f '{{.OperatingSystem}}' 2>/dev/null)" in ''|*"Docker Desktop"*) return 0 ;; esac
+    docker volume inspect -f '{{.Mountpoint}}' "$1" 2>/dev/null || true
+}
+
+# A URL without the user name and password it may hold (https://key:secret@host).
+without_credentials() {
+    case "$1" in
+        *://*@*) echo "${1%%://*}://${1##*@}" ;;
+        *) echo "${1##*@}" ;;
+    esac
+}
+
+# Where the files are kept, by the storage settings now loaded: "the server's disk" or
+# "bucket NAME at HOST" ("bare": without the disk's folder, for another server's settings).
+# storage_identity says the same for comparing two sets of settings.
+storage_description() {
+    local host
+    if [ "${STORAGE_PROVIDER:-local}" = s3 ]; then
+        host="$(without_credentials "${S3_ENDPOINT:-}")"; host="${host#*://}"; host="${host%%/*}"
+        if [ -n "$host" ]; then echo "bucket ${S3_BUCKET:-?} at $host"; else echo "bucket ${S3_BUCKET:-?} on AWS S3"; fi
+    else
+        if [ "${1:-}" = bare ] || [ -z "${STORAGE_HOST_PATH:-}" ]; then echo "the server's disk"
+        else echo "the server's disk ($STORAGE_HOST_PATH)"; fi
+    fi
+}
+storage_identity() {
+    if [ "${STORAGE_PROVIDER:-local}" = s3 ]; then echo "s3 ${S3_ENDPOINT:-} ${S3_BUCKET:-}"; else echo local; fi
+}
+
+# Decides, before anything changes, whether the restored library moves into this server's
+# storage (sets MIGRATE_STORAGE), and checks that storage works when it does.
+# choose_restore_storage BACKUP_PROVIDER [SETTINGS_FILE]: the kind of storage the backup's
+# files were in (local or s3), and its settings when they're being restored.
+choose_restore_storage() {
+    local theirs="$1" settings_file="${2:-}" here there choice=backup
+    here="$(storage_description)"
+    if [ "$MIGRATE_STORAGE" != true ] && [ -n "$settings_file" ]; then
+        # The backup's settings would bring its storage back. Ask, when it isn't this server's.
+        [ "$( (load_env_file "$settings_file"; storage_identity) )" != "$(storage_identity)" ] || return 0
+        [ "$INTERACTIVE" = true ] || return 0
+        there="$( (load_env_file "$settings_file"; storage_description bare) )"
+        echo ""
+        echo "The backup's files were kept in ${there}; this server is set up to keep them in ${here}."
+        choose choice "Where should the restored library keep its files?" \
+            "backup|In ${there}, as before (the files stay where they are)" \
+            "here|In ${here} (copies every file there from the backup)"
+        [ "$choice" = here ] && MIGRATE_STORAGE=true
+    elif [ "$MIGRATE_STORAGE" != true ] && [ -n "$theirs" ] && [ "$theirs" != "${STORAGE_PROVIDER:-local}" ]; then
+        # Without the backup's settings, the library comes back into this server's storage;
+        # files that were in another kind of storage have to move there.
+        echo ""
+        echo "The backup's files were kept in $( [ "$theirs" = s3 ] && echo "an S3 bucket" || echo "a server's disk" );"
+        echo "this server keeps them in ${here}."
+        if [ "$INTERACTIVE" = true ]; then
+            yes_no "Move the library into ${here}? (copies every file there from the backup)" y || die "Nothing changed."
+            MIGRATE_STORAGE=true
+        else
+            die "Add --migrate-storage to move the library into this server's storage. Nothing changed."
+        fi
+    fi
+    [ "$MIGRATE_STORAGE" = true ] || return 0
+
+    echo ""
+    echo -e "${BOLD}The library moves into ${here}.${NC} Every stored file is copied there from the"
+    echo "backup, and this server keeps its storage settings. The storage the files were in"
+    echo "before isn't changed or emptied: once you've checked the library, empty it yourself."
+    info "Testing this server's storage…"
+    run_check storage || die "This server's storage doesn't work (see above). Change it with $(cli_hint reconfigure) --specify, then restore again. Nothing changed."
 }
 
 # Downloads a backup from the off-site bucket into the backup folder (or --from DIR), so
@@ -1730,7 +3013,8 @@ pull_offsite() {
 }
 
 restore_backup() {
-    local dir details id created version assets files has_settings with_settings=false safety=false answer settings_file=""
+    local dir details id created version assets files has_settings backup_storage with_settings=false safety=false answer settings_file=""
+    local migrate_env=()
     if [ "$OFFSITE" = true ]; then pull_offsite; fi
     dir="$(backup_dir)"
     details="$(backup_tool "$dir" show "${BACKUP_ID_OPT:-latest}")" || die "Couldn't read that backup. See: $(cli_hint list-backups)"
@@ -1740,6 +3024,7 @@ restore_backup() {
     assets="$(printf '%s\n' "$details" | sed -n 's/^ASSETS=//p')"
     files="$(printf '%s\n' "$details" | sed -n 's/^FILES=//p')"
     has_settings="$(printf '%s\n' "$details" | sed -n 's/^SETTINGS=//p')"
+    backup_storage="$(printf '%s\n' "$details" | sed -n 's/^STORAGE=//p')"
 
     step "Restore backup $id"
     created="${created%Z}"
@@ -1765,7 +3050,8 @@ restore_backup() {
         echo ""
         echo "The backup also holds D-cubby's settings, encrypted with the backup passphrase: email,"
         echo "file storage (S3), AI, face detection, the license and the sign-in keys. Restore them"
-        echo "on a new server. This server keeps its own address, ports, folders and database password."
+        echo "on a new server. This server keeps its own address, ports, folders and database password"
+        echo "(and its storage, with --migrate-storage)."
         yes_no "Restore those settings too? (asks for the backup passphrase)" n && with_settings=true
     fi
     if [ "$with_settings" = true ]; then
@@ -1774,6 +3060,9 @@ restore_backup() {
         settings_file="$WORK_DIR/settings.env"
         decrypt_settings "$dir" "$id" "$settings_file" || with_settings=false
     fi
+    if [ "$with_settings" = true ]; then choose_restore_storage "$backup_storage" "$settings_file"
+    else choose_restore_storage "$backup_storage"; fi
+    [ "$MIGRATE_STORAGE" = true ] && migrate_env=(-e MIGRATE_STORAGE=1)
 
     if [ -n "${BACKUP_HOST_PATH:-}" ] && api_running; then
         if [ "$INTERACTIVE" != true ] || yes_no "First back up the library as it is now, so you can go back to it?" y; then safety=true; fi
@@ -1795,21 +3084,31 @@ restore_backup() {
         cp "$ENV_FILE" "$ENV_FILE.bak"; chmod 600 "$ENV_FILE.bak"
         write_env_file "$ENV_FILE"
         write_override
-        ok "Settings restored from the backup (the old ones are in .env.bak). This server kept its address, ports, folders and database password."
+        ok "Settings restored from the backup (the old ones are in .env.bak). This server kept its address, ports, folders and database password$( [ "$MIGRATE_STORAGE" = true ] && echo ", and its storage")."
     fi
 
+    check_host_folders "the same restore again"
     step "Restoring"
+    DIE_STATUS=3  # from here, a failure leaves D-cubby stopped
     dc "$ENV_FILE" stop api worker
     dc "$ENV_FILE" up -d postgres
     wait_healthy postgres 120 || die "The database didn't start. See: docker compose logs postgres"
     if ! dc "$ENV_FILE" run --rm --no-deps -T -v "$dir:/restore:ro" -e RESTORE_FROM=/restore -e BACKUP_ID="$id" \
-        -e RAILS_LOG_LEVEL=warn api bin/rails d_cubby:backup:restore 2> >(drop_compose_noise); then
-        die "The restore stopped (see above). D-cubby is stopped, and its database may be incomplete: fix the problem, then run $(cli_hint restore) again."
+        ${migrate_env[@]+"${migrate_env[@]}"} -e RAILS_LOG_LEVEL=warn api bin/rails d_cubby:backup:restore 2> >(drop_compose_noise); then
+        die "The restore stopped (see above). D-cubby is stopped, and its database may be incomplete: fix the problem, then run the same restore again."
     fi
     start_stack
+    DIE_STATUS=1
     echo ""
     ok "Restored backup $id. D-cubby is running at ${BOLD}${APP_URL}${NC}"
     if [ "$with_settings" = true ]; then echo "  Test the restored settings with: $(cli_hint check)"; fi
+    if [ "$MIGRATE_STORAGE" = true ]; then
+        echo "  The library's files are now in $(storage_description)."
+        if [ "${STORAGE_PROVIDER:-local}" = s3 ]; then
+            echo "  For uploads straight to the bucket, it needs a CORS rule for ${APP_URL}: $(cli_hint check) shows it."
+        fi
+        echo "  The storage they were in before is unchanged: empty it once you've checked the library."
+    fi
 }
 
 # The last few characters of a license key, to tell keys apart without showing them.
@@ -1903,6 +3202,7 @@ choose_edition() {
         if is_private && [ -n "$DAM_SYNC_LICENSE" ] && ! license_format_ok "$DAM_SYNC_LICENSE"; then
             die "DAM_SYNC_LICENSE doesn't look like a license key (it starts with DCUBBY1.)"
         fi
+        if is_private && ! licensed_version_ok; then die "$LICENSED_VERSION_HELP"; fi
         return
     fi
     step "Edition"
@@ -1918,6 +3218,8 @@ choose_edition() {
     choose edition "Which edition are you installing?" \
         "community|Community Edition (free for noncommercial use)" \
         "licensed|Licensed Edition (business use, and sync with the D-cubby Mac app)"
+    # Checked before the key and the other questions, so nobody answers them for nothing.
+    if [ "$edition" = licensed ] && ! licensed_version_ok; then die "$LICENSED_VERSION_HELP"; fi
     if [ "$edition" = licensed ] && ask_license_key; then
         OPTIONAL_GEMS=sync
         ok "Licensed Edition."
@@ -1932,11 +3234,18 @@ choose_edition() {
 licensed_image_failed() {
     [ "$INTERACTIVE" = true ] || exit 1
     local next=retry
-    choose next "The licensed image couldn't be downloaded. What now?" \
-        "retry|Try again" \
-        "key|Enter another license key" \
-        "community|Continue with the Community Edition" \
-        "stop|Stop (nothing is saved)"
+    if ! licensed_version_ok; then  # trying again or another key can't help
+        next=stop
+        choose next "What now?" \
+            "community|Continue with the Community Edition" \
+            "stop|Stop (nothing is saved)"
+    else
+        choose next "The licensed image couldn't be downloaded. What now?" \
+            "retry|Try again" \
+            "key|Enter another license key" \
+            "community|Continue with the Community Edition" \
+            "stop|Stop (nothing is saved)"
+    fi
     case "$next" in
         retry) return 0 ;;
         key) ask_license_key && return 0 ;;
@@ -1963,13 +3272,15 @@ all_settings() {
 # --reconfigure --specify: a list of the groups of settings, with what each is set to now.
 # Only the chosen group's questions are asked; then another group, or done.
 specify_settings() {
-    local group storage backups email ai faces watched
+    local group storage backups email ai faces watched events
     while true; do
         storage="this server's disk${STORAGE_HOST_PATH:+ ($STORAGE_HOST_PATH)}"
         [ "${STORAGE_PROVIDER:-local}" = s3 ] && storage="S3 bucket ${S3_BUCKET:-}"
         backups="off"
         [ -n "${BACKUP_HOST_PATH:-}" ] && backups="$BACKUP_HOST_PATH${BACKUP_OFFSITE_BUCKET:+, off-site copy}"
         email="${SMTP_HOST:-not set up}"
+        events="off"
+        [ "${EVENTS_ENABLED:-false}" = true ] && events="on, text messages ${SMS_PROVIDER:-off}"
         ai="off"; [ -n "${DAM_AI_PROVIDER:-}" ] && ai="$DAM_AI_PROVIDER"
         faces="off"; [ "${DAM_FACE_DETECTION_ENABLED:-false}" = true ] && faces="on"
         watched="none"
@@ -1984,6 +3295,7 @@ specify_settings() {
             "watched|Watched folders — $watched" \
             "backups|Backups and the off-site copy — $backups" \
             "email|Email (SMTP) — $email" \
+            "events|Events — $events" \
             "ai|AI tagging — $ai" \
             "faces|Face detection — $faces"
         case "$group" in
@@ -1994,6 +3306,7 @@ specify_settings() {
             watched) configure_watched ;;
             backups) configure_backups ;;
             email) configure_smtp ;;
+            events) configure_events ;;
             ai) configure_ai ;;
             faces) configure_faces ;;
         esac
@@ -2009,6 +3322,7 @@ review() {
         value="${!key:-}"
         [ -z "$value" ] && continue
         if is_secret "$key"; then value="$(mask "$value")"; fi
+        [ "$key" = CLOUDFLARE_ORIGIN_CERT ] && value="$(origin_cert_summary)"
         printf "  %-26s %s\n" "$key" "$value"
     done
     local question="Save these settings?"
@@ -2112,6 +3426,32 @@ save_local_ca() {
     dc "$ENV_FILE" up -d --remove-orphans 2> >(drop_compose_noise)
 }
 
+# Before the stack starts, behind Cloudflare: put the Origin Certificate and key from .env
+# into the caddy_data volume when they differ. Returns 0 when Caddy must restart to use them.
+# After a switch away from Cloudflare, deletes them from the volume instead.
+sync_origin_cert() {
+    local out
+    if [ "${CADDY_TLS:-}" != cloudflare ]; then
+        [ "$REMOVE_ORIGIN" = true ] && caddy_sh "rm -f $ORIGIN_DIR/origin.crt $ORIGIN_DIR/origin.key" >/dev/null
+        return 1
+    fi
+    [ -n "${CLOUDFLARE_ORIGIN_CERT:-}" ] && [ -n "${CLOUDFLARE_ORIGIN_KEY:-}" ] ||
+        die "Behind Cloudflare, .env needs the Origin Certificate and its key: run $(cli_hint reconfigure)."
+    out="$(printf '%s\n%s\n' "$CLOUDFLARE_ORIGIN_CERT" "$CLOUDFLARE_ORIGIN_KEY" | caddy_sh "
+        set -e
+        read -r cert; read -r key
+        t=\$(mktemp -d)
+        printf '%s' \"\$cert\" | base64 -d > \"\$t/origin.crt\"
+        printf '%s' \"\$key\" | base64 -d > \"\$t/origin.key\"
+        if cmp -s \"\$t/origin.crt\" $ORIGIN_DIR/origin.crt && cmp -s \"\$t/origin.key\" $ORIGIN_DIR/origin.key; then exit 0; fi
+        mkdir -p $ORIGIN_DIR
+        chmod 700 $ORIGIN_DIR
+        cp \"\$t/origin.crt\" \"\$t/origin.key\" $ORIGIN_DIR/
+        chmod 600 $ORIGIN_DIR/origin.key
+        echo replaced")" || die "Couldn't put the Origin Certificate into Caddy's data."
+    [ "$out" = replaced ]
+}
+
 # How to trust the authority: printed after installs that use LAN HTTPS.
 ca_cert_hint() {
     [ "${CADDY_TLS:-}" = internal ] || return 0
@@ -2127,10 +3467,13 @@ ca_cert_hint() {
 }
 
 start_stack() {
+    check_host_folders
     step "Starting D-cubby"
     prepare_images
     local restart_caddy=false
     sync_local_ca && restart_caddy=true
+    sync_origin_cert && restart_caddy=true
+    if helper_on; then prepare_helper_dir; fi
     dc "$ENV_FILE" up -d --remove-orphans
     [ "$restart_caddy" = true ] && dc "$ENV_FILE" restart caddy 2> >(drop_compose_noise)
     info "Waiting for the app to be ready (first start creates the database)…"
@@ -2143,9 +3486,13 @@ start_stack() {
     done
     save_local_ca
     apply_bonjour
+    apply_helper
     if [ "$RAILS_DISABLE_SSL" = true ]; then
         if curl -fsS -o /dev/null "http://127.0.0.1:${HTTP_PORT}/health" 2>/dev/null; then ok "Reachable through the proxy on port $HTTP_PORT"
         else warn "The proxy on port $HTTP_PORT didn't answer from this machine; check a firewall."; fi
+    elif [ "${CADDY_TLS:-}" = tunnel ]; then
+        if curl -fsS -o /dev/null "http://127.0.0.1:${HTTP_PORT}/health" 2>/dev/null; then ok "Ready for the tunnel at $(tunnel_service)"
+        else warn "D-cubby didn't answer at http://localhost:$HTTP_PORT, so the tunnel can't reach it at $(tunnel_service)."; fi
     fi
 }
 
@@ -2413,15 +3760,29 @@ check_existing_data() {
 # Main
 # ---------------------------------------------------------------------------------------
 # The word art greets a first install; other runs get the plain title.
-if [ "$MODE" = install ] && [ ! -f "$ENV_FILE" ]; then
+if [ -n "${DCUBBY_DOCKER_GROUP:-}" ]; then
+    unset DCUBBY_DOCKER_GROUP  # started again by rerun_in_docker_group: already greeted
+elif [ "$MODE" = install ] && [ ! -f "$ENV_FILE" ]; then
     banner
     beta_notice
     if [ "$INTERACTIVE" = true ]; then
         yes_no "Continue installing the D-cubby beta?" y || { info "Nothing was installed."; exit 0; }
     fi
+elif [ "$JSON" = true ]; then
+    banner plain >&2  # stdout carries only the JSON
+elif [ "$MODE" = check-folders ]; then
+    :  # asked before every dcubby start: says something only when a folder is missing
 else
     banner plain
     [ "$MODE" = upgrade ] && beta_notice short
+fi
+
+# --check-folders: are the folders D-cubby uses there? dcubby start and restart ask first.
+if [ "$MODE" = check-folders ]; then
+    [ -f "$ENV_FILE" ] || die "D-cubby isn't installed here (no .env). Install it first: $(cli_hint install)"
+    load_env_file "$ENV_FILE"
+    check_host_folders
+    exit 0
 fi
 
 # --ca-cert FILE: the LAN HTTPS root certificate, for computers to trust.
@@ -2462,6 +3823,10 @@ if [ "$MODE" = check ]; then
         if [ -n "$TEST_EMAIL" ]; then run_check smtp -e "TO=$TEST_EMAIL" || status=1
         else echo "SKIP smtp: pass --test-email you@example.org to send a test email"; fi
     fi
+    if [ -n "${SMS_PROVIDER:-}" ]; then
+        run_check sms -e "TO=$TEST_MOBILE" || status=1
+        [ -n "$TEST_MOBILE" ] || echo "     (pass --test-mobile +15551234567 to send a test text)"
+    fi
     [ -n "${DAM_AI_PROVIDER:-}" ] && { run_check ai || status=1; }
     [ "${DAM_FACE_DETECTION_ENABLED:-false}" = true ] && { run_check faces || status=1; }
     [ -n "${BACKUP_HOST_PATH:-}" ] && { run_check backups || status=1; }
@@ -2477,6 +3842,11 @@ if [ "$MODE" = check ]; then
             echo "FAIL https: Caddy has no certificate authority yet (is D-cubby running?)"; status=1
         fi
     fi
+    [ "${CADDY_TLS:-}" = cloudflare ] && { run_check cloudflare || status=1; }
+    if [ "${CADDY_TLS:-}" = tunnel ]; then
+        run_check tunnel || status=1
+        tunnel_port_check || status=1
+    fi
     if [ "${BONJOUR:-}" = on ]; then
         name="${BONJOUR_NAME:-dcubby.local}"
         is_macos && name="$(mac_local_name)"
@@ -2488,6 +3858,11 @@ if [ "$MODE" = check ]; then
         else
             echo "FAIL bonjour: the announcement isn't running (start D-cubby with $(cli_hint start))"; status=1
         fi
+    fi
+    if helper_on; then
+        if helper_running; then echo "OK   helper: the server helper is running (the D-cubby Mac app can manage this server)"
+        elif [ "$SERVER_HELPER" = manual ]; then echo "FAIL helper: the server helper isn't running (start it: dcubby helper run)"; status=1
+        else echo "FAIL helper: the server helper isn't running (start it again: dcubby helper on)"; status=1; fi
     fi
     if [ $status -eq 0 ]; then ok "All configured integrations work."; else die "Some checks failed (see above)."; fi
     exit 0
@@ -2531,7 +3906,8 @@ fi
 # Backups: --backups sets them up (then restarts D-cubby so its containers see the folder),
 # --backup-offsite sets up only the off-site copy, --backup makes one now, --list-backups
 # lists them and --restore puts one back.
-if [ "$MODE" = backups ] || [ "$MODE" = backup-offsite ] || [ "$MODE" = backup ] || [ "$MODE" = list-backups ] || [ "$MODE" = restore ]; then
+if [ "$MODE" = backups ] || [ "$MODE" = backup-offsite ] || [ "$MODE" = backup ] || [ "$MODE" = list-backups ] || [ "$MODE" = restore ] \
+    || [ "$MODE" = show-backup ] || [ "$MODE" = status ]; then
     [ -f "$ENV_FILE" ] || die "D-cubby isn't installed here (no .env). On a new server, install it first ($(cli_hint install)), then restore."
     load_env_file "$ENV_FILE"
     [ -n "$SHELL_OPTIONAL_GEMS" ] && OPTIONAL_GEMS="$SHELL_OPTIONAL_GEMS"
@@ -2540,16 +3916,24 @@ if [ "$MODE" = backups ] || [ "$MODE" = backup-offsite ] || [ "$MODE" = backup ]
     case "$MODE" in
         backup) make_backup ;;
         list-backups) list_backups ;;
+        show-backup) show_backup ;;
+        status) status_json ;;
         restore) preflight; restore_backup ;;
         backups|backup-offsite)
-            [ "$INTERACTIVE" = true ] || die "Setting up backups asks questions: run it in a terminal."
             preflight
             before="$(backup_settings)"
             if [ "$MODE" = backups ]; then
+                take_env_settings BACKUP_HOST_PATH BACKUP_PASSPHRASE
                 configure_backups
             else
                 [ -n "${BACKUP_HOST_PATH:-}" ] || die "Each backup is made in a folder on this server, then copied off-site. Set up backups first: $(cli_hint backups)"
-                configure_offsite
+                if [ "$OFFSITE_OFF" = true ]; then
+                    clear_offsite
+                else
+                    take_env_settings BACKUP_OFFSITE_ENDPOINT BACKUP_OFFSITE_REGION BACKUP_OFFSITE_BUCKET BACKUP_OFFSITE_PREFIX \
+                        BACKUP_OFFSITE_ACCESS_KEY_ID BACKUP_OFFSITE_SECRET_ACCESS_KEY BACKUP_OFFSITE_FORCE_PATH_STYLE
+                    configure_offsite
+                fi
             fi
             if [ "$(backup_settings)" = "$before" ]; then
                 ok "Nothing changed."
@@ -2569,6 +3953,95 @@ if [ "$MODE" = backups ] || [ "$MODE" = backup-offsite ] || [ "$MODE" = backup ]
                 ok "Backups are off. Backups already made stay in their folder."
             fi
             ;;
+    esac
+    exit 0
+fi
+
+# --storage changes where new files are stored. Files already in the library stay where they
+# are: a restore with --migrate-storage moves them (from a backup made before the change).
+if [ "$MODE" = storage ]; then
+    [ -f "$ENV_FILE" ] || die "D-cubby isn't installed here (no .env). Install it first: $(cli_hint install)"
+    load_env_file "$ENV_FILE"
+    [ -n "$SHELL_OPTIONAL_GEMS" ] && OPTIONAL_GEMS="$SHELL_OPTIONAL_GEMS"
+    [ -n "$VERSION_OPT" ] && APP_VERSION="$VERSION_OPT"
+    APP_VERSION="${APP_VERSION:-latest}"
+    preflight
+    storage_settings() { local key; for key in $STORAGE_KEYS STORAGE_HOST_PATH; do printf '%s|' "${!key:-}"; done; }
+    before="$(storage_settings)"
+    was="$(storage_description)"
+    # shellcheck disable=SC2086  # STORAGE_KEYS is a list of names
+    take_env_settings $STORAGE_KEYS STORAGE_HOST_PATH
+    configure_storage
+    if [ "$(storage_settings)" = "$before" ]; then
+        ok "Nothing changed."
+        exit 0
+    fi
+    echo ""
+    echo -e "${BOLD}New files will go to $(storage_description).${NC} Files already in the library stay in"
+    echo "$was, and D-cubby may not open them until they're moved. Move them right after this"
+    echo "change: restore a backup made before it with $(cli_hint restore) --migrate-storage."
+    if [ "$INTERACTIVE" = true ]; then
+        yes_no "Change where files are stored?" n || die "Nothing changed."
+    elif [ "$ASSUME_YES" != true ]; then
+        die "Refusing to change the storage without --yes (non-interactive mode). Nothing changed."
+    fi
+    cp "$ENV_FILE" "$ENV_FILE.bak"; chmod 600 "$ENV_FILE.bak"
+    write_env_file "$ENV_FILE"
+    write_override
+    ok "Settings saved to .env (the old ones are in .env.bak)."
+    [ "$START" = true ] || { info "Restart D-cubby to use them: docker compose up -d"; exit 0; }
+    start_stack
+    echo ""
+    ok "New files go to $(storage_description)."
+    echo "  Move the library's files there: $(cli_hint restore) --migrate-storage"
+    exit 0
+fi
+
+# --helper on|off turns the server helper on or off (see "Server helper" above).
+if [ "$MODE" = helper ]; then
+    [ -f "$ENV_FILE" ] || die "D-cubby isn't installed here (no .env). Install it first: $(cli_hint install)"
+    load_env_file "$ENV_FILE"
+    [ -n "$SHELL_OPTIONAL_GEMS" ] && OPTIONAL_GEMS="$SHELL_OPTIONAL_GEMS"
+    [ -n "$VERSION_OPT" ] && APP_VERSION="$VERSION_OPT"
+    APP_VERSION="${APP_VERSION:-latest}"
+    case "$HELPER_OPT" in
+        on)
+            is_private || die "The server helper comes with the Licensed Edition (it lets the D-cubby Mac app manage this server). Add a license first: dcubby license add KEY"
+            if [ "$NO_AGENT" = true ]; then
+                new_helper=manual
+            else
+                [ -n "${DCUBBY_SELF:-}" ] || die "Turn the server helper on with dcubby: dcubby helper on"
+                if ! is_macos; then
+                    command -v systemctl >/dev/null 2>&1 ||
+                        die "No systemd here to keep the helper running. Use --no-agent and keep dcubby helper run running yourself."
+                    case "$(id -u)" in 0|1000) ;; *)
+                        die "On Linux the helper runs as root or as uid 1000 (the app's account), to share its folder with D-cubby. Run it with sudo, or use --no-agent and run dcubby helper run as one of those." ;;
+                    esac
+                fi
+                new_helper=on
+            fi
+            ;;
+        off) new_helper=off ;;
+        *) die "--helper is on or off" ;;
+    esac
+    if [ "${SERVER_HELPER:-off}" = "$new_helper" ]; then
+        apply_helper
+        ok "Nothing changed: the server helper is already $new_helper."
+        exit 0
+    fi
+    preflight
+    SERVER_HELPER="$new_helper"
+    helper_on && prepare_helper_dir
+    cp "$ENV_FILE" "$ENV_FILE.bak"; chmod 600 "$ENV_FILE.bak"
+    write_env_file "$ENV_FILE"
+    write_override
+    ok "Settings saved to .env."
+    if [ "$START" = true ]; then start_stack; else apply_helper; info "Restart D-cubby to use them: docker compose up -d"; fi
+    echo ""
+    case "$SERVER_HELPER" in
+        on) ok "The server helper is on: sign in to the D-cubby Mac app as the owner to manage this server's backups." ;;
+        manual) ok "The server helper is on. Keep it running yourself: dcubby helper run" ;;
+        off) ok "The server helper is off: the Mac app can no longer manage this server." ;;
     esac
     exit 0
 fi
@@ -2608,6 +4081,9 @@ if [ "$MODE" = upgrade ] || [ "$MODE" = license ] || [ "$MODE" = remove-license 
         ok "License key ending in $(license_tail "$DAM_SYNC_LICENSE")${summary:+ ($summary)}."
     fi
     APP_VERSION="${APP_VERSION:-latest}"
+    # A folder that isn't there would stop D-cubby from starting after the change: say so
+    # before changing anything.
+    [ "$START" = true ] && check_host_folders "the same command again"
     # Nothing is saved until the images are ready, so a refused key or failed download
     # leaves this install as it was.
     prepare_images
@@ -2661,6 +4137,7 @@ if [ -n "$LICENSE_OPT" ]; then
     license_format_ok "$LICENSE_OPT" || die "That doesn't look like a license key (it starts with DCUBBY1.)."
     DAM_SYNC_LICENSE="$LICENSE_OPT"; OPTIONAL_GEMS=sync
 fi
+normalize_bonjour
 
 # Non-interactive: environment variables win over .env values. They're already exported
 # into this shell, so only fill in defaults here.
@@ -2698,6 +4175,7 @@ else
     configure_watched
     configure_backups
     configure_smtp
+    configure_events
     configure_ai
     configure_faces
 fi
@@ -2724,6 +4202,9 @@ start_stack
 echo ""
 ok "D-cubby is running at ${BOLD}${APP_URL}${NC}"
 ca_cert_hint
+cloudflare_steps
+tunnel_steps
+tunnel_site_check
 if [ "$RAILS_DISABLE_SSL" = true ]; then
     echo "  Open it by typing the whole address, http:// included, then bookmark it."
 fi

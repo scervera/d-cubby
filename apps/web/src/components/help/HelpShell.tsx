@@ -23,7 +23,7 @@ export default function HelpShell({
   const { ready } = useRequireAuth()
   if (!ready) return <PageSpinner />
   return (
-    <SharedLayout currentPage="help" showAssetCategories={false}>
+    <SharedLayout currentPage="help">
       <div className="mx-auto w-full max-w-3xl space-y-6">
         {before}
         <PageHeader title={title} description={description} />

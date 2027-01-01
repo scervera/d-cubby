@@ -83,6 +83,7 @@
     "title": "Come connettersi",
     "address": "Indirizzo di rete",
     "signIn": "Accedi con la tua email e una <link>password per app</link>, non con la password del tuo account.",
+    "sizeLimit": "Tramite Cloudflare, ogni file rilasciato può arrivare a {mb} MB. Carica i file più grandi nell’app web o nell’app per Mac.",
     "trust": "Ogni computer deve prima considerare attendibile il certificato di questo server: <trust>scaricalo qui</trust>, una volta per computer.",
     "macTitle": "Mac (Finder)",
     "mac": "Scegli <b>Vai → Connessione al server…</b>, incolla l'indirizzo e fai clic su <b>Connetti</b>.",
@@ -115,6 +116,24 @@
     "empty": "Nessuna notifica",
     "emptyHint": "Qui sono elencati i problemi di importazione dei file di questa cartella.",
     "unread": "da leggere"
+  },
+  "quarantine": {
+    "badge": "{count, plural, one {# non importato} other {# non importati}}",
+    "title": "Rilasci in rete non importati",
+    "intro": "D-cubby non è riuscito a importare questi elementi. Si trovano nella cartella \"⚠️ Not imported\" del tuo rilascio in rete, da cui puoi riprenderli. Nulla viene eliminato se non lo elimini tu.",
+    "introAdmin": "D-cubby non è riuscito a importare questi elementi. Ognuno si trova nella cartella \"⚠️ Not imported\" di chi lo ha rilasciato. Nulla viene eliminato se qualcuno non lo elimina.",
+    "empty": "Non c'è nulla. Tutto ciò che è stato rilasciato è stato importato.",
+    "unknownUser": "Account eliminato",
+    "delete": "Elimina definitivamente",
+    "deleteNamed": "Elimina {name} definitivamente",
+    "confirmDelete": "Eliminare \"{name}\" definitivamente? L'operazione non può essere annullata. Se ti serve, assicurati che l'originale sia altrove.",
+    "loadFailed": "Impossibile caricare l'elenco",
+    "deleteFailed": "Impossibile eliminare l'elemento",
+    "advice": {
+      "iwork": "Questo documento è salvato come cartella. Aprilo in Pages, Numbers o Keynote, scegli File > Avanzate > Cambia tipo di file > File singolo, salvalo e rilascialo di nuovo.",
+      "pixelmator": "Questo documento è salvato come cartella. Esportalo da Pixelmator come file Photoshop (PSD) e rilascia quello.",
+      "file": "D-cubby non supporta questo tipo di file, oppure il file è danneggiato."
+    }
   },
   "toasts": {
     "loadFailed": "Impossibile caricare le cartelle monitorate",

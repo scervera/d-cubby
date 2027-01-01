@@ -1,15 +1,15 @@
 'use client'
 
-import React, { useState, useRef } from 'react'
+import React, { useEffect, useState, useRef } from 'react'
 import { XMarkIcon, CloudArrowUpIcon, DocumentIcon, PhotoIcon, VideoCameraIcon, MusicalNoteIcon } from '@heroicons/react/24/outline'
 import { toast } from '@/lib/toast'
 import { useTranslations } from 'next-intl'
-import { api } from '@/lib/api'
-import { API_ENDPOINTS } from '@/lib/config'
+import { UploadError, uploadInPieces, type UploadDetails, type UploadState } from '@/lib/uploads'
 import { useExifExtraction } from '@/hooks/useExifExtraction'
 import { formatDamMaxFileSizeLabel, isDamFileTooLarge } from '@/lib/damUploadLimits'
 import { useAppConfig } from '@/hooks/useAppConfig'
-import { apiErrorMessage } from '@/lib/api'
+import { documentFoldersFromDrop, filesFromDrop, isSafariTempImage } from '@/lib/droppedFiles'
+import { canUpload, hasLocalPreview, UPLOAD_ACCEPT } from '@/lib/fileTypes'
 import TagAutocompleteInput from '@/components/shared/TagAutocompleteInput'
 import Modal from '@/components/ui/Modal'
 import { Button, IconButton } from '@/components/ui/Button'
@@ -18,6 +18,8 @@ interface FileUploadProps {
   onUploadSuccess: () => void
   onUploadComplete?: (assetIds: string[]) => void
   onClose: () => void
+  /** Files dropped on the library before the dialog opened: listed straight away. */
+  initialFiles?: File[]
 }
 
 interface FileWithPreview extends File {
@@ -26,13 +28,14 @@ interface FileWithPreview extends File {
   originalFilename?: string // Store original filename for Safari workaround
 }
 
-export default function FileUpload({ onUploadSuccess, onUploadComplete, onClose }: FileUploadProps) {
+export default function FileUpload({ onUploadSuccess, onUploadComplete, onClose, initialFiles }: FileUploadProps) {
   const tAssets = useTranslations('assets')
   const tCommon = useTranslations('common')
   const [files, setFiles] = useState<FileWithPreview[]>([])
   const [uploadTags, setUploadTags] = useState<string[]>([])
   const [uploading, setUploading] = useState(false)
   const [uploadProgress, setUploadProgress] = useState<number[]>([])
+  const [uploadStates, setUploadStates] = useState<UploadState[]>([])
   const [dragOver, setDragOver] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const { extractExifData, extracting } = useExifExtraction()
@@ -79,45 +82,9 @@ export default function FileUpload({ onUploadSuccess, onUploadComplete, onClose 
     e.stopPropagation()
     setDragOver(false)
 
-    const droppedFiles = Array.from(e.dataTransfer.files)
-    if (droppedFiles.length > 0) {
-      // For drag & drop, try to extract original filenames from dataTransfer.items
-      // This might have better metadata than just the files array
-      const filesWithMetadata: File[] = []
-      
-      if (e.dataTransfer.items) {
-        // Process items which might have better filename preservation
-        for (let i = 0; i < e.dataTransfer.items.length; i++) {
-          const item = e.dataTransfer.items[i]
-          if (item.kind === 'file') {
-            const file = item.getAsFile()
-            if (file) {
-              // Try to get entry which might have better metadata
-              const entry = (item as DataTransferItem & { getAsEntry?: () => FileSystemEntry | null }).webkitGetAsEntry?.() ?? (item as DataTransferItem & { getAsEntry?: () => FileSystemEntry | null }).getAsEntry?.()
-              if (entry && entry.name && !isSafariTempImage(entry.name)) {
-                // Create a new File object with the entry's name if available
-                const fileWithCorrectName = new File([file], entry.name, { type: file.type })
-                filesWithMetadata.push(fileWithCorrectName)
-              } else {
-                filesWithMetadata.push(file)
-              }
-            }
-          }
-        }
-      }
-      
-      // Fallback to regular files array if items processing didn't work
-      if (filesWithMetadata.length === 0) {
-        filesWithMetadata.push(...droppedFiles)
-      }
-      
-      processFiles(filesWithMetadata)
-    }
-  }
-
-  // Safari bug workaround: Detect if filename matches Safari's tempImage pattern
-  const isSafariTempImage = (filename: string): boolean => {
-    return /^tempImage[a-zA-Z0-9]+\.heic$/i.test(filename)
+    for (const { name, message } of documentFoldersFromDrop(e.dataTransfer)) toast.error(tAssets(message, { name }))
+    const droppedFiles = filesFromDrop(e.dataTransfer)
+    if (droppedFiles.length > 0) processFiles(droppedFiles)
   }
 
   // Extract original filename from Safari-modified filename
@@ -204,7 +171,7 @@ export default function FileUpload({ onUploadSuccess, onUploadComplete, onClose 
         fileWithPreview.originalFilename = file.name
       }
       
-      if (file.type.startsWith('image/')) {
+      if (hasLocalPreview(file)) {
         fileWithPreview.preview = URL.createObjectURL(file)
       }
       fileWithPreview.progress = 0; // Initialize progress
@@ -226,6 +193,7 @@ export default function FileUpload({ onUploadSuccess, onUploadComplete, onClose 
     }
     setFiles(prev => prev.filter((_, i) => i !== index))
     setUploadProgress(prev => prev.filter((_, i) => i !== index)) // Remove progress for deleted file
+    setUploadStates(prev => prev.filter((_, i) => i !== index))
   }
 
   const handleUpload = async () => {
@@ -234,48 +202,29 @@ export default function FileUpload({ onUploadSuccess, onUploadComplete, onClose 
     setUploading(true)
     // Initialize true upload progress at start of upload only
     setUploadProgress(Array(files.length).fill(0))
+    setUploadStates(Array(files.length).fill('sending'))
     const uploadSingleFile = async (file: FileWithPreview, index: number) => {
-      const formData = new FormData()
-      formData.append('asset[file]', file)
       // Safari bug fix: Use original filename if available
       // If originalFilename is set and not a tempImage name, use it
       // Otherwise, if current file.name is not tempImage, use it
-      // Otherwise, we'll need to rely on the backend to handle it
+      // Otherwise, keep the tempImage name; the backend uses the name we send
       const originalFilename = (file as FileWithPreview).originalFilename
-      let displayName: string
-      
-      if (originalFilename && !isSafariTempImage(originalFilename)) {
-        // We have a valid original filename
-        displayName = originalFilename
-      } else if (!isSafariTempImage(file.name)) {
-        // Current filename is not tempImage, use it
-        displayName = file.name
-      } else {
-        // Both are tempImage - this means extraction failed
-        // For now, keep the tempImage name and log a warning
-        // In a future improvement, we could prompt the user for the filename
-        displayName = file.name
-      }
-      
-      formData.append('asset[name]', displayName)
-      formData.append('asset[description]', `Uploaded ${displayName}`)
+      const displayName =
+        originalFilename && !isSafariTempImage(originalFilename) ? originalFilename : file.name
 
-      uploadTags.forEach((tag) => {
-        formData.append('asset[tag_names][]', tag)
-      })
-      
-      // Extract EXIF data for images
-      if (file.type.startsWith('image/')) {
+      const details: UploadDetails = {
+        name: displayName,
+        description: `Uploaded ${displayName}`,
+        tagNames: uploadTags,
+      }
+
+      // Image dimensions, read here so the grid can lay the photo out before its thumbnail exists.
+      if (hasLocalPreview(file)) {
         try {
-          const { exifData, dimensions } = await extractExifData(file)
-          
+          const { dimensions } = await extractExifData(file)
           if (dimensions) {
-            formData.append('asset[image_width]', dimensions.width.toString())
-            formData.append('asset[image_height]', dimensions.height.toString())
-          }
-          
-          if (exifData) {
-            formData.append('asset[exif_data]', JSON.stringify(exifData))
+            details.imageWidth = dimensions.width
+            details.imageHeight = dimensions.height
           }
         } catch (error) {
           console.error('EXIF extraction error:', error)
@@ -283,31 +232,40 @@ export default function FileUpload({ onUploadSuccess, onUploadComplete, onClose 
         }
       }
 
+      const setFileState = (state: UploadState) =>
+        setUploadStates((prev) => {
+          if (prev[index] === state) return prev
+          const copy = [...prev]
+          copy[index] = state
+          return copy
+        })
+
       try {
-        const response = await api.post(
-          API_ENDPOINTS.ASSETS.CREATE,
-          formData,
-          {
-            onUploadProgress: (event) => {
-              if (event.total) {
-                const percent = Math.round((event.loaded * 100) / event.total)
-                setUploadProgress(prev => {
-                  const copy = [...prev]
-                  copy[index] = percent // Update progress for specific file
-                  return copy
-                })
-              }
-            }
-          }
-        )
-        
-        const assetId = response.data?.data?.id || response.data?.id
-        return { success: true, file: file.name, data: response.data, assetId: assetId ? String(assetId) : null }
+        const assetId = await uploadInPieces(file, details, {
+          onProgress: (sent) => {
+            const percent = file.size ? Math.round((sent * 100) / file.size) : 100
+            setUploadProgress((prev) => {
+              if (prev[index] === percent) return prev
+              const copy = [...prev]
+              copy[index] = percent
+              return copy
+            })
+          },
+          onState: setFileState,
+        })
+        return { success: true, file: file.name, assetId: String(assetId) }
       } catch (error: unknown) {
-        const errorMessage = apiErrorMessage(error, tAssets('upload.uploadFailed'))
-        return { 
-          success: false, 
-          file: file.name, 
+        const errorMessage =
+          error instanceof UploadError
+            ? error.code === 'network' || error.code === 'timeout'
+              ? tAssets('upload.connectionLost')
+              : error.status === 500
+                ? tAssets('upload.serverError')
+                : error.message
+            : tAssets('upload.uploadFailed')
+        return {
+          success: false,
+          file: file.name,
           error: errorMessage,
           assetId: null
         }
@@ -339,6 +297,7 @@ export default function FileUpload({ onUploadSuccess, onUploadComplete, onClose 
         // Clear files and close modal first
         setFiles([])
         setUploadProgress([])
+        setUploadStates([])
         onClose()
         
         // Delay refresh to allow thumbnails to be generated in background
@@ -360,6 +319,8 @@ export default function FileUpload({ onUploadSuccess, onUploadComplete, onClose 
         if (successful.length === 0) {
           setFiles([])
           setUploadProgress([])
+          setUploadStates([])
+        setUploadStates([])
           onClose()
         }
       }
@@ -373,23 +334,11 @@ export default function FileUpload({ onUploadSuccess, onUploadComplete, onClose 
   }
 
   const validateFileType = (file: File): { valid: boolean; error?: string } => {
-    const allowedTypes = [
-      'image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/tiff', 'image/bmp', 'image/heic', 'image/heif',
-      'video/mp4', 'video/avi', 'video/mov', 'video/quicktime', 'video/x-m4v', 'video/m4v', 'video/wmv', 'video/flv', 'video/webm',
-      'audio/mpeg', 'audio/wav', 'audio/x-wav', 'audio/ogg', 'audio/mp3', 'audio/aac', 'audio/flac',
-      'audio/mp4', 'audio/m4a', 'audio/x-m4a',
-      'application/pdf',
-      'text/plain', 'text/csv', 'text/html',
-      'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      'application/vnd.ms-powerpoint', 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
-    ]
-
     if (isDamFileTooLarge(file.size, maxSizeGB)) {
       return { valid: false, error: tAssets('upload.fileTooLarge', { maxSize: maxSizeLabel ?? '' }) }
     }
 
-    if (!allowedTypes.includes(file.type)) {
+    if (!canUpload(file)) {
       return { valid: false, error: tAssets('upload.fileTypeNotSupported') }
     }
 
@@ -415,6 +364,17 @@ export default function FileUpload({ onUploadSuccess, onUploadComplete, onClose 
     const i = Math.floor(Math.log(bytes) / Math.log(k))
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i]
   }
+
+
+  // List the files dropped on the library, once (React runs effects twice in development).
+  const initialFilesAdded = useRef(false)
+  useEffect(() => {
+    if (initialFilesAdded.current || !initialFiles?.length) return
+    initialFilesAdded.current = true
+    processFiles(initialFiles)
+    // processFiles reads only the current settings; this runs for the files the dialog opened with.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialFiles])
 
   return (
     <Modal
@@ -473,11 +433,7 @@ export default function FileUpload({ onUploadSuccess, onUploadComplete, onClose 
         type="file"
         multiple
         className="hidden"
-        // Safari bug fix: Use wildcard types (image/*) instead of specific MIME types (image/jpeg, image/png)
-        // Safari 17+ triggers a conversion pipeline when it sees strict MIME types, converting files to HEIC
-        // and renaming them to tempImage*.heic. Using wildcards prevents this conversion entirely.
-        // See: https://bugs.webkit.org/show_bug.cgi?id=123456 and SAFARI_BUG_REPORT.md
-        accept="image/*,video/*,audio/*,application/pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv"
+        accept={UPLOAD_ACCEPT}
         onChange={handleFileSelect}
       />
 
@@ -501,6 +457,12 @@ export default function FileUpload({ onUploadSuccess, onUploadComplete, onClose 
                     <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-line">
                       <div className="h-full rounded-full bg-accent" style={{ width: `${uploadProgress[index]}%` }} />
                     </div>
+                  )}
+                  {uploading && uploadStates[index] === 'waiting' && (
+                    <p className="text-meta mt-1" role="status">{tAssets('upload.waitingForConnection')}</p>
+                  )}
+                  {uploading && uploadStates[index] === 'finishing' && (
+                    <p className="text-meta mt-1" role="status">{tAssets('upload.finishing')}</p>
                   )}
                 </div>
                 <IconButton aria-label={tAssets('upload.removeFile')} size="sm" onClick={() => removeFile(index)} disabled={uploading}>

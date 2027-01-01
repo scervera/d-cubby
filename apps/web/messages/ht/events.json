@@ -1,0 +1,182 @@
+{
+  "title": "Evènman",
+  "subtitle": "Envite moun ki pa gen kont pou voye foto ak videyo. Ou revize yo anvan yo antre nan bibliyotèk la.",
+  "subtitleReview": "Foto ak videyo envite yo voye. Revize yo anvan yo antre nan bibliyotèk la.",
+  "create": "Kreye evènman",
+  "emptyTitle": "Poko gen evènman",
+  "emptyBody": "Kreye yon evènman, apre sa pataje lyen oswa kòd QR li a ak envite yo.",
+  "emptyBodyReview": "Yon administratè poko kreye okenn evènman.",
+  "back": "Tout evènman yo",
+  "status": {
+    "draft": "Bouyon",
+    "open": "Louvri",
+    "closed": "Fèmen"
+  },
+  "closesOn": "Louvri jiska {date}",
+  "closedOn": "Fèmen {date}",
+  "toReview": "{count, plural, one {# pou revize} other {# pou revize}}",
+  "actions": {
+    "edit": "Modifye",
+    "publish": "Pibliye",
+    "reopen": "Louvri ankò",
+    "close": "Fèmen evènman",
+    "delete": "Efase evènman",
+    "more": "Plis aksyon"
+  },
+  "tabs": {
+    "label": "Seksyon evènman an",
+    "review": "Revize",
+    "guests": "Envite yo",
+    "invite": "Envite"
+  },
+  "publishPanel": {
+    "ready": "Pare pou pibliye",
+    "readyBody": "Lè l pibliye, nenpòt moun ki gen lyen an ka enskri epi voye fichye jiskaske evènman an fèmen.",
+    "notReady": "Anvan ou ka pibliye"
+  },
+  "problems": {
+    "terms": "Ajoute kondisyon envite yo dwe aksepte.",
+    "closing_date": "Chwazi yon dat fèmti nan lavni.",
+    "no_codes": "Konfigire imèl oswa mesaj tèks sou sèvè a, pou yo ka voye yon kòd konfimasyon bay envite yo. Eta sistèm nan montre sa ki konfigire.",
+    "not_public": "Envite yo pa ka rive sou sèvè sa a depi entènèt. Li bezwen yon adrès piblik ak HTTPS."
+  },
+  "form": {
+    "createTitle": "Kreye evènman",
+    "editTitle": "Modifye evènman",
+    "name": "Non",
+    "nameHint": "Envite yo wè l. Fichye yo apwouve yo resevwa l kòm etikèt.",
+    "description": "Deskripsyon",
+    "descriptionHint": "Opsyonèl. Envite yo wè l sou envitasyon an.",
+    "closesAt": "Dat fèmti",
+    "closesAtHint": "Apre dat sa a, envite yo pa ka voye fichye ankò. Selon fiz orè ou.",
+    "maxFiles": "Fichye pou chak envite",
+    "maxSize": "Pi gwo fichye (MB)",
+    "terms": "Kondisyon",
+    "termsHint": "Envite yo dwe aksepte yo anvan yo ka voye anyen. D-cubby kenbe vèsyon an ak lè chak envite te aksepte l.",
+    "termsHintSignedUp": "Envite ki deja enskri yo kenbe vèsyon yo te aksepte a. Nouvo envite yo wè chanjman ou yo.",
+    "useStarter": "Itilize tèks de baz la",
+    "starterNote": "Tèks de baz la pa yon konsèy jiridik. Chanje l pou l ale ak evènman ou, epi mande yon moun ki konnen lwa lokal ou yo pou tcheke l, sitou si timoun ka nan foto yo.",
+    "save": "Sove",
+    "saveFailed": "Nou pa t ka sove evènman an"
+  },
+  "starterTerms": "Lè w voye foto ak videyo bay {organization}, ou dakò ak sa ki anba a.\n\n1. Fichye ou yo. Ou menm ki te pran foto ak videyo yo, oswa ou gen pèmisyon moun ki te pran yo.\n\n2. Moun ki ladan yo. Moun ou ka rekonèt yo te dakò pou yo pran yo an foto oswa an videyo ak pou itilizasyon sa a. Pou nenpòt moun ki poko gen 18 an, yon paran oswa yon gadyen te dakò.\n\n3. Ki jan yo ka itilize yo. Ou kenbe dwa ou yo. Ou otorize {organization} pou l estoke, kopye, modifye, pibliye ak pataje fichye yo, gratis epi san limit tan, pou dokimante ak fè konnen travay li, tankou sou sit entènèt li, sou papye ak sou rezo sosyal.\n\n4. Sa pou pa voye. Pa voye anyen ki ilegal, ki ofansan oswa ki prive pou yon lòt moun.\n\n5. Revizyon. {organization} revize sa ou voye epi li deside si l ap itilize l.\n\n6. Enfòmasyon ou yo. Non ou ak enfòmasyon kontak ou yo kenbe ak fichye ou voye yo. Se sèlman administratè {organization} yo ki ka wè yo. Yo itilize yo pou kontakte ou sou fichye ou yo.\n\n7. Si ou chanje lide. Pou fè yo retire fichye ou yo oswa enfòmasyon ou yo, kontakte {organization}.",
+  "confirmClose": {
+    "title": "Fèmen evènman sa a?",
+    "body": "Envite yo pa ka enskri ni voye fichye ankò, e fichye k ap voye toujou yo ap koupe. Ou ka kontinye revize, epi louvri evènman an ankò pita."
+  },
+  "confirmDelete": {
+    "title": "Efase evènman sa a?",
+    "body": "Sa efase “{name}” ak envite li yo ak tout fichye ki ap tann revizyon oswa ki rejte. Aksyon sa a pa ka defèt."
+  },
+  "review": {
+    "statusLabel": "Montre",
+    "pending": "Pou revize",
+    "approved": "Apwouve",
+    "rejected": "Rejte",
+    "guestFilter": "Voye pa",
+    "everyone": "Tout moun",
+    "selectAll": "Chwazi tout sou paj sa a",
+    "select": "Chwazi {name}",
+    "open": "Louvri {name}",
+    "approve": "Apwouve",
+    "reject": "Rejte",
+    "restore": "Retabli",
+    "approveCount": "Apwouve {count}",
+    "rejectCount": "Rejte {count}",
+    "byGuest": "Voye pa yon envite",
+    "inRecycleBin": "Efase nan bibliyotèk la",
+    "removedOn": "Retire nèt {date}",
+    "receiving": "{count, plural, one {# fichye} other {# fichye}} ap toujou rive.",
+    "empty": {
+      "pending": "Pa gen anyen pou revize",
+      "pendingBody": "Fichye yo parèt isit la lè envite yo voye yo.",
+      "approved": "Poko gen anyen apwouve",
+      "approvedBody": "Fichye yo apwouve antre nan bibliyotèk la ak etikèt evènman an.",
+      "rejected": "Pa gen anyen rejte",
+      "rejectedBody": "Fichye yo rejte rete isit la pandan yon tan, pou ou ka retabli yo."
+    },
+    "viewer": {
+      "sentBy": "Voye pa",
+      "sent": "Voye",
+      "size": "Gwosè",
+      "reviewedBy": "Revize pa",
+      "download": "Telechaje orijinal la",
+      "openAsset": "Louvri nan bibliyotèk la",
+      "previous": "Anvan",
+      "next": "Apre",
+      "noPreview": "Pa gen apèsi. Telechaje orijinal la pou wè l.",
+      "videoFailed": "Navigatè sa a pa ka jwe videyo a. Telechaje orijinal la pou wè l."
+    }
+  },
+  "contact": {
+    "email": "Imèl",
+    "mobile": "Telefòn mobil",
+    "confirmed": "Konfime",
+    "unconfirmed": "Pa konfime",
+    "erased": "Imèl ak nimewo telefòn mobil la efase apre evènman an te fèmen"
+  },
+  "guests": {
+    "name": "Non",
+    "contact": "Kontak",
+    "signedUp": "Enskri",
+    "files": "Fichye",
+    "actions": "Aksyon",
+    "showFiles": "{count, plural, one {# fichye} other {# fichye}} nan men {name}",
+    "remove": "Retire",
+    "allow": "Otorize ankò",
+    "removed": "Retire",
+    "emptyTitle": "Poko gen envite",
+    "emptyBody": "Moun yo parèt isit la lè yo aksepte envitasyon an epi konfime kòd yo.",
+    "privacy": "Se sèlman pwopriyetè ak administratè ki wè lis sa a ak ki moun ki voye yon fichye.",
+    "confirmTitle": "Retire {name}?",
+    "confirmBody": "Aparèy li yo dekonekte, e li pa ka voye plis fichye ni enskri ankò ak menm imèl la oswa menm nimewo a. Fichye li te deja voye yo rete."
+  },
+  "invite": {
+    "notOpenTitle": "Lyen an pa aktif",
+    "notOpenDraft": "Pibliye evènman an pou jwenn lyen li a ak kòd QR li a.",
+    "notOpenClosed": "Evènman sa a fèmen. Louvri l ankò pou envite moun ankò.",
+    "linkTitle": "Lyen envitasyon",
+    "linkBody": "Pataje l nan yon mesaj oswa mete l sou sit entènèt ou.",
+    "linkLabel": "Lyen envitasyon",
+    "openLink": "Gade sa envite yo wè",
+    "qrTitle": "Kòd QR",
+    "qrBody": "Enprime l, montre l nan evènman an oswa mete l sou sit entènèt ou. Telefòn yo louvri lyen an ak kamera yo.",
+    "qrAlt": "Kòd QR pou lyen envitasyon an",
+    "qrDownload": "Telechaje kòd QR la",
+    "emailTitle": "Envite pa imèl",
+    "emailBody": "Chak moun resevwa pwòp imèl li ak lyen an ak kòd QR la. Pesonn pa wè lòt adrès yo.",
+    "emailLabel": "Adrès imèl",
+    "emailHint": "Separe yo ak virgil oswa ak nouvo liy. Jiska {max} alafwa.",
+    "emailInvalid": "Verifye adrès sa yo: {list}",
+    "emailTooMany": "Sa fè {count} adrès. Voye {max} alafwa, o maksimòm.",
+    "send": "{count, plural, =0 {Voye envitasyon} one {Voye # envitasyon} other {Voye # envitasyon}}",
+    "sent": "{count, plural, one {# envitasyon} other {# envitasyon}} sou wout",
+    "sendFailed": "Nou pa t ka voye envitasyon yo",
+    "noEmail": "Imèl pa konfigire sou sèvè sa a, kidonk D-cubby pa ka voye envitasyon. Ou ka voye lyen an ak pwòp aplikasyon imèl ou."
+  },
+  "submitter": {
+    "title": "Voye pa yon envite",
+    "event": "Evènman",
+    "showAll": "Montre fichye li yo"
+  },
+  "toasts": {
+    "loadFailed": "Nou pa t ka chaje evènman yo",
+    "loadOneFailed": "Nou pa t ka chaje evènman an",
+    "created": "Evènman an kreye kòm bouyon",
+    "updated": "Evènman an mete ajou",
+    "published": "Evènman an louvri. Pataje lyen li a.",
+    "publishFailed": "Nou pa t ka pibliye evènman an",
+    "closed": "Evènman an fèmen",
+    "closeFailed": "Nou pa t ka fèmen evènman an",
+    "deleted": "Evènman an efase",
+    "deleteFailed": "Nou pa t ka efase evènman an",
+    "reviewFailed": "Nou pa t ka sove desizyon ou",
+    "reviewSomeFailed": "{count, plural, one {# fichye pa t chanje} other {# fichye pa t chanje}}. Petèt yon lòt moun deja revize yo.",
+    "approved": "{count, plural, one {# fichye} other {# fichye}} ajoute nan bibliyotèk la",
+    "rejected": "{count, plural, one {# fichye} other {# fichye}} rejte",
+    "restored": "{count, plural, one {# fichye ap} other {# fichye ap}} tann revizyon ankò",
+    "guestsFailed": "Nou pa t ka chaje envite yo",
+    "guestFailed": "Nou pa t ka chanje envite a",
+    "assetFailed": "Nou pa t ka louvri fichye a nan bibliyotèk la"
+  }
+}

@@ -4,7 +4,8 @@ D-cubby guarda en una sola biblioteca las fotos, los vídeos, el audio y los doc
 
 - **Todos los archivos**, en la barra lateral, muestra toda la biblioteca. **Imágenes**, **Vídeos**, **Audio** y **Documentos** muestran un solo tipo de archivo.
 - Usa el cuadro de búsqueda y los filtros que hay encima de la cuadrícula para acotar los resultados. Los botones que están a su lado cambian entre cuadrícula y lista, y modifican el tamaño de las miniaturas.
-- Haz clic en un archivo para abrir sus detalles: una vista previa más grande, su tamaño y tipo, los datos de la cámara en las fotos (EXIF) y sus etiquetas.
+- Haz doble clic en un archivo (tócalo en un teléfono o tableta) para abrir sus detalles: una vista previa más grande, su tamaño y tipo, los datos de la cámara en las fotos (EXIF) y sus etiquetas.
+- Un clic selecciona un archivo. Para seleccionar varios, descargarlos o etiquetarlos a la vez, o comparar dos fotos, consulta [Seleccionar y comparar archivos](/help/selecting-and-comparing).
 - Las [carpetas inteligentes](/help/tags-and-smart-folders) fijadas en la barra lateral abren vistas guardadas, por ejemplo todos los archivos con las etiquetas "eventos" y "2026".
 
 ## Subir archivos
@@ -14,6 +15,8 @@ Los editores, administradores y propietarios pueden subir archivos. Los lectores
 1. En **Todos los archivos**, haz clic en **Subir archivos**.
 2. Arrastra los archivos a la ventana, o haz clic para elegirlos. Puedes añadir etiquetas que recibirán todos los archivos de esta subida.
 3. Haz clic en **Subir**.
+
+Además de fotos, videos, audio, PDF, archivos de texto, libros ePub y documentos de Office, Pages, Numbers y Keynote, puedes subir archivos de Photoshop (PSD, PSB), Illustrator (AI), InDesign (INDD, IDML), Pixelmator y EPS. La mayoría tiene vista previa. Los de InDesign y Pixelmator muestran la pequeña vista previa guardada dentro del archivo, y un EPS puede no tener ninguna. Para editar un archivo de Photoshop o Pixelmator, o ponerle la marca de agua, expórtalo antes como JPEG o PNG.
 
 El tamaño máximo de archivo lo define el servidor (5 GB, salvo que tu administrador lo haya cambiado). Otras formas de añadir archivos:
 

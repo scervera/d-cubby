@@ -4,7 +4,8 @@ O D-cubby guarda as fotos, os vídeos, os áudios e os documentos da sua organiz
 
 - **Todos os arquivos**, na barra lateral, mostra a biblioteca inteira. **Imagens**, **Vídeos**, **Áudio** e **Documentos** mostram um tipo de arquivo cada.
 - Use a caixa de busca e os filtros acima da grade para refinar. Os botões ao lado deles alternam entre grade e lista e mudam o tamanho das miniaturas.
-- Clique em um arquivo para abrir os detalhes: uma visualização maior, o tamanho e o tipo, os dados da câmera nas fotos (EXIF) e as etiquetas.
+- Clique duas vezes em um arquivo (toque nele no celular ou tablet) para abrir os detalhes: uma visualização maior, o tamanho e o tipo, os dados da câmera nas fotos (EXIF) e as etiquetas.
+- Um clique seleciona um arquivo. Para selecionar vários, baixar ou etiquetar todos juntos, ou comparar duas fotos, veja [Selecionar e comparar arquivos](/help/selecting-and-comparing).
 - As [pastas inteligentes](/help/tags-and-smart-folders) fixadas na barra lateral abrem visões salvas, como todos os arquivos com as etiquetas "eventos" e "2026".
 
 ## Enviar arquivos
@@ -14,6 +15,8 @@ Editores, administradores e proprietários podem enviar arquivos. Leitores não 
 1. Em **Todos os arquivos**, clique em **Enviar arquivos**.
 2. Arraste os arquivos para a janela ou clique para escolhê-los. Você pode adicionar etiquetas que todos os arquivos deste envio vão receber.
 3. Clique em **Enviar**.
+
+Além de fotos, vídeos, áudio, PDFs, arquivos de texto, livros ePub e documentos do Office, Pages, Numbers e Keynote, você pode enviar arquivos do Photoshop (PSD, PSB), Illustrator (AI), InDesign (INDD, IDML), Pixelmator e EPS. A maioria ganha uma prévia. Os do InDesign e do Pixelmator mostram a pequena prévia salva dentro do arquivo, e um EPS pode não ter nenhuma. Para editar um arquivo do Photoshop ou do Pixelmator, ou aplicar a marca d'água, exporte-o antes como JPEG ou PNG.
 
 O maior arquivo que você pode enviar é definido no servidor (5 GB, a menos que o administrador tenha mudado). Outras formas de adicionar arquivos:
 

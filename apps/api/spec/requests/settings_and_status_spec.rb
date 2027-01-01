@@ -41,7 +41,7 @@ RSpec.describe "Organization, config and system status", type: :request do
   it "tells signed-out clients whether desktop sync is available" do
     get "/api/v1/config"
 
-    expect(json["features"]).to eq("desktop_sync" => Gem.loaded_specs.key?("dam-sync"))
+    expect(json["features"]).to include("desktop_sync" => Gem.loaded_specs.key?("dam-sync"))
   end
 
   it "identifies the library with a server id that doesn't depend on the address" do
@@ -59,6 +59,29 @@ RSpec.describe "Organization, config and system status", type: :request do
 
     with_env("CADDY_TLS" => "auto", "APP_URL" => "https://dam.example.org") { get "/api/v1/config" }
     expect(json["ca_trust_url"]).to be_nil
+  end
+
+  it "gives the address that lists every drop folder, on the drop folder address behind Cloudflare" do
+    allow(Dam.config).to receive(:drop_root).and_return("/drops")
+    with_env("APP_URL" => "https://dam.example.org", "CADDY_TLS" => "auto") { get "/api/v1/config", headers: auth_headers(viewer) }
+    expect(json["network_drops"]).to include("available" => true, "url" => "https://dam.example.org/dav/")
+
+    with_env("APP_URL" => "https://dam.example.org", "CADDY_TLS" => "cloudflare", "DROP_ADDRESS" => "drop.example.org") do
+      get "/api/v1/config", headers: auth_headers(viewer)
+    end
+    expect(json["network_drops"]["url"]).to eq("https://drop.example.org/dav/")
+
+    with_env("APP_URL" => "http://10.0.0.5") { get "/api/v1/config", headers: auth_headers(viewer) }
+    expect(json["network_drops"]).to include("available" => false, "url" => nil)
+  end
+
+  it "says drops are limited to 100 MB a file through a Cloudflare Tunnel" do
+    allow(Dam.config).to receive(:drop_root).and_return("/drops")
+    with_env("APP_URL" => "https://dam.example.org", "CADDY_TLS" => "tunnel") { get "/api/v1/config", headers: auth_headers(viewer) }
+    expect(json["network_drops"]).to include("available" => true, "url" => "https://dam.example.org/dav/", "max_file_mb" => 100)
+
+    with_env("APP_URL" => "https://dam.example.org", "CADDY_TLS" => "auto") { get "/api/v1/config", headers: auth_headers(viewer) }
+    expect(json["network_drops"]["max_file_mb"]).to be_nil
   end
 
   it "adds feature flags for signed-in users" do

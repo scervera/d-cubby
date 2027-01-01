@@ -12,6 +12,11 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // The Help articles are read from disk at request time (src/lib/help/content.ts).
   outputFileTracingIncludes: { "/help/[slug]": ["./content/help/**/*"] },
+  experimental: {
+    // Development only: the proxy below cuts request bodies off at 10 MB, and an upload piece
+    // can be 50 MB (AssetUpload::MAX_PIECE). In production Caddy sends /api to Rails directly.
+    middlewareClientMaxBodySize: "64mb",
+  },
   async rewrites() {
     if (process.env.NODE_ENV !== "development") return [];
     const api = process.env.API_INTERNAL_URL ?? "http://127.0.0.1:4081";
