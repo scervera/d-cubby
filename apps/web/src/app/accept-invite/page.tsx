@@ -11,7 +11,7 @@ export default function AcceptInvitePage() {
   const t = useTranslations('auth')
   return (
     <Suspense fallback={<PageSpinner />}>
-      <SetPasswordPage endpoint={API_ENDPOINTS.AUTH.ACCEPT_INVITATION} title={t('inviteTitle')} subtitle={t('inviteSubtitle')} />
+      <SetPasswordPage accountEndpoint={API_ENDPOINTS.AUTH.INVITATION} endpoint={API_ENDPOINTS.AUTH.ACCEPT_INVITATION} title={t('inviteTitle')} subtitle={t('inviteSubtitle')} />
     </Suspense>
   )
 }

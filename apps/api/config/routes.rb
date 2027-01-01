@@ -10,7 +10,9 @@ Rails.application.routes.draw do
     post "auth/login", to: "auth#login"
     delete "auth/logout", to: "auth#logout"
     post "auth/password/forgot", to: "auth#forgot_password"
+    get "auth/password/reset", to: "auth#reset_password_account"
     post "auth/password/reset", to: "auth#reset_password"
+    get "auth/invitation", to: "auth#invitation_account"
     post "auth/invitation/accept", to: "auth#accept_invitation"
 
     get "users/me", to: "users#me"
