@@ -59,4 +59,9 @@ RSpec.describe Backups::Describe do
       expect(described_class.parse_settings("# a comment\nnot a setting\nA_B='x=y'\n")).to eq("A_B" => "x=y")
     end
   end
+
+  it "leaves credentials in the endpoint out of the description" do
+    env = { "STORAGE_PROVIDER" => "s3", "S3_ENDPOINT" => "https://key:s/cr@t@minio.example.org:9000/base", "S3_BUCKET" => "media" }
+    expect(Backups::Describe.storage(env)).to eq(provider: "s3", description: "bucket media at minio.example.org:9000")
+  end
 end

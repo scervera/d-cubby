@@ -25,7 +25,7 @@ fail() { echo "FAIL $1"; printf '%s\n' "$2" | sed 's/^/     | /'; failures=$((fa
     sed -n '/^load_env_file() {/,/^}/p' "$REPO/install.sh"
     sed -n '/^SERVER_KEYS="/,/JOB_CONCURRENCY"$/p' "$REPO/install.sh"
     sed -n '/^STORAGE_KEYS="/,/S3_DIRECT_UPLOADS"$/p' "$REPO/install.sh"
-    for fn in apply_restored_settings storage_description storage_identity choose_restore_storage; do
+    for fn in apply_restored_settings without_credentials storage_description storage_identity choose_restore_storage; do
         sed -n "/^$fn() {/,/^}/p" "$REPO/install.sh"
     done
 } > "$WORK/functions.sh"

@@ -61,9 +61,42 @@ dir="$(install_dir community "APP_URL='http://localhost'")"
 out="$(cd "$dir" && PATH="$WORK/bin:$PATH" bash ./install.sh --status --json 2>/dev/null </dev/null)" || true
 if [ "$(printf '%s' "$out" | json_get edition)" = '"community"' ] && [ "$(printf '%s' "$out" | json_get backups.folder)" = null ] \
     && [ "$(printf '%s' "$out" | json_get backups.configured)" = false ] \
-    && [ "$(printf '%s' "$out" | json_get storage)" = '{"provider": "local", "description": "the server'"'"'s disk"}' ]; then
+    && [ "$(printf '%s' "$out" | json_get storage)" = '{"provider": "local", "description": "the server'"'"'s disk", "endpoint": null, "bucket": null, "region": null, "path": null, "volume": "d-cubby_storage"}' ]; then
     pass "--status --json without backups or a license"
 else fail "--status --json without backups or a license" "$out"; fi
+
+# storage_of NAME SETTING...: the storage part of the status of an install with these settings.
+storage_of() {
+    local dir; dir="$(install_dir "$@")"
+    (cd "$dir" && PATH="${STUBS:-$WORK/bin}:$PATH" bash ./install.sh --status --json 2>/dev/null </dev/null) | json_get storage
+}
+expect_storage() { if [ "$2" = "$3" ]; then pass "$1"; else fail "$1" "$2"; fi; }
+
+expect_storage "the storage fields of a bucket" \
+    "$(storage_of r2 "STORAGE_PROVIDER='s3'" "S3_ENDPOINT='https://acct.r2.cloudflarestorage.com'" "S3_REGION='auto'" "S3_BUCKET='media'" "STORAGE_HOST_PATH='/old'")" \
+    '{"provider": "s3", "description": "bucket media at acct.r2.cloudflarestorage.com", "endpoint": "https://acct.r2.cloudflarestorage.com", "bucket": "media", "region": "auto", "path": null, "volume": null}'
+expect_storage "the storage fields of an Amazon S3 bucket" \
+    "$(storage_of aws "STORAGE_PROVIDER='s3'" "S3_REGION='us-east-1'" "S3_BUCKET='media'")" \
+    '{"provider": "s3", "description": "bucket media on AWS S3", "endpoint": null, "bucket": "media", "region": "us-east-1", "path": null, "volume": null}'
+expect_storage "the storage fields of a folder" "$(storage_of folder "STORAGE_HOST_PATH='/srv/files'" "S3_ENDPOINT='https://old.example.org'")" \
+    '{"provider": "local", "description": "the server'"'"'s disk (/srv/files)", "endpoint": null, "bucket": null, "region": null, "path": "/srv/files", "volume": null}'
+expect_storage "credentials in the endpoint are left out, of the description too" \
+    "$(storage_of credentials "STORAGE_PROVIDER='s3'" "S3_ENDPOINT='https://key:s/cr@t@minio.example.org:9000/base'" "S3_BUCKET='media'")" \
+    '{"provider": "s3", "description": "bucket media at minio.example.org:9000", "endpoint": "https://minio.example.org:9000/base", "bucket": "media", "region": null, "path": null, "volume": null}'
+out="$(cd "$(install_dir offsite "BACKUP_OFFSITE_ENDPOINT='https://key:hidden@backup.example.org'" "BACKUP_OFFSITE_BUCKET='off'")" \
+    && PATH="$WORK/bin:$PATH" bash ./install.sh --status --json 2>/dev/null </dev/null | json_get backups.offsite.location)"
+expect_storage "nor are they in the off-site location" "$out" '"backup.example.org: off/d-cubby"'
+
+# A Docker volume's folder: on Linux with its own Docker, not with Docker Desktop or on a Mac.
+volume_path() {
+    STUBS="$WORK/stubs-$1-$2"; mkdir -p "$STUBS"
+    printf '#!/bin/sh\necho %s\n' "$1" > "$STUBS/uname"
+    printf '#!/bin/sh\ncase "$*" in "info "*) echo "%s" ;; "volume inspect "*_storage) echo /var/lib/docker/volumes/d-cubby_storage/_data ;; *) exit 1 ;; esac\n' "$3" > "$STUBS/docker"
+    chmod +x "$STUBS/uname" "$STUBS/docker"
+    storage_of "volume-$1-$2" "APP_URL='http://localhost'" | json_get path
+}
+out="$(volume_path Linux engine "Ubuntu 24.04 LTS") $(volume_path Linux desktop "Docker Desktop") $(volume_path Darwin desktop "Docker Desktop")"
+expect_storage "a Docker volume's folder is given only where the host has it" "$out" '"/var/lib/docker/volumes/d-cubby_storage/_data" null null'
 
 opts="$(install_dir options "APP_URL='http://localhost'")"
 out="$(installer "$opts" --status)" || true

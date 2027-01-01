@@ -820,6 +820,11 @@ them too:
   `dcubby backup show [BACKUP] --json` print JSON on stdout, and never a secret. With the
   backup passphrase in `RESTORE_PASSPHRASE`, `backup show` also says where the backup's
   settings keep the files, and whether that's this server's storage.
+- In `dcubby status --json`, `storage` has `provider` (`s3` or `local`), `description` (a
+  sentence for people), `endpoint` (null for Amazon S3), `bucket`, `region`, `path` (the folder
+  on the server's disk) and `volume`. Those that don't apply are null. Without a folder of its
+  own, local storage is a Docker volume: `volume` is its name, and `path` its folder on a Linux
+  server, or null with Docker Desktop, which keeps volumes inside its virtual machine.
 - With `--non-interactive`, `dcubby backup setup`, `dcubby backup offsite` (`--off` turns it
   off) and `dcubby storage set` take their settings from the environment, over `.env`:
   `BACKUP_HOST_PATH` and `BACKUP_PASSPHRASE`; the `BACKUP_OFFSITE_*` names; `STORAGE_PROVIDER`,
