@@ -57,5 +57,9 @@
   },
   "copy": "Copy",
   "copied": "Copied",
-  "copyFailed": "Couldn't copy. Select the text and copy it."
+  "copyFailed": "Couldn't copy. Select the text and copy it.",
+  "language": {
+    "menuLabel": "Change language",
+    "saveFailed": "Couldn't save your language. Try again."
+  }
 }

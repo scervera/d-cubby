@@ -97,5 +97,23 @@ RSpec.describe "Users", type: :request do
       patch "/api/v1/users/me", params: { user: { role: "admin", name: "Ed" } }, headers: auth_headers(editor), as: :json
       expect(editor.reload).to have_attributes(role: "editor", name: "Ed")
     end
+
+    # The web app's language menu sends only the locale.
+    it "changes its language on its own, without a password, and back to the organization default" do
+      patch "/api/v1/users/me", params: { user: { locale: "fr" } }, headers: auth_headers(editor), as: :json
+      expect(response).to have_http_status(:ok)
+      expect(json.dig("user", "locale")).to eq("fr")
+      expect(editor.reload.locale).to eq("fr")
+
+      patch "/api/v1/users/me", params: { user: { locale: nil } }, headers: auth_headers(editor), as: :json
+      expect(response).to have_http_status(:ok)
+      expect(editor.reload.locale).to be_nil
+    end
+
+    it "rejects a language the app does not offer" do
+      patch "/api/v1/users/me", params: { user: { locale: "xx" } }, headers: auth_headers(editor), as: :json
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(editor.reload.locale).to be_nil
+    end
   end
 end

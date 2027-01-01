@@ -225,7 +225,7 @@ export default function SetupPage() {
   }
 
   return (
-    <AuthCard title={t(`steps.${step}`)} wide={step === 'integrations' || step === 'invite'}>
+    <AuthCard title={t(`steps.${step}`)} wide={step === 'integrations' || step === 'invite'} languageMenu={false}>
       <ol className="mb-6 flex gap-1.5" aria-label={t('progress', { current: index + 1, total: STEPS.length })}>
         {STEPS.map((s, i) => (
           <li key={s} className={`h-1.5 flex-1 rounded-full ${i <= index ? 'bg-accent' : 'bg-sunken'}`} aria-current={i === index ? 'step' : undefined} />

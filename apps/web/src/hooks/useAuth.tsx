@@ -1,11 +1,13 @@
 'use client'
 
+import { usePathname, useRouter } from 'next/navigation'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useLocale } from 'next-intl'
 
 import { api, getToken, setToken } from '@/lib/api'
 import { API_ENDPOINTS } from '@/lib/config'
-import { LOCALE_COOKIE } from '@/i18n/config'
-import { setCookie } from '@/lib/cookies'
+import { isLocale, LOCALE_COOKIE } from '@/i18n/config'
+import { getCookie, setCookie } from '@/lib/cookies'
 
 export type Role = 'owner' | 'admin' | 'editor' | 'viewer'
 
@@ -43,6 +45,7 @@ function applyLocale(user: User | null) {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const router = useRouter()
   const [user, setUserState] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
 
@@ -50,6 +53,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUserState(next)
     applyLocale(next)
   }, [])
+
+  // The server renders the messages, so a page in another language than the cookie's has to
+  // be rendered again: after signing in as someone with their own language, for example.
+  // Checked after each navigation too, because signing in redirects, and a navigation
+  // discards a refresh that is still under way.
+  const pathname = usePathname()
+  const pageLocale = useLocale()
+  useEffect(() => {
+    const chosen = getCookie(LOCALE_COOKIE)
+    if (isLocale(chosen) && chosen !== pageLocale) router.refresh()
+  }, [user, pathname, pageLocale, router])
 
   const refresh = useCallback(async () => {
     if (!getToken()) {
