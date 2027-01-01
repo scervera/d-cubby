@@ -70,7 +70,8 @@
     "tagPlaceholder": "Escribe el nombre de una etiqueta…",
     "addTag": "Añadir",
     "supportsHintNoLimit": "Admite imágenes, videos, audio, documentos y archivos de diseño (Photoshop, Illustrator, InDesign, Pixelmator)",
-    "pixelmatorFolder": "{name} está guardado como carpeta, y un navegador no puede subirla. Expórtalo desde Pixelmator como archivo de Photoshop (PSD)."
+    "pixelmatorFolder": "{name} está guardado como carpeta, y un navegador no puede subirla. Expórtalo desde Pixelmator como archivo de Photoshop (PSD).",
+    "iworkFolder": "{name} está guardado como carpeta, y un navegador no puede subirla. Ábrelo en Pages, Numbers o Keynote, elige Archivo > Avanzado > Cambiar tipo de archivo > Archivo único y guárdalo."
   },
   "grid": {
     "emptyTitle": "No se encontraron recursos",

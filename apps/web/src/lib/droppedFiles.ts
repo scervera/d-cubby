@@ -8,14 +8,19 @@ export function dragHasFiles(dataTransfer: DataTransfer | null): boolean {
   return Boolean(dataTransfer && Array.from(dataTransfer.types).includes('Files'))
 }
 
+type DocumentFolder = { name: string; message: 'upload.pixelmatorFolder' | 'upload.iworkFolder' }
+
 /**
- * Names of the Pixelmator documents in a drop that are folders. macOS shows both kinds as one
- * file, but a browser can't upload a folder, and filesFromDrop leaves it out.
+ * The Pixelmator, Pages, Numbers and Keynote documents in a drop that are folders, with the
+ * message (in assets.json) that says what to do. macOS shows both kinds as one file, but a
+ * browser can't upload a folder, and filesFromDrop leaves it out.
  */
-export function pixelmatorFoldersFromDrop(dataTransfer: DataTransfer): string[] {
-  return Array.from(dataTransfer.items ?? []).flatMap((item) => {
+export function documentFoldersFromDrop(dataTransfer: DataTransfer): DocumentFolder[] {
+  return Array.from(dataTransfer.items ?? []).flatMap((item): DocumentFolder[] => {
     const entry = item.kind === 'file' ? (item.webkitGetAsEntry?.() ?? (item as EntryItem).getAsEntry?.()) : null
-    return entry?.isDirectory && /\.px[dm]$/i.test(entry.name) ? [entry.name] : []
+    if (!entry?.isDirectory) return []
+    if (/\.px[dm]$/i.test(entry.name)) return [{ name: entry.name, message: 'upload.pixelmatorFolder' }]
+    return /\.(pages|numbers|key)$/i.test(entry.name) ? [{ name: entry.name, message: 'upload.iworkFolder' }] : []
   })
 }
 

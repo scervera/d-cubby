@@ -70,7 +70,8 @@
     "tagPlaceholder": "Saisissez un nom d'étiquette…",
     "addTag": "Ajouter",
     "supportsHintNoLimit": "Prend en charge les images, vidéos, audio, documents et fichiers de création (Photoshop, Illustrator, InDesign, Pixelmator)",
-    "pixelmatorFolder": "{name} est enregistré sous forme de dossier, qu’un navigateur ne peut pas téléverser. Exportez-le plutôt depuis Pixelmator en fichier Photoshop (PSD)."
+    "pixelmatorFolder": "{name} est enregistré sous forme de dossier, qu’un navigateur ne peut pas téléverser. Exportez-le plutôt depuis Pixelmator en fichier Photoshop (PSD).",
+    "iworkFolder": "{name} est enregistré sous forme de dossier, qu’un navigateur ne peut pas téléverser. Ouvrez-le dans Pages, Numbers ou Keynote, choisissez Fichier > Avancé > Modifier le type de fichier > Fichier unique, puis enregistrez-le."
   },
   "grid": {
     "emptyTitle": "Aucune ressource trouvée",

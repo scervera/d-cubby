@@ -8,7 +8,7 @@ import { UploadError, uploadInPieces, type UploadDetails, type UploadState } fro
 import { useExifExtraction } from '@/hooks/useExifExtraction'
 import { formatDamMaxFileSizeLabel, isDamFileTooLarge } from '@/lib/damUploadLimits'
 import { useAppConfig } from '@/hooks/useAppConfig'
-import { filesFromDrop, isSafariTempImage, pixelmatorFoldersFromDrop } from '@/lib/droppedFiles'
+import { documentFoldersFromDrop, filesFromDrop, isSafariTempImage } from '@/lib/droppedFiles'
 import { canUpload, hasLocalPreview, UPLOAD_ACCEPT } from '@/lib/fileTypes'
 import TagAutocompleteInput from '@/components/shared/TagAutocompleteInput'
 import Modal from '@/components/ui/Modal'
@@ -82,7 +82,7 @@ export default function FileUpload({ onUploadSuccess, onUploadComplete, onClose,
     e.stopPropagation()
     setDragOver(false)
 
-    for (const name of pixelmatorFoldersFromDrop(e.dataTransfer)) toast.error(tAssets('upload.pixelmatorFolder', { name }))
+    for (const { name, message } of documentFoldersFromDrop(e.dataTransfer)) toast.error(tAssets(message, { name }))
     const droppedFiles = filesFromDrop(e.dataTransfer)
     if (droppedFiles.length > 0) processFiles(droppedFiles)
   }

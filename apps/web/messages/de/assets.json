@@ -70,7 +70,8 @@
     "tagPlaceholder": "Tag-Namen eingeben…",
     "addTag": "Hinzufügen",
     "supportsHintNoLimit": "Unterstützt Bilder, Videos, Audio, Dokumente und Designdateien (Photoshop, Illustrator, InDesign, Pixelmator)",
-    "pixelmatorFolder": "{name} ist als Ordner gespeichert, den ein Browser nicht hochladen kann. Exportiere die Datei aus Pixelmator als Photoshop-Datei (PSD)."
+    "pixelmatorFolder": "{name} ist als Ordner gespeichert, den ein Browser nicht hochladen kann. Exportiere die Datei aus Pixelmator als Photoshop-Datei (PSD).",
+    "iworkFolder": "{name} ist als Ordner gespeichert, den ein Browser nicht hochladen kann. Öffne die Datei in Pages, Numbers oder Keynote, wähle Ablage > Erweitert > Dateityp ändern > Einzelne Datei und sichere sie."
   },
   "grid": {
     "emptyTitle": "Keine Assets gefunden",

@@ -298,6 +298,7 @@
     "supportsHint": "Suporta imagens, vídeos, áudio, documentos e arquivos de design (Photoshop, Illustrator, InDesign, Pixelmator) (máx. {maxSize} cada)",
     "supportsHintNoLimit": "Suporta imagens, vídeos, áudio, documentos e arquivos de design (Photoshop, Illustrator, InDesign, Pixelmator)",
     "pixelmatorFolder": "{name} está salvo como pasta, que o navegador não consegue enviar. Exporte-o do Pixelmator como arquivo do Photoshop (PSD).",
+    "iworkFolder": "{name} está salvo como pasta, que o navegador não consegue enviar. Abra-o no Pages, Numbers ou Keynote, escolha Arquivo > Avançado > Alterar Tipo de Arquivo > Arquivo Único e salve.",
     "fileTooLarge": "O arquivo deve ter menos de {maxSize}"
   },
   "faces": {

@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react'
-import { filesFromDrop, pixelmatorFoldersFromDrop } from '@/lib/droppedFiles'
+import { documentFoldersFromDrop, filesFromDrop } from '@/lib/droppedFiles'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ArrowLeftIcon, CloudArrowUpIcon, DocumentIcon, FolderIcon } from '@heroicons/react/24/outline'
@@ -97,7 +97,7 @@ export default function DropZoneFolderView({ dropZoneId }: { dropZoneId: string 
         onDrop: (e: DragEvent) => {
           e.preventDefault()
           setDragOver(false)
-          for (const name of pixelmatorFoldersFromDrop(e.dataTransfer)) toast.error(tAssets('upload.pixelmatorFolder', { name }))
+          for (const { name, message } of documentFoldersFromDrop(e.dataTransfer)) toast.error(tAssets(message, { name }))
           upload(filesFromDrop(e.dataTransfer))
         },
       }

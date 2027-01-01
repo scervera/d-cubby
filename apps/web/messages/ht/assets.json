@@ -266,6 +266,7 @@
     "supportsHint": "Aksepte imaj, videyo, odyo, dokiman ak fichye konsepsyon (Photoshop, Illustrator, InDesign, Pixelmator) (maksimòm {maxSize} chak)",
     "supportsHintNoLimit": "Aksepte imaj, videyo, odyo, dokiman ak fichye konsepsyon (Photoshop, Illustrator, InDesign, Pixelmator)",
     "pixelmatorFolder": "{name} anrejistre kòm yon dosye, e yon navigatè pa ka voye dosye. Ekspòte l nan Pixelmator kòm yon fichye Photoshop (PSD) pito.",
+    "iworkFolder": "{name} anrejistre kòm yon dosye, e yon navigatè pa ka voye dosye. Louvri l nan Pages, Numbers oswa Keynote, chwazi File > Advanced > Change File Type > Single File, epi anrejistre l.",
     "fileTooLarge": "Fichye a dwe pi piti pase {maxSize}"
   },
   "faces": {

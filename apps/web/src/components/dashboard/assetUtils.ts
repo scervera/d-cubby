@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react'
 import { DocumentIcon, MusicalNoteIcon, PhotoIcon, VideoCameraIcon } from '@heroicons/react/24/outline'
 
-import { designTypeLabel, isDesignType } from '@/lib/fileTypes'
+import { isDesignType, typeLabel } from '@/lib/fileTypes'
 import type { Asset, AssetAttributes, Dimensions, Tag } from '@/lib/dam/types'
 
 export function isFileType(fileType: string | null | undefined, prefix: string): boolean {
@@ -23,7 +23,7 @@ export function getFileIcon(fileType: string | null | undefined): ComponentType<
 
 /** "JPEG", "MP4", "PSD", ... from a MIME type. */
 export function fileTypeLabel(fileType: string | null | undefined, fallback = 'FILE'): string {
-  return designTypeLabel(fileType) || fileType?.split('/')[1]?.toUpperCase() || fallback
+  return typeLabel(fileType) || fallback
 }
 
 export function formatFileSize(bytes: number | null | undefined): string {
@@ -65,7 +65,7 @@ export function withUploaderId(asset: Asset, included?: unknown[]): Asset {
   return { ...asset, attributes: { ...asset.attributes, user_id: uploaderId }, included: included ?? asset.included }
 }
 
-/** A document with a picture of its first page (PDF, Illustrator, InDesign). */
+/** A document with a picture of its first page or cover (PDF, InDesign, Pages, ePub…). */
 export const hasPagePreview = (asset: Asset) =>
   !isImage(asset) && !isVideo(asset) && !isAudio(asset) && Boolean(asset.attributes.preview_url)
 

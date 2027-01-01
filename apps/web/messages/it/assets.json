@@ -70,7 +70,8 @@
     "tagPlaceholder": "Scrivi il nome di un tag…",
     "addTag": "Aggiungi",
     "supportsHintNoLimit": "Supporta immagini, video, audio, documenti e file di progettazione grafica (Photoshop, Illustrator, InDesign, Pixelmator)",
-    "pixelmatorFolder": "{name} è salvato come cartella, che un browser non può caricare. Esportalo da Pixelmator come file Photoshop (PSD)."
+    "pixelmatorFolder": "{name} è salvato come cartella, che un browser non può caricare. Esportalo da Pixelmator come file Photoshop (PSD).",
+    "iworkFolder": "{name} è salvato come cartella, che un browser non può caricare. Aprilo in Pages, Numbers o Keynote, scegli File > Avanzate > Cambia tipo di file > File singolo e salvalo."
   },
   "grid": {
     "emptyTitle": "Nessuna risorsa trovata",

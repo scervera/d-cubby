@@ -4,7 +4,7 @@
  */
 
 import type { Asset } from '@/lib/dam/types'
-import { designTypeLabel } from '@/lib/fileTypes'
+import { typeLabel } from '@/lib/fileTypes'
 import { formatBytes, formatPhotoTime, formatShutterSpeed } from '@/lib/format'
 
 /**
@@ -102,7 +102,7 @@ export function assetFacts(asset: Asset, locale?: string): Record<FactKey, strin
     focalLength: exif.focal_length ? `${exif.focal_length}mm` : null,
     dimensions: attrs.image_dimensions ? `${attrs.image_dimensions.width} × ${attrs.image_dimensions.height}` : null,
     fileSize: size ? formatBytes(size) : null,
-    fileType: designTypeLabel(attrs.file_type) || attrs.file_type?.split('/')[1]?.toUpperCase() || null,
+    fileType: typeLabel(attrs.file_type) || null,
   }
 }
 

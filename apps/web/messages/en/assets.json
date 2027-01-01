@@ -70,7 +70,8 @@
     "tagPlaceholder": "Type a tag name…",
     "addTag": "Add",
     "supportsHintNoLimit": "Supports images, videos, audio, documents and design files (Photoshop, Illustrator, InDesign, Pixelmator)",
-    "pixelmatorFolder": "{name} is saved as a folder, which a browser can't upload. Export it from Pixelmator as a Photoshop file (PSD) instead."
+    "pixelmatorFolder": "{name} is saved as a folder, which a browser can't upload. Export it from Pixelmator as a Photoshop file (PSD) instead.",
+    "iworkFolder": "{name} is saved as a folder, which a browser can't upload. Open it in Pages, Numbers or Keynote, choose File > Advanced > Change File Type > Single File, and save it."
   },
   "grid": {
     "emptyTitle": "No assets found",
