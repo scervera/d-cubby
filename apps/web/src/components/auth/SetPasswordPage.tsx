@@ -2,18 +2,22 @@
 
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslations } from 'next-intl'
 
 import AuthCard from '@/components/auth/AuthCard'
 import { FormError, MIN_PASSWORD_LENGTH, PasswordStrengthMeter, TextField } from '@/components/forms/fields'
 import { Button } from '@/components/ui/Button'
+import PageSpinner from '@/components/ui/PageSpinner'
 import { useAppConfig } from '@/hooks/useAppConfig'
 import { useAuth } from '@/hooks/useAuth'
 import { api, apiErrorMessage } from '@/lib/api'
 
-/** Choose a password from an emailed link (?token=): password reset or invitation. */
-export default function SetPasswordPage({ endpoint, title, subtitle }: { endpoint: string; title: string; subtitle: string }) {
+/**
+ * Choose a password from an emailed link (?token=): password reset or invitation.
+ * accountEndpoint (GET ?token=) gives the account's email, shown as the username so password managers save it.
+ */
+export default function SetPasswordPage({ accountEndpoint, endpoint, title, subtitle }: { accountEndpoint: string; endpoint: string; title: string; subtitle: string }) {
   const t = useTranslations('auth')
   const router = useRouter()
   const token = useSearchParams().get('token') ?? ''
@@ -23,6 +27,23 @@ export default function SetPasswordPage({ endpoint, title, subtitle }: { endpoin
   const [confirm, setConfirm] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  // undefined while loading; null when the link is invalid or expired (linkError says why).
+  const [email, setEmail] = useState<string | null | undefined>(undefined)
+  const [linkError, setLinkError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!token) return
+    let cancelled = false
+    api
+      .get(accountEndpoint, { params: { token } })
+      .then(({ data }) => { if (!cancelled) setEmail(data.email) })
+      .catch((err) => {
+        if (cancelled) return
+        setEmail(null)
+        setLinkError(apiErrorMessage(err, t('genericError')))
+      })
+    return () => { cancelled = true }
+  }, [accountEndpoint, token, t])
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault()
@@ -52,10 +73,25 @@ export default function SetPasswordPage({ endpoint, title, subtitle }: { endpoin
     )
   }
 
+  if (email === undefined) return <PageSpinner />
+
+  if (email === null) {
+    return (
+      <AuthCard title={title}>
+        <FormError message={linkError} />
+        <p className="mt-4 text-center text-sm">
+          <Link href="/login" className="font-medium text-accent-text underline-offset-3 hover:underline">{t('backToSignIn')}</Link>
+        </p>
+      </AuthCard>
+    )
+  }
+
   return (
     <AuthCard title={title} subtitle={subtitle}>
       <form onSubmit={onSubmit} className="space-y-4">
         <FormError message={error} />
+        {/* The account's email as the username, so password managers save it with the new password. */}
+        <TextField label={t('email')} name="email" type="email" autoComplete="username" readOnly value={email} />
         <div>
           <TextField label={t('newPassword')} name="password" type="password" autoComplete="new-password" required autoFocus value={password} onChange={(e) => setPassword(e.target.value)} hint={t('passwordHint', { min: MIN_PASSWORD_LENGTH })} />
           <PasswordStrengthMeter password={password} labels={[t('strength0'), t('strength1'), t('strength2'), t('strength3'), t('strength4')]} />

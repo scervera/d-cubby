@@ -12,6 +12,7 @@ export const API_ENDPOINTS = {
     FORGOT_PASSWORD: '/auth/password/forgot',
     RESET_PASSWORD: '/auth/password/reset',
     ACCEPT_INVITATION: '/auth/invitation/accept',
+    INVITATION: '/auth/invitation',
   },
   USERS: {
     ME: '/users/me',
