@@ -1,6 +1,8 @@
 'use client'
 
 import { useState, type DragEvent } from 'react'
+import { filesFromDrop, pixelmatorFoldersFromDrop } from '@/lib/droppedFiles'
+import { toast } from '@/lib/toast'
 import { useTranslations } from 'next-intl'
 import {
   ArrowRightOnRectangleIcon,
@@ -46,6 +48,7 @@ export default function DropZoneFolder({
   uploadTotalFiles = 0,
 }: DropZoneFolderProps) {
   const t = useTranslations('dropZones')
+  const tAssets = useTranslations('assets')
   const [dragOver, setDragOver] = useState(false)
 
   const dropHandlers = canUpload
@@ -59,7 +62,8 @@ export default function DropZoneFolder({
         onDrop: (e: DragEvent) => {
           e.preventDefault()
           setDragOver(false)
-          const files = Array.from(e.dataTransfer.files)
+          for (const name of pixelmatorFoldersFromDrop(e.dataTransfer)) toast.error(tAssets('upload.pixelmatorFolder', { name }))
+          const files = filesFromDrop(e.dataTransfer)
           if (files.length > 0) onDropFiles(files)
         },
       }

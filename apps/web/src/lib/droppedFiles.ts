@@ -8,6 +8,17 @@ export function dragHasFiles(dataTransfer: DataTransfer | null): boolean {
   return Boolean(dataTransfer && Array.from(dataTransfer.types).includes('Files'))
 }
 
+/**
+ * Names of the Pixelmator documents in a drop that are folders. macOS shows both kinds as one
+ * file, but a browser can't upload a folder, and filesFromDrop leaves it out.
+ */
+export function pixelmatorFoldersFromDrop(dataTransfer: DataTransfer): string[] {
+  return Array.from(dataTransfer.items ?? []).flatMap((item) => {
+    const entry = item.kind === 'file' ? (item.webkitGetAsEntry?.() ?? (item as EntryItem).getAsEntry?.()) : null
+    return entry?.isDirectory && /\.px[dm]$/i.test(entry.name) ? [entry.name] : []
+  })
+}
+
 type EntryItem = DataTransferItem & { getAsEntry?: () => FileSystemEntry | null }
 
 /**

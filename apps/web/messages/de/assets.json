@@ -49,7 +49,7 @@
     "dropToUploadHint": "Sie öffnen sich im Upload-Dialog, wo Sie zuerst Tags hinzufügen können.",
     "clickToUpload": "Klicken Sie, um Dateien hochzuladen",
     "dragAndDropHint": "Ziehen Sie Dateien hierher, oder klicken Sie, um auszuwählen",
-    "supportsHint": "Unterstützt Bilder, Videos, Audio und Dokumente (max. {maxSize} pro Datei)",
+    "supportsHint": "Unterstützt Bilder, Videos, Audio, Dokumente und Designdateien (Photoshop, Illustrator, InDesign, Pixelmator) (max. {maxSize} pro Datei)",
     "selectedFiles": "Ausgewählte Dateien ({count})",
     "uploading": "Wird hochgeladen...",
     "processing": "Wird verarbeitet...",
@@ -69,7 +69,8 @@
     "applyTagsHint": "Diese Tags werden jeder Datei in diesem Upload hinzugefügt.",
     "tagPlaceholder": "Tag-Namen eingeben…",
     "addTag": "Hinzufügen",
-    "supportsHintNoLimit": "Unterstützt Bilder, Videos, Audio und Dokumente"
+    "supportsHintNoLimit": "Unterstützt Bilder, Videos, Audio, Dokumente und Designdateien (Photoshop, Illustrator, InDesign, Pixelmator)",
+    "pixelmatorFolder": "{name} ist als Ordner gespeichert, den ein Browser nicht hochladen kann. Exportiere die Datei aus Pixelmator als Photoshop-Datei (PSD)."
   },
   "grid": {
     "emptyTitle": "Keine Assets gefunden",

@@ -295,8 +295,9 @@
     "applyTagsHint": "Essas tags serão adicionadas a cada arquivo deste envio.",
     "tagPlaceholder": "Digite um nome de tag…",
     "addTag": "Adicionar",
-    "supportsHint": "Suporta imagens, vídeos, áudio e documentos (máx. {maxSize} cada)",
-    "supportsHintNoLimit": "Suporta imagens, vídeos, áudio e documentos",
+    "supportsHint": "Suporta imagens, vídeos, áudio, documentos e arquivos de design (Photoshop, Illustrator, InDesign, Pixelmator) (máx. {maxSize} cada)",
+    "supportsHintNoLimit": "Suporta imagens, vídeos, áudio, documentos e arquivos de design (Photoshop, Illustrator, InDesign, Pixelmator)",
+    "pixelmatorFolder": "{name} está salvo como pasta, que o navegador não consegue enviar. Exporte-o do Pixelmator como arquivo do Photoshop (PSD).",
     "fileTooLarge": "O arquivo deve ter menos de {maxSize}"
   },
   "faces": {

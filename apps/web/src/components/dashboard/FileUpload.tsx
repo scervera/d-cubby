@@ -8,7 +8,8 @@ import { UploadError, uploadInPieces, type UploadDetails, type UploadState } fro
 import { useExifExtraction } from '@/hooks/useExifExtraction'
 import { formatDamMaxFileSizeLabel, isDamFileTooLarge } from '@/lib/damUploadLimits'
 import { useAppConfig } from '@/hooks/useAppConfig'
-import { filesFromDrop, isSafariTempImage } from '@/lib/droppedFiles'
+import { filesFromDrop, isSafariTempImage, pixelmatorFoldersFromDrop } from '@/lib/droppedFiles'
+import { canUpload, hasLocalPreview, UPLOAD_ACCEPT } from '@/lib/fileTypes'
 import TagAutocompleteInput from '@/components/shared/TagAutocompleteInput'
 import Modal from '@/components/ui/Modal'
 import { Button, IconButton } from '@/components/ui/Button'
@@ -81,6 +82,7 @@ export default function FileUpload({ onUploadSuccess, onUploadComplete, onClose,
     e.stopPropagation()
     setDragOver(false)
 
+    for (const name of pixelmatorFoldersFromDrop(e.dataTransfer)) toast.error(tAssets('upload.pixelmatorFolder', { name }))
     const droppedFiles = filesFromDrop(e.dataTransfer)
     if (droppedFiles.length > 0) processFiles(droppedFiles)
   }
@@ -169,7 +171,7 @@ export default function FileUpload({ onUploadSuccess, onUploadComplete, onClose,
         fileWithPreview.originalFilename = file.name
       }
       
-      if (file.type.startsWith('image/')) {
+      if (hasLocalPreview(file)) {
         fileWithPreview.preview = URL.createObjectURL(file)
       }
       fileWithPreview.progress = 0; // Initialize progress
@@ -217,7 +219,7 @@ export default function FileUpload({ onUploadSuccess, onUploadComplete, onClose,
       }
 
       // Image dimensions, read here so the grid can lay the photo out before its thumbnail exists.
-      if (file.type.startsWith('image/')) {
+      if (hasLocalPreview(file)) {
         try {
           const { dimensions } = await extractExifData(file)
           if (dimensions) {
@@ -332,23 +334,11 @@ export default function FileUpload({ onUploadSuccess, onUploadComplete, onClose,
   }
 
   const validateFileType = (file: File): { valid: boolean; error?: string } => {
-    const allowedTypes = [
-      'image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/tiff', 'image/bmp', 'image/heic', 'image/heif',
-      'video/mp4', 'video/avi', 'video/mov', 'video/quicktime', 'video/x-m4v', 'video/m4v', 'video/wmv', 'video/flv', 'video/webm',
-      'audio/mpeg', 'audio/wav', 'audio/x-wav', 'audio/ogg', 'audio/mp3', 'audio/aac', 'audio/flac',
-      'audio/mp4', 'audio/m4a', 'audio/x-m4a',
-      'application/pdf',
-      'text/plain', 'text/csv', 'text/html',
-      'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      'application/vnd.ms-powerpoint', 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
-    ]
-
     if (isDamFileTooLarge(file.size, maxSizeGB)) {
       return { valid: false, error: tAssets('upload.fileTooLarge', { maxSize: maxSizeLabel ?? '' }) }
     }
 
-    if (!allowedTypes.includes(file.type)) {
+    if (!canUpload(file)) {
       return { valid: false, error: tAssets('upload.fileTypeNotSupported') }
     }
 
@@ -443,11 +433,7 @@ export default function FileUpload({ onUploadSuccess, onUploadComplete, onClose,
         type="file"
         multiple
         className="hidden"
-        // Safari bug fix: Use wildcard types (image/*) instead of specific MIME types (image/jpeg, image/png)
-        // Safari 17+ triggers a conversion pipeline when it sees strict MIME types, converting files to HEIC
-        // and renaming them to tempImage*.heic. Using wildcards prevents this conversion entirely.
-        // See: https://bugs.webkit.org/show_bug.cgi?id=123456 and SAFARI_BUG_REPORT.md
-        accept="image/*,video/*,audio/*,application/pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv"
+        accept={UPLOAD_ACCEPT}
         onChange={handleFileSelect}
       />
 

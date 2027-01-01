@@ -16,6 +16,8 @@ Los editores, administradores y propietarios pueden subir archivos. Los lectores
 2. Arrastra los archivos a la ventana, o haz clic para elegirlos. Puedes añadir etiquetas que recibirán todos los archivos de esta subida.
 3. Haz clic en **Subir**.
 
+Además de fotos, videos, audio, PDF y documentos de Office, puedes subir archivos de Photoshop (PSD, PSB), Illustrator (AI), InDesign (INDD, IDML), Pixelmator y EPS. La mayoría tiene vista previa. Los de InDesign y Pixelmator muestran la pequeña vista previa guardada dentro del archivo, y un EPS puede no tener ninguna. Para editar un archivo de Photoshop o Pixelmator, o ponerle la marca de agua, expórtalo antes como JPEG o PNG.
+
 El tamaño máximo de archivo lo define el servidor (5 GB, salvo que tu administrador lo haya cambiado). Otras formas de añadir archivos:
 
 - Una [zona de subida](/help/drop-zones): una página de subida que etiqueta los archivos automáticamente.

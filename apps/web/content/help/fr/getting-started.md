@@ -16,6 +16,8 @@ Les éditeurs, administrateurs et propriétaires peuvent téléverser des fichie
 2. Faites glisser des fichiers dans la fenêtre, ou cliquez pour les choisir. Vous pouvez ajouter des étiquettes que recevra chaque fichier de ce téléversement.
 3. Cliquez sur **Télécharger**.
 
+Outre les photos, vidéos, fichiers audio, PDF et documents Office, vous pouvez téléverser des fichiers Photoshop (PSD, PSB), Illustrator (AI), InDesign (INDD, IDML), Pixelmator et EPS. La plupart ont un aperçu. Les fichiers InDesign et Pixelmator affichent le petit aperçu enregistré dans le fichier, et un fichier EPS peut ne pas en avoir. Pour modifier un fichier Photoshop ou Pixelmator, ou y ajouter le filigrane, exportez-le d’abord en JPEG ou PNG.
+
 La taille maximale d’un fichier est définie sur le serveur (5 Go sauf si votre administrateur l’a modifiée). Autres façons d’ajouter des fichiers :
 
 - Une [zone de dépôt](/help/drop-zones) : une page de téléversement qui étiquette les fichiers automatiquement.

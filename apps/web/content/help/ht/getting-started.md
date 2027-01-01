@@ -16,6 +16,8 @@ Editè, administratè ak pwopriyetè ka voye fichye. Lektè pa kapab.
 2. Trennen fichye yo nan fenèt la, oswa klike pou chwazi yo. Ou ka ajoute etikèt chak fichye nan voyaj sa a ap resevwa.
 3. Klike sou **Telechaje**.
 
+Anplis foto, videyo, odyo, PDF ak dokiman Office, ou ka voye fichye Photoshop (PSD, PSB), Illustrator (AI), InDesign (INDD, IDML), Pixelmator ak EPS. Pifò ladan yo gen yon apèsi. Fichye InDesign ak Pixelmator montre ti apèsi ki anrejistre andedan yo, e yon fichye EPS ka pa gen okenn. Pou modifye yon fichye Photoshop oswa Pixelmator, oswa mete filigran sou li, ekspòte l an JPEG oswa PNG anvan.
+
 Pi gwo fichye ou ka voye a depann de sèvè a (5 GB sof si administratè ou a chanje l). Lòt fason pou ajoute fichye:
 
 - Yon [zòn depo](/help/drop-zones): yon paj pou voye fichye ki mete etikèt otomatikman.

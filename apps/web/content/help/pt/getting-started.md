@@ -16,6 +16,8 @@ Editores, administradores e proprietários podem enviar arquivos. Leitores não 
 2. Arraste os arquivos para a janela ou clique para escolhê-los. Você pode adicionar etiquetas que todos os arquivos deste envio vão receber.
 3. Clique em **Enviar**.
 
+Além de fotos, vídeos, áudio, PDFs e documentos do Office, você pode enviar arquivos do Photoshop (PSD, PSB), Illustrator (AI), InDesign (INDD, IDML), Pixelmator e EPS. A maioria ganha uma prévia. Os do InDesign e do Pixelmator mostram a pequena prévia salva dentro do arquivo, e um EPS pode não ter nenhuma. Para editar um arquivo do Photoshop ou do Pixelmator, ou aplicar a marca d'água, exporte-o antes como JPEG ou PNG.
+
 O maior arquivo que você pode enviar é definido no servidor (5 GB, a menos que o administrador tenha mudado). Outras formas de adicionar arquivos:
 
 - Uma [zona de envio](/help/drop-zones): uma página de envio que etiqueta os arquivos automaticamente.
