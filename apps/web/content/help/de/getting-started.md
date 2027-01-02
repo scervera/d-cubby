@@ -18,6 +18,8 @@ Bearbeiter, Administratoren und Eigentümer können hochladen. Betrachter nicht.
 
 D-cubby bewahrt jede Datei nur einmal auf. Lädst du eine Datei hoch, die schon in der Bibliothek ist, auch unter einem anderen Namen, wird sie nicht noch einmal gespeichert: Du siehst, welche Datei es ist, und die ausgewählten Tags werden ihr hinzugefügt. Lag sie im Papierkorb, wird sie wiederhergestellt. Das gilt auch für Dateien aus Ablagebereichen, der Netzwerkablage und überwachten Ordnern. Eine bearbeitete oder neu exportierte Datei zählt als andere Datei.
 
+Lädst du ein Dokument mit demselben Dateinamen wie eines in der Bibliothek hoch, fragt D-cubby, ob es eine neue Version davon ist. Wie ihr Dokumente gemeinsam bearbeitet, steht unter [Dokumentversionen](/help/document-versions).
+
 Neben Fotos, Videos, Audio, PDFs, Textdateien, ePub-Büchern und Dokumenten aus Office, Pages, Numbers und Keynote kannst du Dateien aus Photoshop (PSD, PSB), Illustrator (AI), InDesign (INDD, IDML) und Pixelmator sowie EPS-Dateien hochladen. Die meisten erhalten eine Vorschau. InDesign- und Pixelmator-Dateien zeigen die kleine Vorschau, die in der Datei gespeichert ist; eine EPS-Datei hat eventuell keine. Um eine Photoshop- oder Pixelmator-Datei zu bearbeiten oder mit Wasserzeichen zu versehen, exportiere sie zuerst als JPEG oder PNG.
 
 Die größte Datei, die du hochladen kannst, wird auf dem Server festgelegt (5 GB, sofern deine Administration das nicht geändert hat). Weitere Möglichkeiten, Dateien hinzuzufügen:

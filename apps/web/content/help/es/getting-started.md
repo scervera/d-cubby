@@ -18,6 +18,8 @@ Los editores, administradores y propietarios pueden subir archivos. Los lectores
 
 D-cubby guarda una sola copia de cada archivo. Si subes un archivo que ya está en la biblioteca, aunque tenga otro nombre, no se guarda de nuevo: verás cuál es, y se le añaden las etiquetas que elegiste. Si estaba en la papelera, se restaura. Lo mismo vale para los archivos que llegan por zonas de subida, entregas por red y carpetas vigiladas. Un archivo editado o exportado de nuevo cuenta como otro archivo.
 
+Si subes un documento con el mismo nombre que uno de la biblioteca, D-cubby te pregunta si es una versión nueva de él. Para editar documentos entre varios, consulta [Versiones de documentos](/help/document-versions).
+
 Además de fotos, videos, audio, PDF, archivos de texto, libros ePub y documentos de Office, Pages, Numbers y Keynote, puedes subir archivos de Photoshop (PSD, PSB), Illustrator (AI), InDesign (INDD, IDML), Pixelmator y EPS. La mayoría tiene vista previa. Los de InDesign y Pixelmator muestran la pequeña vista previa guardada dentro del archivo, y un EPS puede no tener ninguna. Para editar un archivo de Photoshop o Pixelmator, o ponerle la marca de agua, expórtalo antes como JPEG o PNG.
 
 El tamaño máximo de archivo lo define el servidor (5 GB, salvo que tu administrador lo haya cambiado). Otras formas de añadir archivos:

@@ -116,7 +116,8 @@
       "tagsAdded": "{tags, plural, one {# etikèt ajoute} other {# etikèt ajoute}} sou {count, plural, one {# fichye} other {# fichye}}",
       "tagsFailed": "{count, plural, one {# fichye pa t ka resevwa etikèt} other {# fichye pa t ka resevwa etikèt}}",
       "deleteSkips": "{count, plural, one {# fichye ou chwazi se yon lòt moun ki te voye l, kidonk li rete.} other {# fichye ou chwazi se lòt moun ki te voye yo, kidonk yo rete.}}",
-      "compare": "Konpare"
+      "compare": "Konpare",
+      "deleteSkipsCheckedOut": "{count, plural, one {# dokiman ou chwazi rezève, kidonk li rete.} other {# dokiman ou chwazi rezève, kidonk yo rete.}}"
     }
   },
   "details": {
@@ -222,10 +223,10 @@
     }
   },
   "lineage": {
-    "title": "Vèsyon ki Gen Rapò",
+    "title": "Modifikasyon",
     "summary": "{count, plural, one {# imaj ki gen rapò} other {# imaj ki gen rapò}}",
-    "loading": "Ap chaje vèsyon ki gen rapò...",
-    "none": "Poko gen vèsyon ki gen rapò.",
+    "loading": "Ap chaje modifikasyon yo…",
+    "none": "Poko gen modifikasyon pou imaj sa a.",
     "open": "Louvri",
     "opening": "Ap louvri...",
     "failedToLoad": "Pa t reyisi chaje imaj ki gen rapò",
@@ -274,7 +275,22 @@
     "supportsHintNoLimit": "Aksepte imaj, videyo, odyo, dokiman ak fichye konsepsyon (Photoshop, Illustrator, InDesign, Pixelmator)",
     "pixelmatorFolder": "{name} anrejistre kòm yon dosye, e yon navigatè pa ka voye dosye. Ekspòte l nan Pixelmator kòm yon fichye Photoshop (PSD) pito.",
     "iworkFolder": "{name} anrejistre kòm yon dosye, e yon navigatè pa ka voye dosye. Louvri l nan Pages, Numbers oswa Keynote, chwazi File > Advanced > Change File Type > Single File, epi anrejistre l.",
-    "fileTooLarge": "Fichye a dwe pi piti pase {maxSize}"
+    "fileTooLarge": "Fichye a dwe pi piti pase {maxSize}",
+    "sameName": {
+      "title": "Nouvo vèsyon oswa nouvo fichye?",
+      "body": "{count, plural, one {Bibliyotèk la deja gen yon dokiman ki gen non sa a. Èske fichye ou a se yon nouvo vèsyon li?} other {Bibliyotèk la deja gen dokiman ki gen # non sa yo. Èske fichye ou yo se nouvo vèsyon yo?}}",
+      "allVersions": "Tout se nouvo vèsyon",
+      "allNew": "Tout se nouvo fichye",
+      "newVersion": "Nouvo vèsyon {name} (ap vin vèsyon {number})",
+      "document": "Kounye a nan vèsyon {number} · ajoute {date} · fichye {id}",
+      "taken": "{name} rezève l, kidonk li pa ka resevwa yon nouvo vèsyon kounye a.",
+      "separate": "Yon nouvo fichye apa",
+      "separateHint": "Lè sa a bibliyotèk la ap gen plis pase yon dokiman ki gen non sa a.",
+      "continue": "Kontinye",
+      "failed": "Nou pa t ka verifye si bibliyotèk la gen dokiman ki gen non sa yo. Eseye ankò.",
+      "added": "{count, plural, one {# nouvo vèsyon ajoute} other {# nouvo vèsyon ajoute}}",
+      "unchanged": "{count, plural, one {# fichye te menm ak dènye vèsyon an, kidonk anyen pa ajoute} other {# fichye te menm ak dènye vèsyon an, kidonk anyen pa ajoute}}"
+    }
   },
   "faces": {
     "show": "Montre figi yo",
@@ -303,5 +319,79 @@
     "differs": "diferan",
     "keysSlider": "S chanje afichaj · ← → deplase liy lan · + − 0 zoum · Esc fèmen",
     "keysSide": "S chanje afichaj · + − 0 zoum · Esc fèmen"
+  },
+  "versions": {
+    "title": "Vèsyon",
+    "latest": "Dènye",
+    "number": "Vèsyon {number}",
+    "short": "v{number}",
+    "someone": "Yon moun",
+    "checkOut": "Rezève",
+    "checkOutHint": "Telechaje fichye a pou modifye l, epi montre tout moun w ap travay sou li",
+    "checkIn": "Remèt",
+    "checkInHint": "Ajoute fichye ou modifye a kòm pwochen vèsyon an",
+    "release": "Libere",
+    "loading": "Ap chaje vèsyon yo…",
+    "loadFailed": "Vèsyon yo pa t ka chaje.",
+    "restoredFrom": "Menm fichye ak vèsyon {number}",
+    "preview": "Aperçu",
+    "previewVersion": "Aperçu vèsyon {number}",
+    "downloadVersion": "Telechaje vèsyon {number}",
+    "restoreVersion": "Retabli vèsyon {number}",
+    "deleteVersion": "Efase vèsyon {number}",
+    "restore": "Retabli",
+    "deleteRefused": "Dokiman sa a rezève. Fòk yo remèt li oswa libere l anvan, apre sa ou ka efase l.",
+    "checkedOutBy": "{name} rezève l",
+    "checkedOutByYou": "Ou rezève l",
+    "checkInTitle": "Remèt {name}",
+    "checkInBody": "Chwazi fichye ou te modifye a. L ap vin dènye vèsyon an, epi vèsyon anvan yo rete. Fòk li gen non orijinal la: {name}",
+    "dropHint": "Trennen fichye a la a, oswa chwazi l.",
+    "chooseFile": "Chwazi fichye",
+    "chooseAnother": "Chwazi yon lòt",
+    "note": "Kisa ki chanje? (si ou vle)",
+    "noteHint": "Tout moun wè sa nan lis vèsyon yo.",
+    "uploadAsNew": "Voye l kòm nouvo fichye",
+    "checkInAnyway": "Remèt li kanmenm",
+    "newer": "Yo te ajoute vèsyon {number} apre ou te kòmanse ak vèsyon {base}. Si ou kontinye, fichye ou a ap vin vèsyon {next}, san chanjman ki nan vèsyon {number} yo. Vèsyon {number} rete nan lis la.",
+    "comparing": "Ap konpare ak dènye vèsyon an…",
+    "checkingIn": "Ap remèt…",
+    "status": {
+      "none": "Pèsòn pa rezève dokiman sa a. Rezève l anvan ou modifye l, pou pèsòn lòt pa travay sou li an menm tan.",
+      "noneViewer": "Pèsòn pa rezève dokiman sa a.",
+      "you": "Ou rezève dokiman sa a depi {since}, apati vèsyon {number}. Remèt fichye ou modifye a, oswa libere l si ou pa t chanje anyen.",
+      "other": "{name} rezève dokiman sa a depi {since}, apati vèsyon {number}. Toutotan li poko fini, pèsòn lòt pa ka ajoute yon vèsyon."
+    },
+    "otherName": {
+      "title": "Non fichye a dwe menm ak orijinal la",
+      "body": "Fichye sa a rele {file}, men dokiman an rele {name}. Yon fichye ki gen yon lòt non pa ka yon vèsyon li. Chanje non fichye ou a epi chwazi l ankò, oswa voye l kòm nouvo fichye.",
+      "release": "Libere {name} tou, pou lòt moun ka modifye l"
+    },
+    "errors": {
+      "checked_out": "Yon lòt moun rezève {name}.",
+      "newer_version": "Pandan tan sa a, yon moun te ajoute yon vèsyon pi resan nan {name}.",
+      "filename_mismatch": "Non fichye a dwe menm ak orijinal la, {name}.",
+      "not_versionable": "Se sèlman dokiman ak fichye konsepsyon ki gen vèsyon.",
+      "invalid_file": "Sa ki nan fichye sa a pa koresponn ak kalite l. Li ka domaje.",
+      "deleted": "Pandan tan sa a, yo te efase dokiman sa a.",
+      "current_version": "Se dènye vèsyon an kounye a.",
+      "no_space": "Sèvè a pa gen ase espas lib pou fichye sa a."
+    },
+    "toasts": {
+      "checkedOut": "Ou rezève l. Fichye a ap telechaje.",
+      "released": "Li libere. Lòt moun ka rezève l kounye a.",
+      "unchanged": "Fichye sa a menm ak dènye vèsyon an, kidonk pa gen vèsyon ki ajoute.",
+      "checkedIn": "Vèsyon {number} ajoute.",
+      "restored": "Vèsyon {number} tounen, kòm vèsyon {next}.",
+      "deleted": "Vèsyon {number} efase.",
+      "failed": "Sa pa t mache. Eseye ankò."
+    },
+    "confirm": {
+      "restoreTitle": "Retabli vèsyon {number}?",
+      "restoreBody": "Fichye l ap vin dènye vèsyon an, kòm vèsyon {next}. Anyen pa pèdi: tout lòt vèsyon yo rete nan lis la.",
+      "deleteTitle": "Efase vèsyon {number}?",
+      "deleteBody": "Vèsyon sa a ap efase nèt. Ou pa ka retabli l.",
+      "releaseTitle": "Libere dokiman sa a {name} rezève a?",
+      "releaseBody": "{name} ka gen chanjman li poko remèt. Yon fwa li libere, lòt moun ka ajoute vèsyon. Mande l anvan si ou kapab."
+    }
   }
 }

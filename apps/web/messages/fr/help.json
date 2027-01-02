@@ -57,6 +57,10 @@
     "backups": {
       "title": "Sauvegardes",
       "summary": "Ce que contient une sauvegarde, le planning, la phrase secrète et la restauration."
+    },
+    "document-versions": {
+      "title": "Versions des documents",
+      "summary": "Réserver un document pour le modifier, restituer la nouvelle version et revenir à une version précédente."
     }
   }
 }

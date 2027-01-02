@@ -49,8 +49,19 @@ export interface Dimensions {
   height: number
 }
 
+/** A person as the API shows them with an asset. */
+export interface AssetPerson {
+  id: number
+  name?: string | null
+  email?: string | null
+}
+
 export interface AssetAttributes {
   name: string
+  /** What the file was called when it was uploaded (GET /assets/:id). */
+  filename?: string | null
+  /** What a download is called; for a document, also a filename its next version may have. */
+  download_filename?: string | null
   /** MIME type. */
   file_type: string
   file_size: number
@@ -74,6 +85,14 @@ export interface AssetAttributes {
   image_dimensions?: Dimensions
   video_dimensions?: Dimensions
   exif_data?: ExifData
+  /** A document or design file: it has versions and can be checked out (dam 0.16.0+). */
+  versionable?: boolean
+  /** The latest version's number; the asset's own file is that version. */
+  version?: number
+  checked_out_by?: AssetPerson | null
+  checked_out_at?: string | null
+  /** The version they took. */
+  checked_out_version?: number | null
   deleted_at?: string | null
   purge_after?: string | null
 }

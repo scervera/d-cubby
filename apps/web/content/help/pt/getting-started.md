@@ -18,6 +18,8 @@ Editores, administradores e proprietários podem enviar arquivos. Leitores não 
 
 O D-cubby guarda uma única cópia de cada arquivo. Se você enviar um arquivo que já está na biblioteca, mesmo com outro nome, ele não é salvo de novo: você vê qual é o arquivo, e as etiquetas escolhidas são adicionadas a ele. Se estava na lixeira, é restaurado. O mesmo vale para arquivos que chegam por zonas de envio, entregas pela rede e pastas monitoradas. Um arquivo editado ou exportado de novo conta como outro arquivo.
 
+Se você enviar um documento com o mesmo nome de um que já está na biblioteca, o D-cubby pergunta se é uma nova versão dele. Para editar documentos em grupo, veja [Versões de documentos](/help/document-versions).
+
 Além de fotos, vídeos, áudio, PDFs, arquivos de texto, livros ePub e documentos do Office, Pages, Numbers e Keynote, você pode enviar arquivos do Photoshop (PSD, PSB), Illustrator (AI), InDesign (INDD, IDML), Pixelmator e EPS. A maioria ganha uma prévia. Os do InDesign e do Pixelmator mostram a pequena prévia salva dentro do arquivo, e um EPS pode não ter nenhuma. Para editar um arquivo do Photoshop ou do Pixelmator, ou aplicar a marca d'água, exporte-o antes como JPEG ou PNG.
 
 O maior arquivo que você pode enviar é definido no servidor (5 GB, a menos que o administrador tenha mudado). Outras formas de adicionar arquivos:

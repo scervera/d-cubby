@@ -17,6 +17,7 @@ const typeClass: Record<string, string> = {
   info: 'text-accent-text',
   scan_completed: 'text-success-text',
   file_dropped: 'text-success-text',
+  document_checked_in: 'text-success-text',
   drop_refused: 'text-danger-text',
   drop_quarantined: 'text-danger-text',
   duplicate_removed: 'text-muted',

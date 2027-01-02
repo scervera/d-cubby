@@ -78,7 +78,22 @@
     "addTag": "Add",
     "supportsHintNoLimit": "Supports images, videos, audio, documents and design files (Photoshop, Illustrator, InDesign, Pixelmator)",
     "pixelmatorFolder": "{name} is saved as a folder, which a browser can't upload. Export it from Pixelmator as a Photoshop file (PSD) instead.",
-    "iworkFolder": "{name} is saved as a folder, which a browser can't upload. Open it in Pages, Numbers or Keynote, choose File > Advanced > Change File Type > Single File, and save it."
+    "iworkFolder": "{name} is saved as a folder, which a browser can't upload. Open it in Pages, Numbers or Keynote, choose File > Advanced > Change File Type > Single File, and save it.",
+    "sameName": {
+      "title": "New version or new file?",
+      "body": "{count, plural, one {The library already has a document with this filename. Is your file a new version of it?} other {The library already has documents with these # filenames. Are your files new versions of them?}}",
+      "allVersions": "All are new versions",
+      "allNew": "All are new files",
+      "newVersion": "New version of {name} (becomes version {number})",
+      "document": "Now at version {number} · added {date} · asset {id}",
+      "taken": "{name} has it checked out, so it can’t get a new version now.",
+      "separate": "A separate new file",
+      "separateHint": "The library then has more than one document with this filename.",
+      "continue": "Continue",
+      "failed": "Couldn’t check whether the library has documents with these filenames. Try again.",
+      "added": "{count, plural, one {Added # new version} other {Added # new versions}}",
+      "unchanged": "{count, plural, one {# file was the same as the latest version, so nothing was added} other {# files were the same as the latest version, so nothing was added}}"
+    }
   },
   "grid": {
     "emptyTitle": "No assets found",
@@ -123,7 +138,8 @@
       "tagsAdded": "Added {tags, plural, one {# tag} other {# tags}} to {count, plural, one {# asset} other {# assets}}",
       "tagsFailed": "{count, plural, one {# asset couldn't be tagged} other {# assets couldn't be tagged}}",
       "deleteSkips": "{count, plural, one {# selected asset was uploaded by someone else, so it stays.} other {# selected assets were uploaded by someone else, so they stay.}}",
-      "compare": "Compare"
+      "compare": "Compare",
+      "deleteSkipsCheckedOut": "{count, plural, one {# selected document is checked out, so it stays.} other {# selected documents are checked out, so they stay.}}"
     }
   },
   "details": {
@@ -248,10 +264,10 @@
     }
   },
   "lineage": {
-    "title": "Related Versions",
+    "title": "Edits",
     "summary": "{count, plural, one {# related image} other {# related images}}",
-    "loading": "Loading related versions...",
-    "none": "No related versions yet.",
+    "loading": "Loading edits…",
+    "none": "No edits of this image yet.",
     "open": "Open",
     "opening": "Opening...",
     "failedToLoad": "Failed to load related image",
@@ -303,5 +319,79 @@
     "differs": "differs",
     "keysSlider": "S switches views · ← → move the divider · + − 0 zoom · Esc closes",
     "keysSide": "S switches views · + − 0 zoom · Esc closes"
+  },
+  "versions": {
+    "title": "Versions",
+    "latest": "Latest",
+    "number": "Version {number}",
+    "short": "v{number}",
+    "someone": "Someone",
+    "checkOut": "Check out",
+    "checkOutHint": "Download the file to edit it, and show everyone that you’re working on it",
+    "checkIn": "Check in",
+    "checkInHint": "Add your edited file as the next version",
+    "release": "Release",
+    "loading": "Loading versions…",
+    "loadFailed": "The versions couldn’t be loaded.",
+    "restoredFrom": "Same file as version {number}",
+    "preview": "Preview",
+    "previewVersion": "Preview version {number}",
+    "downloadVersion": "Download version {number}",
+    "restoreVersion": "Restore version {number}",
+    "deleteVersion": "Delete version {number}",
+    "restore": "Restore",
+    "deleteRefused": "This document is checked out. Check it in or release it first, then delete it.",
+    "checkedOutBy": "Checked out by {name}",
+    "checkedOutByYou": "Checked out by you",
+    "checkInTitle": "Check in {name}",
+    "checkInBody": "Choose the file you edited. It becomes the latest version, and earlier versions are kept. Its filename must be the original one: {name}",
+    "dropHint": "Drag the file here, or choose it.",
+    "chooseFile": "Choose file",
+    "chooseAnother": "Choose another",
+    "note": "What changed? (optional)",
+    "noteHint": "Everyone sees this in the list of versions.",
+    "uploadAsNew": "Upload as a new file",
+    "checkInAnyway": "Check in anyway",
+    "newer": "Version {number} was added after you started from version {base}. If you go on, your file becomes version {next}, without the changes made in version {number}. Version {number} stays in the list.",
+    "comparing": "Comparing with the latest version…",
+    "checkingIn": "Checking in…",
+    "status": {
+      "none": "Nobody has this document checked out. Check it out before you edit it, so nobody else works on it at the same time.",
+      "noneViewer": "Nobody has this document checked out.",
+      "you": "You’ve had this document checked out since {since}, starting from version {number}. Check in your edited file, or release it if you changed nothing.",
+      "other": "{name} has had this document checked out since {since}, starting from version {number}. Until they’re done, nobody else can add a version."
+    },
+    "otherName": {
+      "title": "The filename must match the original",
+      "body": "This file is called {file}, but the document is called {name}. A file with another name can’t be a version of it. Rename your file and choose it again, or upload it as a new file.",
+      "release": "Also release {name}, so others can edit it"
+    },
+    "errors": {
+      "checked_out": "Someone else has {name} checked out.",
+      "newer_version": "Someone added a newer version of {name} in the meantime.",
+      "filename_mismatch": "The filename must match the original, {name}.",
+      "not_versionable": "Only documents and design files have versions.",
+      "invalid_file": "This file’s contents don’t match its type. It may be damaged.",
+      "deleted": "This document was deleted in the meantime.",
+      "current_version": "This is the latest version now.",
+      "no_space": "The server doesn’t have enough free space for this file."
+    },
+    "toasts": {
+      "checkedOut": "Checked out to you. The file is downloading.",
+      "released": "Released. Others can check it out now.",
+      "unchanged": "This file is the same as the latest version, so no version was added.",
+      "checkedIn": "Version {number} was added.",
+      "restored": "Version {number} is back, as version {next}.",
+      "deleted": "Version {number} was deleted.",
+      "failed": "That didn’t work. Try again."
+    },
+    "confirm": {
+      "restoreTitle": "Restore version {number}?",
+      "restoreBody": "Its file becomes the latest version, as version {next}. Nothing is lost: every other version stays in the list.",
+      "deleteTitle": "Delete version {number}?",
+      "deleteBody": "This version is deleted for good. It can’t be restored.",
+      "releaseTitle": "Release this document for {name}?",
+      "releaseBody": "{name} may have changes that aren’t checked in yet. Once it’s released, others can add versions. Ask them first if you can."
+    }
   }
 }

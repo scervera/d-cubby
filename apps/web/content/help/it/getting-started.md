@@ -18,6 +18,8 @@ Gli editor, gli amministratori e i proprietari possono caricare. I visualizzator
 
 D-cubby conserva una sola copia di ogni file. Se carichi un file già presente nella libreria, anche con un altro nome, non viene salvato di nuovo: vedi di quale file si tratta e i tag scelti gli vengono aggiunti. Se era nel cestino, viene ripristinato. Lo stesso vale per i file che arrivano dalle zone di rilascio, dai rilasci in rete e dalle cartelle monitorate. Un file modificato o esportato di nuovo conta come un altro file.
 
+Se carichi un documento con lo stesso nome di uno già nella libreria, D-cubby chiede se ne è una nuova versione. Per modificare i documenti insieme ad altri, vedi [Versioni dei documenti](/help/document-versions).
+
 Oltre a foto, video, audio, PDF, file di testo, libri ePub e documenti di Office, Pages, Numbers e Keynote, puoi caricare file Photoshop (PSD, PSB), Illustrator (AI), InDesign (INDD, IDML), Pixelmator ed EPS. La maggior parte ha un'anteprima. I file InDesign e Pixelmator mostrano la piccola anteprima salvata al loro interno, e un file EPS può non averne. Per modificare un file Photoshop o Pixelmator, o applicarvi la filigrana, esportalo prima come JPEG o PNG.
 
 Il file più grande che puoi caricare è stabilito sul server (5 GB, a meno che il tuo amministratore non lo abbia cambiato). Altri modi per aggiungere file:

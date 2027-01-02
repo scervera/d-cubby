@@ -78,7 +78,22 @@
     "addTag": "Ajouter",
     "supportsHintNoLimit": "Prend en charge les images, vidéos, audio, documents et fichiers de création (Photoshop, Illustrator, InDesign, Pixelmator)",
     "pixelmatorFolder": "{name} est enregistré sous forme de dossier, qu’un navigateur ne peut pas téléverser. Exportez-le plutôt depuis Pixelmator en fichier Photoshop (PSD).",
-    "iworkFolder": "{name} est enregistré sous forme de dossier, qu’un navigateur ne peut pas téléverser. Ouvrez-le dans Pages, Numbers ou Keynote, choisissez Fichier > Avancé > Modifier le type de fichier > Fichier unique, puis enregistrez-le."
+    "iworkFolder": "{name} est enregistré sous forme de dossier, qu’un navigateur ne peut pas téléverser. Ouvrez-le dans Pages, Numbers ou Keynote, choisissez Fichier > Avancé > Modifier le type de fichier > Fichier unique, puis enregistrez-le.",
+    "sameName": {
+      "title": "Nouvelle version ou nouveau fichier ?",
+      "body": "{count, plural, one {La bibliothèque a déjà un document portant ce nom. Votre fichier en est-il une nouvelle version ?} other {La bibliothèque a déjà des documents portant ces # noms. Vos fichiers en sont-ils de nouvelles versions ?}}",
+      "allVersions": "Toutes sont de nouvelles versions",
+      "allNew": "Tous sont de nouveaux fichiers",
+      "newVersion": "Nouvelle version de {name} (devient la version {number})",
+      "document": "Actuellement à la version {number} · ajouté le {date} · ressource {id}",
+      "taken": "{name} l’a réservé : il ne peut pas recevoir de nouvelle version pour l’instant.",
+      "separate": "Un nouveau fichier distinct",
+      "separateHint": "La bibliothèque aura alors plusieurs documents portant ce nom.",
+      "continue": "Continuer",
+      "failed": "Impossible de vérifier si la bibliothèque a des documents portant ces noms. Réessayez.",
+      "added": "{count, plural, one {# nouvelle version ajoutée} other {# nouvelles versions ajoutées}}",
+      "unchanged": "{count, plural, one {# fichier était identique à la dernière version : rien n’a été ajouté} other {# fichiers étaient identiques à la dernière version : rien n’a été ajouté}}"
+    }
   },
   "grid": {
     "emptyTitle": "Aucune ressource trouvée",
@@ -123,7 +138,8 @@
       "tagsAdded": "{tags, plural, one {# tag ajouté} other {# tags ajoutés}} à {count, plural, one {# ressource} other {# ressources}}",
       "tagsFailed": "{count, plural, one {# ressource n'a pas pu être taguée} other {# ressources n'ont pas pu être taguées}}",
       "deleteSkips": "{count, plural, one {# ressource sélectionnée a été envoyée par quelqu'un d'autre : elle reste.} other {# ressources sélectionnées ont été envoyées par d'autres : elles restent.}}",
-      "compare": "Comparer"
+      "compare": "Comparer",
+      "deleteSkipsCheckedOut": "{count, plural, one {# document sélectionné est réservé : il reste.} other {# documents sélectionnés sont réservés : ils restent.}}"
     }
   },
   "details": {
@@ -248,10 +264,10 @@
     }
   },
   "lineage": {
-    "title": "Versions liées",
+    "title": "Retouches",
     "summary": "{count, plural, one {# image liée} other {# images liées}}",
-    "loading": "Chargement des versions liées...",
-    "none": "Aucune version liée pour le moment.",
+    "loading": "Chargement des retouches…",
+    "none": "Aucune retouche de cette image pour le moment.",
     "open": "Ouvrir",
     "opening": "Ouverture...",
     "failedToLoad": "Échec du chargement de l'image liée",
@@ -303,5 +319,79 @@
     "differs": "différent",
     "keysSlider": "S change d’affichage · ← → déplacent le séparateur · + − 0 zoom · Échap ferme",
     "keysSide": "S change d’affichage · + − 0 zoom · Échap ferme"
+  },
+  "versions": {
+    "title": "Versions",
+    "latest": "Dernière",
+    "number": "Version {number}",
+    "short": "v{number}",
+    "someone": "Quelqu’un",
+    "checkOut": "Réserver",
+    "checkOutHint": "Télécharger le fichier pour le modifier et montrer à tous que vous y travaillez",
+    "checkIn": "Restituer",
+    "checkInHint": "Ajouter votre fichier modifié comme version suivante",
+    "release": "Libérer",
+    "loading": "Chargement des versions…",
+    "loadFailed": "Impossible de charger les versions.",
+    "restoredFrom": "Même fichier que la version {number}",
+    "preview": "Aperçu",
+    "previewVersion": "Aperçu de la version {number}",
+    "downloadVersion": "Télécharger la version {number}",
+    "restoreVersion": "Restaurer la version {number}",
+    "deleteVersion": "Supprimer la version {number}",
+    "restore": "Restaurer",
+    "deleteRefused": "Ce document est réservé. Il faut d’abord le restituer ou le libérer, puis le supprimer.",
+    "checkedOutBy": "Réservé par {name}",
+    "checkedOutByYou": "Réservé par vous",
+    "checkInTitle": "Restituer {name}",
+    "checkInBody": "Choisissez le fichier que vous avez modifié. Il devient la dernière version et les versions précédentes sont conservées. Il doit porter le nom d’origine : {name}",
+    "dropHint": "Glissez le fichier ici ou choisissez-le.",
+    "chooseFile": "Choisir un fichier",
+    "chooseAnother": "En choisir un autre",
+    "note": "Qu’est-ce qui a changé ? (facultatif)",
+    "noteHint": "Tout le monde le voit dans la liste des versions.",
+    "uploadAsNew": "Téléverser comme nouveau fichier",
+    "checkInAnyway": "Restituer quand même",
+    "newer": "La version {number} a été ajoutée après que vous êtes parti de la version {base}. Si vous continuez, votre fichier devient la version {next}, sans les modifications de la version {number}. La version {number} reste dans la liste.",
+    "comparing": "Comparaison avec la dernière version…",
+    "checkingIn": "Restitution…",
+    "status": {
+      "none": "Personne n’a réservé ce document. Réservez-le avant de le modifier, pour que personne d’autre n’y travaille en même temps.",
+      "noneViewer": "Personne n’a réservé ce document.",
+      "you": "Vous avez réservé ce document le {since}, à partir de la version {number}. Restituez votre fichier modifié, ou libérez-le si vous n’avez rien changé.",
+      "other": "{name} a réservé ce document le {since}, à partir de la version {number}. En attendant, personne d’autre ne peut ajouter de version."
+    },
+    "otherName": {
+      "title": "Le nom du fichier doit être celui d’origine",
+      "body": "Ce fichier s’appelle {file}, mais le document s’appelle {name}. Un fichier portant un autre nom ne peut pas en être une version. Renommez votre fichier et choisissez-le à nouveau, ou téléversez-le comme nouveau fichier.",
+      "release": "Libérer aussi {name}, pour que d’autres puissent le modifier"
+    },
+    "errors": {
+      "checked_out": "Quelqu’un d’autre a réservé {name}.",
+      "newer_version": "Entre-temps, quelqu’un a ajouté une version plus récente de {name}.",
+      "filename_mismatch": "Le nom du fichier doit être celui d’origine, {name}.",
+      "not_versionable": "Seuls les documents et les fichiers de création ont des versions.",
+      "invalid_file": "Le contenu de ce fichier ne correspond pas à son type. Il est peut-être endommagé.",
+      "deleted": "Ce document a été supprimé entre-temps.",
+      "current_version": "C’est maintenant la dernière version.",
+      "no_space": "Le serveur n’a pas assez d’espace libre pour ce fichier."
+    },
+    "toasts": {
+      "checkedOut": "Réservé pour vous. Le fichier est en cours de téléchargement.",
+      "released": "Libéré. D’autres peuvent maintenant le réserver.",
+      "unchanged": "Ce fichier est identique à la dernière version : aucune version n’a été ajoutée.",
+      "checkedIn": "La version {number} a été ajoutée.",
+      "restored": "La version {number} est de retour, comme version {next}.",
+      "deleted": "La version {number} a été supprimée.",
+      "failed": "Cela n’a pas fonctionné. Réessayez."
+    },
+    "confirm": {
+      "restoreTitle": "Restaurer la version {number} ?",
+      "restoreBody": "Son fichier devient la dernière version, comme version {next}. Rien n’est perdu : toutes les autres versions restent dans la liste.",
+      "deleteTitle": "Supprimer la version {number} ?",
+      "deleteBody": "Cette version est supprimée définitivement. Elle ne peut pas être restaurée.",
+      "releaseTitle": "Libérer ce document réservé par {name} ?",
+      "releaseBody": "{name} a peut-être des modifications pas encore restituées. Une fois le document libéré, d’autres peuvent ajouter des versions. Demandez-lui d’abord si possible."
+    }
   }
 }

@@ -57,6 +57,10 @@
     "backups": {
       "title": "Backups",
       "summary": "What a backup contains, the schedule, the passphrase and restoring."
+    },
+    "document-versions": {
+      "title": "Document versions",
+      "summary": "Check out a document to edit it, check in the new version, and go back to an earlier one."
     }
   }
 }

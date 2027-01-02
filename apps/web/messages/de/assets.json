@@ -78,7 +78,22 @@
     "addTag": "Hinzufügen",
     "supportsHintNoLimit": "Unterstützt Bilder, Videos, Audio, Dokumente und Designdateien (Photoshop, Illustrator, InDesign, Pixelmator)",
     "pixelmatorFolder": "{name} ist als Ordner gespeichert, den ein Browser nicht hochladen kann. Exportiere die Datei aus Pixelmator als Photoshop-Datei (PSD).",
-    "iworkFolder": "{name} ist als Ordner gespeichert, den ein Browser nicht hochladen kann. Öffne die Datei in Pages, Numbers oder Keynote, wähle Ablage > Erweitert > Dateityp ändern > Einzelne Datei und sichere sie."
+    "iworkFolder": "{name} ist als Ordner gespeichert, den ein Browser nicht hochladen kann. Öffne die Datei in Pages, Numbers oder Keynote, wähle Ablage > Erweitert > Dateityp ändern > Einzelne Datei und sichere sie.",
+    "sameName": {
+      "title": "Neue Version oder neue Datei?",
+      "body": "{count, plural, one {Die Bibliothek hat schon ein Dokument mit diesem Dateinamen. Ist deine Datei eine neue Version davon?} other {Die Bibliothek hat schon Dokumente mit diesen # Dateinamen. Sind deine Dateien neue Versionen davon?}}",
+      "allVersions": "Alle sind neue Versionen",
+      "allNew": "Alle sind neue Dateien",
+      "newVersion": "Neue Version von {name} (wird Version {number})",
+      "document": "Jetzt bei Version {number} · hinzugefügt am {date} · Asset {id}",
+      "taken": "{name} hat es ausgecheckt, daher ist gerade keine neue Version möglich.",
+      "separate": "Eine eigene neue Datei",
+      "separateHint": "Die Bibliothek hat dann mehr als ein Dokument mit diesem Dateinamen.",
+      "continue": "Weiter",
+      "failed": "Es konnte nicht geprüft werden, ob die Bibliothek Dokumente mit diesen Dateinamen hat. Versuche es noch einmal.",
+      "added": "{count, plural, one {# neue Version hinzugefügt} other {# neue Versionen hinzugefügt}}",
+      "unchanged": "{count, plural, one {# Datei war dieselbe wie die neueste Version, daher wurde nichts hinzugefügt} other {# Dateien waren dieselben wie die neueste Version, daher wurde nichts hinzugefügt}}"
+    }
   },
   "grid": {
     "emptyTitle": "Keine Assets gefunden",
@@ -123,7 +138,8 @@
       "tagsAdded": "{tags, plural, one {# Tag} other {# Tags}} zu {count, plural, one {# Asset} other {# Assets}} hinzugefügt",
       "tagsFailed": "{count, plural, one {# Asset konnte nicht getaggt werden} other {# Assets konnten nicht getaggt werden}}",
       "deleteSkips": "{count, plural, one {# ausgewähltes Asset wurde von jemand anderem hochgeladen und bleibt erhalten.} other {# ausgewählte Assets wurden von anderen hochgeladen und bleiben erhalten.}}",
-      "compare": "Vergleichen"
+      "compare": "Vergleichen",
+      "deleteSkipsCheckedOut": "{count, plural, one {# ausgewähltes Dokument ist ausgecheckt und bleibt erhalten.} other {# ausgewählte Dokumente sind ausgecheckt und bleiben erhalten.}}"
     }
   },
   "details": {
@@ -248,10 +264,10 @@
     }
   },
   "lineage": {
-    "title": "Verwandte Versionen",
+    "title": "Bearbeitungen",
     "summary": "{count, plural, one {# verwandtes Bild} other {# verwandte Bilder}}",
-    "loading": "Verwandte Versionen werden geladen...",
-    "none": "Noch keine verwandten Versionen.",
+    "loading": "Bearbeitungen werden geladen…",
+    "none": "Noch keine Bearbeitungen dieses Bildes.",
     "open": "Öffnen",
     "opening": "Wird geöffnet...",
     "failedToLoad": "Verwandtes Bild konnte nicht geladen werden",
@@ -303,5 +319,79 @@
     "differs": "unterschiedlich",
     "keysSlider": "S wechselt die Ansicht · ← → verschieben die Trennlinie · + − 0 zoomen · Esc schließt",
     "keysSide": "S wechselt die Ansicht · + − 0 zoomen · Esc schließt"
+  },
+  "versions": {
+    "title": "Versionen",
+    "latest": "Neueste",
+    "number": "Version {number}",
+    "short": "v{number}",
+    "someone": "Jemand",
+    "checkOut": "Auschecken",
+    "checkOutHint": "Datei zum Bearbeiten herunterladen und allen zeigen, dass du daran arbeitest",
+    "checkIn": "Einchecken",
+    "checkInHint": "Deine bearbeitete Datei als nächste Version hinzufügen",
+    "release": "Freigeben",
+    "loading": "Versionen werden geladen…",
+    "loadFailed": "Die Versionen konnten nicht geladen werden.",
+    "restoredFrom": "Gleiche Datei wie Version {number}",
+    "preview": "Vorschau",
+    "previewVersion": "Vorschau von Version {number}",
+    "downloadVersion": "Version {number} herunterladen",
+    "restoreVersion": "Version {number} wiederherstellen",
+    "deleteVersion": "Version {number} löschen",
+    "restore": "Wiederherstellen",
+    "deleteRefused": "Dieses Dokument ist ausgecheckt. Es muss zuerst eingecheckt oder freigegeben werden, dann kann es gelöscht werden.",
+    "checkedOutBy": "Ausgecheckt von {name}",
+    "checkedOutByYou": "Von dir ausgecheckt",
+    "checkInTitle": "{name} einchecken",
+    "checkInBody": "Wähle die Datei, die du bearbeitet hast. Sie wird die neueste Version, frühere Versionen bleiben erhalten. Sie muss den ursprünglichen Dateinamen haben: {name}",
+    "dropHint": "Ziehe die Datei hierher oder wähle sie aus.",
+    "chooseFile": "Datei wählen",
+    "chooseAnother": "Andere wählen",
+    "note": "Was hat sich geändert? (optional)",
+    "noteHint": "Alle sehen das in der Liste der Versionen.",
+    "uploadAsNew": "Als neue Datei hochladen",
+    "checkInAnyway": "Trotzdem einchecken",
+    "newer": "Version {number} kam hinzu, nachdem du mit Version {base} begonnen hast. Wenn du fortfährst, wird deine Datei Version {next}, ohne die Änderungen aus Version {number}. Version {number} bleibt in der Liste.",
+    "comparing": "Wird mit der neuesten Version verglichen…",
+    "checkingIn": "Wird eingecheckt…",
+    "status": {
+      "none": "Niemand hat dieses Dokument ausgecheckt. Checke es aus, bevor du es bearbeitest, damit niemand gleichzeitig daran arbeitet.",
+      "noneViewer": "Niemand hat dieses Dokument ausgecheckt.",
+      "you": "Du hast dieses Dokument seit {since} ausgecheckt, ausgehend von Version {number}. Checke deine bearbeitete Datei ein oder gib es frei, wenn du nichts geändert hast.",
+      "other": "{name} hat dieses Dokument seit {since} ausgecheckt, ausgehend von Version {number}. Bis dahin kann niemand sonst eine Version hinzufügen."
+    },
+    "otherName": {
+      "title": "Der Dateiname muss mit dem Original übereinstimmen",
+      "body": "Diese Datei heißt {file}, das Dokument aber {name}. Eine Datei mit einem anderen Namen kann keine Version davon sein. Benenne deine Datei um und wähle sie erneut, oder lade sie als neue Datei hoch.",
+      "release": "Auch {name} freigeben, damit andere es bearbeiten können"
+    },
+    "errors": {
+      "checked_out": "Jemand anderes hat {name} ausgecheckt.",
+      "newer_version": "Inzwischen hat jemand eine neuere Version von {name} hinzugefügt.",
+      "filename_mismatch": "Der Dateiname muss mit dem Original übereinstimmen: {name}.",
+      "not_versionable": "Nur Dokumente und Designdateien haben Versionen.",
+      "invalid_file": "Der Inhalt dieser Datei passt nicht zu ihrem Typ. Sie ist vielleicht beschädigt.",
+      "deleted": "Dieses Dokument wurde inzwischen gelöscht.",
+      "current_version": "Das ist jetzt die neueste Version.",
+      "no_space": "Auf dem Server ist nicht genug Platz für diese Datei."
+    },
+    "toasts": {
+      "checkedOut": "Für dich ausgecheckt. Die Datei wird heruntergeladen.",
+      "released": "Freigegeben. Andere können es jetzt auschecken.",
+      "unchanged": "Diese Datei ist dieselbe wie die neueste Version, daher wurde keine Version hinzugefügt.",
+      "checkedIn": "Version {number} wurde hinzugefügt.",
+      "restored": "Version {number} ist wieder da, als Version {next}.",
+      "deleted": "Version {number} wurde gelöscht.",
+      "failed": "Das hat nicht geklappt. Versuche es noch einmal."
+    },
+    "confirm": {
+      "restoreTitle": "Version {number} wiederherstellen?",
+      "restoreBody": "Ihre Datei wird die neueste Version, als Version {next}. Nichts geht verloren: Alle anderen Versionen bleiben in der Liste.",
+      "deleteTitle": "Version {number} löschen?",
+      "deleteBody": "Diese Version wird endgültig gelöscht. Sie kann nicht wiederhergestellt werden.",
+      "releaseTitle": "Dieses Dokument für {name} freigeben?",
+      "releaseBody": "{name} hat vielleicht Änderungen, die noch nicht eingecheckt sind. Nach der Freigabe können andere Versionen hinzufügen. Frag möglichst vorher nach."
+    }
   }
 }

@@ -57,6 +57,10 @@
     "backups": {
       "title": "Sovgad",
       "summary": "Sa yon sovgad genyen, orè a, fraz sekrè a ak kijan pou retabli."
+    },
+    "document-versions": {
+      "title": "Vèsyon dokiman",
+      "summary": "Rezève yon dokiman pou modifye l, remèt nouvo vèsyon an, epi tounen nan yon vèsyon anvan."
     }
   }
 }

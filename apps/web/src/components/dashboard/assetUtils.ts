@@ -84,13 +84,13 @@ export function fullResolutionUrl(asset: Asset): string | null {
  * drag data. Returns null when the asset has no such URL.
  */
 export function downloadUrlDragData(asset: Asset, origin: string): string | null {
-  const { file_url: fileUrl, file_type: fileType, name } = asset.attributes
+  const { file_url: fileUrl, file_type: fileType, name, download_filename: downloadName } = asset.attributes
   if (!fileUrl) return null
   const url = new URL(fileUrl, origin)
   if (!url.pathname.startsWith('/rails/active_storage/')) return null
   url.searchParams.set('disposition', 'attachment')
   // ':' separates the fields, and '/' is not allowed in a file name.
-  const fileName = (name || 'download').replace(/[:/\\]/g, '_')
+  const fileName = (downloadName || name || 'download').replace(/[:/\\]/g, '_')
   return `${fileType || 'application/octet-stream'}:${fileName}:${url.toString()}`
 }
 
@@ -167,6 +167,15 @@ export function extractAssetFromApiPayload(payload: unknown): Asset | null {
     image_dimensions: dimensions(flat.image_dimensions, flat.image_width, flat.image_height),
     video_dimensions: dimensions(flat.video_dimensions),
     exif_data: isRecord(flat.exif_data) ? (flat.exif_data as AssetAttributes['exif_data']) : undefined,
+    filename: asString(flat.filename) || null,
+    download_filename: asString(flat.download_filename) || null,
+    checksum: asString(flat.checksum) || null,
+    byte_size: asNumber(flat.byte_size) ?? null,
+    versionable: Boolean(flat.versionable),
+    version: asNumber(flat.version) ?? 1,
+    checked_out_by: isRecord(flat.checked_out_by) ? (flat.checked_out_by as unknown as AssetAttributes['checked_out_by']) : null,
+    checked_out_at: asString(flat.checked_out_at) || null,
+    checked_out_version: asNumber(flat.checked_out_version) ?? null,
     deleted_at: asString(flat.deleted_at) || null,
     purge_after: asString(flat.purge_after) || null,
   }

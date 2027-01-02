@@ -15,6 +15,8 @@ export interface ConfirmDialogProps {
   onCancel: () => void
   onConfirm: () => void
   loading?: boolean
+  /** False for an action that loses nothing: the confirm button isn't red. */
+  danger?: boolean
   /** Shown below the body when the last confirm action failed (e.g. rate limit). */
   error?: string | null
   /**
@@ -27,7 +29,7 @@ export interface ConfirmDialogProps {
 }
 
 /**
- * Confirmation for delete and other irreversible actions. It cannot be dismissed while
+ * Confirmation for delete and other actions worth a second look. It cannot be dismissed while
  * the action is running.
  */
 export default function ConfirmDialog({
@@ -39,6 +41,7 @@ export default function ConfirmDialog({
   onCancel,
   onConfirm,
   loading = false,
+  danger = true,
   error = null,
   confirmText,
   confirmPrompt,
@@ -68,7 +71,7 @@ export default function ConfirmDialog({
           <Button variant="secondary" onClick={onCancel} disabled={loading}>
             {cancelLabel}
           </Button>
-          <Button variant="danger" onClick={onConfirm} disabled={!canConfirm} loading={loading}>
+          <Button variant={danger ? 'danger' : 'primary'} onClick={onConfirm} disabled={!canConfirm} loading={loading}>
             {confirmLabel}
           </Button>
         </>

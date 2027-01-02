@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type DragEvent, type MouseEvent, type TouchEvent } from 'react'
 import { useTranslations } from 'next-intl'
 import { ArrowDownTrayIcon, EllipsisHorizontalIcon, EyeIcon, PhotoIcon, TrashIcon } from '@heroicons/react/24/outline'
-import { CheckIcon, PlayIcon } from '@heroicons/react/20/solid'
+import { CheckIcon, LockClosedIcon, PlayIcon } from '@heroicons/react/20/solid'
 
 import ConfirmDialog from '@/components/shared/ConfirmDialog'
 import AudioThumbnail from '@/components/ui/AudioThumbnail'
@@ -22,6 +22,7 @@ import { canRestoreAsset } from '@/lib/auth/permissions'
 import { pause, runLimited } from '@/lib/runLimited'
 import { API_ENDPOINTS } from '@/lib/config'
 import type { Asset } from '@/lib/dam/types'
+import { apiErrorCode, isCheckedOut, isCheckedOutBy, personName } from '@/lib/documentVersions'
 import { clickSelection, emptySelection, pruneSelection, selectAll, toggleSelection, type Selection } from '@/lib/selection'
 import toast from '@/lib/toast'
 
@@ -74,7 +75,7 @@ export default function AssetGrid({
 }: AssetGridProps) {
   const tAssets = useTranslations('assets')
   const tCommon = useTranslations('common')
-  const { downloadFile } = useDownloadSettings()
+  const { downloadAsset } = useDownloadSettings()
   const isTouchDevice = useIsTouchDevice()
   const { thumbnailSize } = useThumbnailSize()
   const size = sizeConfig[thumbnailSize || 'medium']
@@ -147,7 +148,7 @@ export default function AssetGrid({
       onAssetsChange?.()
       return true
     } catch (error) {
-      toast.error(apiErrorMessage(error, tAssets('grid.deleteFailed')))
+      toast.error(apiErrorCode(error) === 'checked_out' ? tAssets('versions.deleteRefused') : apiErrorMessage(error, tAssets('grid.deleteFailed')))
       return false
     } finally {
       setDeletingId(null)
@@ -157,11 +158,18 @@ export default function AssetGrid({
   /** Asks for confirmation, then moves the asset to the recycle bin. */
   const requestDelete = (asset: Asset) =>
     new Promise<boolean>((resolve) => {
+      if (isCheckedOut(asset)) {
+        toast.error(tAssets('versions.deleteRefused'))
+        return resolve(false)
+      }
       setPendingDelete({ kind: 'single', asset, resolve })
     })
 
   const selectedAssets = librarySelectable ? safeAssets.filter((a) => selection.ids.has(String(a.id))) : []
-  const deletableSelected = selectedAssets.filter(deletable)
+  // A document someone has checked out can't be deleted, by anyone.
+  const deletableSelected = selectedAssets.filter((asset) => deletable(asset) && !isCheckedOut(asset))
+  const skippedCheckedOut = selectedAssets.filter((asset) => deletable(asset) && isCheckedOut(asset)).length
+  const skippedOthers = selectedAssets.length - deletableSelected.length - skippedCheckedOut
   // Compare takes exactly two images.
   const comparePair = selectedAssets.length === 2 && selectedAssets.every(isImage) ? (selectedAssets as [Asset, Asset]) : null
   // One of the two was deleted or unselected (from its details): close the compare view.
@@ -215,14 +223,10 @@ export default function AssetGrid({
 
   /** Downloads one original; returns whether it worked. Quiet: the caller reports failures. */
   const handleDownload = async (asset: Asset, { quiet = false } = {}) => {
-    const url = asset.attributes.file_url || asset.attributes.download_url
-    if (!url) {
-      if (!quiet) toast.error(tAssets('download.noUrl'))
-      return false
-    }
     try {
-      await downloadFile(url, asset.attributes.name)
-      return true
+      const started = await downloadAsset(asset)
+      if (!started && !quiet) toast.error(tAssets('download.noUrl'))
+      return started
     } catch (error) {
       if (!quiet) toast.error(tAssets('download.failedWithError', { error: error instanceof Error ? error.message : tAssets('download.unknownError') }))
       return false
@@ -334,9 +338,8 @@ export default function AssetGrid({
         pendingDelete?.kind === 'selection'
           ? [
               tAssets('grid.bulk.confirmBulkDelete', { count: deletableSelected.length }),
-              selectedAssets.length > deletableSelected.length
-                ? tAssets('grid.selection.deleteSkips', { count: selectedAssets.length - deletableSelected.length })
-                : '',
+              skippedOthers > 0 ? tAssets('grid.selection.deleteSkips', { count: skippedOthers }) : '',
+              skippedCheckedOut > 0 ? tAssets('grid.selection.deleteSkipsCheckedOut', { count: skippedCheckedOut }) : '',
             ]
               .filter(Boolean)
               .join(' ')
@@ -443,6 +446,24 @@ export default function AssetGrid({
       )
     }
     return null
+  }
+
+  /** A document's version number, from 2, and a lock while someone has it checked out. */
+  const renderVersion = (asset: Asset, className: string) => {
+    const { version = 1, versionable, checked_out_by } = asset.attributes
+    const checkedOut = isCheckedOut(asset)
+    if (!versionable || (version < 2 && !checkedOut)) return null
+    const holder = isCheckedOutBy(asset, user)
+      ? tAssets('versions.checkedOutByYou')
+      : tAssets('versions.checkedOutBy', { name: personName(checked_out_by) || tAssets('versions.someone') })
+    const label = [version > 1 ? tAssets('versions.number', { number: version }) : '', checkedOut ? holder : ''].filter(Boolean).join(' · ')
+    return (
+      <span className={`flex items-center gap-1 text-xs font-medium tabular-nums ${className}`} title={label}>
+        <span className="sr-only">{label}</span>
+        {version > 1 && <span aria-hidden>{tAssets('versions.short', { number: version })}</span>}
+        {checkedOut && <LockClosedIcon className="h-3.5 w-3.5" aria-hidden />}
+      </span>
+    )
   }
 
   // The outline is offset so the accent never sits directly on the image.
@@ -566,9 +587,12 @@ export default function AssetGrid({
               </div>
 
               <div className="min-w-0 flex-1">
-                <h3 className={`w-fit max-w-full truncate text-sm font-medium ${nameClass(asset)}`} title={asset.attributes.name}>
-                  {asset.attributes.name}
-                </h3>
+                <div className="flex items-center gap-2">
+                  <h3 className={`w-fit min-w-0 truncate text-sm font-medium ${nameClass(asset)}`} title={asset.attributes.name}>
+                    {asset.attributes.name}
+                  </h3>
+                  {renderVersion(asset, 'shrink-0 rounded-full bg-sunken px-2 py-px text-muted')}
+                </div>
                 <p className="text-meta truncate">
                   {metaLine(asset)} · {formatDate(asset.attributes.created_at)}
                 </p>
@@ -601,6 +625,7 @@ export default function AssetGrid({
                     </span>
                   )}
 
+                  {renderVersion(asset, 'absolute bottom-1.5 left-1.5 h-6 rounded-control bg-scrim px-1.5 text-on-scrim')}
                   {renderMark(asset)}
                   {showMenu && (
                     // Shown on hover and keyboard focus; always shown where there is no hover (touch).

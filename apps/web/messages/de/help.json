@@ -57,6 +57,10 @@
     "backups": {
       "title": "Backups",
       "summary": "Was ein Backup enthält, der Zeitplan, die Passphrase und die Wiederherstellung."
+    },
+    "document-versions": {
+      "title": "Dokumentversionen",
+      "summary": "Ein Dokument zum Bearbeiten auschecken, die neue Version einchecken und zu einer früheren zurückkehren."
     }
   }
 }
