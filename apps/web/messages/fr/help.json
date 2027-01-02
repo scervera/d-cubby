@@ -61,6 +61,10 @@
     "document-versions": {
       "title": "Versions des documents",
       "summary": "Réserver un document pour le modifier, restituer la nouvelle version et revenir à une version précédente."
+    },
+    "duplicates": {
+      "title": "Doublons",
+      "summary": "Trouvez les fichiers présents plusieurs fois dans la bibliothèque et fusionnez les copies en une seule."
     }
   }
 }

@@ -61,6 +61,10 @@
     "document-versions": {
       "title": "Dokumentversionen",
       "summary": "Ein Dokument zum Bearbeiten auschecken, die neue Version einchecken und zu einer früheren zurückkehren."
+    },
+    "duplicates": {
+      "title": "Duplikate",
+      "summary": "Dateien finden, die mehrfach in der Bibliothek sind, und die Kopien zusammenführen."
     }
   }
 }

@@ -30,6 +30,10 @@
         "title": "Watched folders",
         "description": "Import files from folders on the server."
       },
+      "duplicates": {
+        "title": "Duplicates",
+        "description": "Find files the library has more than once, and merge them."
+      },
       "system": {
         "title": "System status",
         "description": "Storage, email, AI tagging and face detection."
@@ -387,6 +391,46 @@
         "rose": "Rose",
         "white": "White"
       }
+    }
+  },
+  "duplicates": {
+    "title": "Duplicates",
+    "description": "Files the library has more than once, and the space the extra copies take.",
+    "loading": "Looking for duplicates…",
+    "loadFailed": "Couldn't load the duplicates.",
+    "tryAgain": "Try again",
+    "emptyTitle": "No duplicates",
+    "emptyBody": "Every file in the library is there only once.",
+    "stats": {
+      "groups": "Files with copies",
+      "copies": "Extra copies",
+      "space": "Space they take"
+    },
+    "explanation": "Merging keeps the oldest copy, or the one with earlier versions, and gives it the tags of the others. The others go to the recycle bin, and their space is free once they're removed for good after {days, plural, one {# day} other {# days}}.",
+    "merge": "Merge",
+    "mergeAll": "Merge all",
+    "mergeGroup": "Merge the copies of {name}",
+    "confirmTitle": "Merge these files?",
+    "confirmOne": "{count, plural, one {One file stays and gets the tags of the other. The other goes to the recycle bin.} other {One file stays and gets the tags of the others. The # others go to the recycle bin.}}",
+    "confirmAll": "{groups, plural, one {# file has copies that will be merged.} other {# files have copies that will be merged.}} {copies, plural, one {# extra copy goes to the recycle bin.} other {# extra copies go to the recycle bin.}}",
+    "space": "Their space is free once they're removed for good after {days, plural, one {# day} other {# days}}. Until then, they can be restored.",
+    "progress": "Merging… {done} of {total}. Keep this page open.",
+    "merged": "{count, plural, one {Merged. # copy is in the recycle bin.} other {Merged. # copies are in the recycle bin.}}",
+    "mergedAll": "{groups, plural, one {# file merged.} other {# files merged.}} {copies, plural, one {# copy is in the recycle bin.} other {# copies are in the recycle bin.}}",
+    "skipped": "{count, plural, one {# was left alone.} other {# were left alone.}}",
+    "mergeFailed": "Couldn't merge the files.",
+    "group": "{count, plural, one {# copy} other {# copies}}, {size} each",
+    "groupExtra": "The extra copies take {size}.",
+    "blocked": "Can't be merged",
+    "kept": "Kept",
+    "added": "Added {date}",
+    "addedBy": "Added {date} by {name}",
+    "more": "{count, plural, one {And # more copy.} other {And # more copies.}}",
+    "refusals": {
+      "versions": "More than one of these documents has earlier versions, so they're left alone. Delete the one you don't need.",
+      "checked_out": "One of these documents is checked out. It has to be checked in or released first.",
+      "file_missing": "The file to keep is missing from storage, so nothing was merged.",
+      "not_found": "These files aren't duplicates any more."
     }
   }
 }

@@ -61,6 +61,10 @@
     "document-versions": {
       "title": "Versiones de documentos",
       "summary": "Reserva un documento para editarlo, devuelve la versión nueva y vuelve a una anterior."
+    },
+    "duplicates": {
+      "title": "Duplicados",
+      "summary": "Encuentra archivos que están más de una vez en la biblioteca y combina las copias en una."
     }
   }
 }

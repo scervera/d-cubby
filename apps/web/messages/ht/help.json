@@ -61,6 +61,10 @@
     "document-versions": {
       "title": "Vèsyon dokiman",
       "summary": "Rezève yon dokiman pou modifye l, remèt nouvo vèsyon an, epi tounen nan yon vèsyon anvan."
+    },
+    "duplicates": {
+      "title": "Kopi doub",
+      "summary": "Jwenn fichye ki plis pase yon fwa nan bibliyotèk la, epi fizyone kopi yo nan yon sèl."
     }
   }
 }

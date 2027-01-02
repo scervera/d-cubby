@@ -61,6 +61,10 @@
     "document-versions": {
       "title": "Document versions",
       "summary": "Check out a document to edit it, check in the new version, and go back to an earlier one."
+    },
+    "duplicates": {
+      "title": "Duplicates",
+      "summary": "Find files the library has more than once, and merge the copies into one."
     }
   }
 }

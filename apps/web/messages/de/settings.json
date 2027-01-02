@@ -30,6 +30,10 @@
         "title": "Überwachte Ordner",
         "description": "Importiere Dateien aus Ordnern auf dem Server."
       },
+      "duplicates": {
+        "title": "Duplikate",
+        "description": "Dateien finden, die mehrfach in der Bibliothek sind, und sie zusammenführen."
+      },
       "system": {
         "title": "Systemstatus",
         "description": "Speicher, E-Mail, KI-Tagging und Gesichtserkennung."
@@ -387,6 +391,46 @@
         "rose": "Rosé",
         "white": "Weiß"
       }
+    }
+  },
+  "duplicates": {
+    "title": "Duplikate",
+    "description": "Dateien, die mehrfach in der Bibliothek sind, und der Platz, den die zusätzlichen Kopien belegen.",
+    "loading": "Duplikate werden gesucht…",
+    "loadFailed": "Die Duplikate konnten nicht geladen werden.",
+    "tryAgain": "Erneut versuchen",
+    "emptyTitle": "Keine Duplikate",
+    "emptyBody": "Jede Datei ist nur einmal in der Bibliothek.",
+    "stats": {
+      "groups": "Dateien mit Kopien",
+      "copies": "Zusätzliche Kopien",
+      "space": "Belegter Platz"
+    },
+    "explanation": "Beim Zusammenführen bleibt die älteste Kopie oder die mit früheren Versionen und bekommt die Tags der anderen. Die anderen kommen in den Papierkorb. Ihr Platz wird frei, wenn sie nach {days, plural, one {# Tag} other {# Tagen}} endgültig entfernt werden.",
+    "merge": "Zusammenführen",
+    "mergeAll": "Alle zusammenführen",
+    "mergeGroup": "Kopien von {name} zusammenführen",
+    "confirmTitle": "Diese Dateien zusammenführen?",
+    "confirmOne": "{count, plural, one {Eine Datei bleibt und bekommt die Tags der anderen. Die andere kommt in den Papierkorb.} other {Eine Datei bleibt und bekommt die Tags der anderen. Die # anderen kommen in den Papierkorb.}}",
+    "confirmAll": "{groups, plural, one {Die Kopien von # Datei werden zusammengeführt.} other {Die Kopien von # Dateien werden zusammengeführt.}} {copies, plural, one {# zusätzliche Kopie kommt in den Papierkorb.} other {# zusätzliche Kopien kommen in den Papierkorb.}}",
+    "space": "Der Platz wird frei, wenn sie nach {days, plural, one {# Tag} other {# Tagen}} endgültig entfernt werden. Bis dahin lassen sie sich wiederherstellen.",
+    "progress": "Wird zusammengeführt… {done} von {total}. Diese Seite bitte geöffnet lassen.",
+    "merged": "{count, plural, one {Zusammengeführt. # Kopie ist im Papierkorb.} other {Zusammengeführt. # Kopien sind im Papierkorb.}}",
+    "mergedAll": "{groups, plural, one {# Datei zusammengeführt.} other {# Dateien zusammengeführt.}} {copies, plural, one {# Kopie ist im Papierkorb.} other {# Kopien sind im Papierkorb.}}",
+    "skipped": "{count, plural, one {# wurde nicht verändert.} other {# wurden nicht verändert.}}",
+    "mergeFailed": "Die Dateien konnten nicht zusammengeführt werden.",
+    "group": "{count, plural, one {# Kopie} other {# Kopien}}, je {size}",
+    "groupExtra": "Die zusätzlichen Kopien belegen {size}.",
+    "blocked": "Nicht möglich",
+    "kept": "Bleibt",
+    "added": "Hinzugefügt am {date}",
+    "addedBy": "Hinzugefügt am {date} von {name}",
+    "more": "{count, plural, one {Und # weitere Kopie.} other {Und # weitere Kopien.}}",
+    "refusals": {
+      "versions": "Mehrere dieser Dokumente haben frühere Versionen, deshalb bleiben sie, wie sie sind. Löschen Sie das, das Sie nicht brauchen.",
+      "checked_out": "Eines dieser Dokumente ist ausgecheckt. Es muss zuerst eingecheckt oder freigegeben werden.",
+      "file_missing": "Die Datei, die bleiben soll, fehlt im Speicher. Es wurde nichts zusammengeführt.",
+      "not_found": "Diese Dateien sind keine Duplikate mehr."
     }
   }
 }

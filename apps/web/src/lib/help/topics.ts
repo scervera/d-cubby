@@ -5,7 +5,7 @@
 export const helpSections = [
   { id: 'basics', topics: ['getting-started', 'selecting-and-comparing', 'document-versions', 'roles-and-groups', 'tags-and-smart-folders', 'drop-zones', 'events'] },
   { id: 'connecting', topics: ['app-passwords', 'network-drops', 'trusting-the-server', 'mac-app'] },
-  { id: 'admin', topics: ['watched-folders', 'backups'] },
+  { id: 'admin', topics: ['watched-folders', 'duplicates', 'backups'] },
 ] as const
 
 export type HelpSection = (typeof helpSections)[number]['id']

@@ -30,6 +30,10 @@
         "title": "Dossiers surveillés",
         "description": "Importez des fichiers depuis des dossiers du serveur."
       },
+      "duplicates": {
+        "title": "Doublons",
+        "description": "Trouvez les fichiers présents plusieurs fois dans la bibliothèque et fusionnez-les."
+      },
       "system": {
         "title": "État du système",
         "description": "Stockage, e-mail, étiquetage par IA et détection des visages."
@@ -387,6 +391,46 @@
         "rose": "Rose",
         "white": "Blanc"
       }
+    }
+  },
+  "duplicates": {
+    "title": "Doublons",
+    "description": "Les fichiers présents plusieurs fois dans la bibliothèque, et l’espace que prennent les copies en trop.",
+    "loading": "Recherche des doublons…",
+    "loadFailed": "Impossible de charger les doublons.",
+    "tryAgain": "Réessayer",
+    "emptyTitle": "Aucun doublon",
+    "emptyBody": "Chaque fichier n’est présent qu’une fois dans la bibliothèque.",
+    "stats": {
+      "groups": "Fichiers en plusieurs copies",
+      "copies": "Copies en trop",
+      "space": "Espace occupé"
+    },
+    "explanation": "La fusion garde la copie la plus ancienne, ou celle qui a des versions antérieures, et lui donne les étiquettes des autres. Les autres vont dans la corbeille, et leur espace est libéré quand elles sont supprimées définitivement après {days, plural, one {# jour} other {# jours}}.",
+    "merge": "Fusionner",
+    "mergeAll": "Tout fusionner",
+    "mergeGroup": "Fusionner les copies de {name}",
+    "confirmTitle": "Fusionner ces fichiers ?",
+    "confirmOne": "{count, plural, one {Un fichier reste et reçoit les étiquettes de l’autre. L’autre va dans la corbeille.} other {Un fichier reste et reçoit les étiquettes des autres. Les # autres vont dans la corbeille.}}",
+    "confirmAll": "{groups, plural, one {Les copies de # fichier seront fusionnées.} other {Les copies de # fichiers seront fusionnées.}} {copies, plural, one {# copie en trop va dans la corbeille.} other {# copies en trop vont dans la corbeille.}}",
+    "space": "L’espace est libéré quand elles sont supprimées définitivement après {days, plural, one {# jour} other {# jours}}. D’ici là, elles peuvent être restaurées.",
+    "progress": "Fusion en cours… {done} sur {total}. Gardez cette page ouverte.",
+    "merged": "{count, plural, one {Fusion terminée. # copie est dans la corbeille.} other {Fusion terminée. # copies sont dans la corbeille.}}",
+    "mergedAll": "{groups, plural, one {# fichier fusionné.} other {# fichiers fusionnés.}} {copies, plural, one {# copie est dans la corbeille.} other {# copies sont dans la corbeille.}}",
+    "skipped": "{count, plural, one {# a été laissé tel quel.} other {# ont été laissés tels quels.}}",
+    "mergeFailed": "Impossible de fusionner les fichiers.",
+    "group": "{count, plural, one {# copie} other {# copies}}, {size} chacune",
+    "groupExtra": "Les copies en trop prennent {size}.",
+    "blocked": "Fusion impossible",
+    "kept": "Conservé",
+    "added": "Ajouté le {date}",
+    "addedBy": "Ajouté le {date} par {name}",
+    "more": "{count, plural, one {Et # autre copie.} other {Et # autres copies.}}",
+    "refusals": {
+      "versions": "Plusieurs de ces documents ont des versions antérieures, ils sont donc laissés tels quels. Supprimez celui dont vous n’avez pas besoin.",
+      "checked_out": "L’un de ces documents est réservé. Il faut d’abord le restituer ou le libérer.",
+      "file_missing": "Le fichier à conserver est absent du stockage : rien n’a été fusionné.",
+      "not_found": "Ces fichiers ne sont plus des doublons."
     }
   }
 }
