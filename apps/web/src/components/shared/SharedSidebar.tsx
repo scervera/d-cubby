@@ -13,6 +13,7 @@ import {
   ComputerDesktopIcon,
   CpuChipIcon,
   DocumentIcon,
+  DocumentDuplicateIcon,
   ExclamationCircleIcon,
   EyeIcon,
   FolderIcon,
@@ -29,6 +30,7 @@ import {
   VideoCameraIcon,
 } from '@heroicons/react/24/outline'
 
+import DuplicateDropsModal from '@/components/watched-folders/DuplicateDropsModal'
 import QuarantineModal from '@/components/watched-folders/QuarantineModal'
 import { useAppConfig } from '@/hooks/useAppConfig'
 import { useAuth } from '@/hooks/useAuth'
@@ -115,6 +117,20 @@ export default function SharedSidebar({
   useEffect(() => {
     loadQuarantined()
   }, [loadQuarantined])
+
+  // And those the library already had.
+  const [duplicateCount, setDuplicateCount] = useState(0)
+  const [duplicatesOpen, setDuplicatesOpen] = useState(false)
+  const loadDuplicates = useCallback(async () => {
+    try {
+      setDuplicateCount(mayDrop ? (await watchedFoldersApi.duplicateDrops()).total : 0)
+    } catch {
+      setDuplicateCount(0)
+    }
+  }, [mayDrop])
+  useEffect(() => {
+    loadDuplicates()
+  }, [loadDuplicates])
 
   // Without a handler (e.g. first render), fall back to the URL's ?category / ?smart_folder.
   const activeCategory =
@@ -242,6 +258,19 @@ export default function SharedSidebar({
                 </span>
               </button>
             )}
+            {duplicateCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setDuplicatesOpen(true)}
+                className="mt-1 flex h-8 w-full items-center gap-2.5 rounded-control bg-accent-subtle px-2 text-left text-sm font-medium text-accent-text"
+              >
+                <DocumentDuplicateIcon className="h-4 w-4 shrink-0" aria-hidden />
+                <span className="truncate">{t('alreadyInLibrary')}</span>
+                <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-xs tabular-nums text-on-accent">
+                  {duplicateCount}
+                </span>
+              </button>
+            )}
             <button type="button" onClick={() => router.push('/account')} className={itemClass(pathname === '/account')}>
               <UserCircleIcon className={iconClass(pathname === '/account')} />
               <span>{t('account')}</span>
@@ -271,6 +300,7 @@ export default function SharedSidebar({
         )}
       </section>
       {quarantineOpen && <QuarantineModal onClose={() => setQuarantineOpen(false)} onChanged={loadQuarantined} />}
+      {duplicatesOpen && <DuplicateDropsModal onClose={() => setDuplicatesOpen(false)} onChanged={loadDuplicates} />}
     </nav>
   )
 }

@@ -162,6 +162,23 @@ RSpec.describe "Event submissions", :events, type: :request do
       expect(response).to have_http_status(:conflict)
     end
 
+    it "gives a file the library already has the event's tag, without storing it again" do
+      existing = Dam::Asset.new(tenant: organization, user: admin, name: "Original.jpg")
+      existing.file.attach(io: StringIO.new(jpeg), filename: "Original.jpg", content_type: "image/jpeg")
+      existing.save!
+      spare = submission.file.blob
+
+      perform_enqueued_jobs(only: ActiveStorage::PurgeJob) { review(:approve, editor) }
+      expect(json["submission"]).to include("status" => "approved", "asset_id" => existing.id)
+      expect(Dam::Asset.sole).to have_attributes(name: "Original.jpg", user: admin, tag_names: [ "Spring Picnic" ])
+      expect(existing.reload.file.download).to eq(jpeg)
+      expect(ActiveStorage::Blob.exists?(spare.id)).to be(false)
+
+      # The guest didn't send the asset that was there.
+      get "/api/v1/assets/#{existing.id}/submitter", headers: auth_headers(admin)
+      expect(json["submitted_by_guest"]).not_to be(true)
+    end
+
     it "shows the submitter only to owners and admins" do
       secrets = [ "Ada Guest", "ada@example.com" ]
       paths = [ "/api/v1/events/#{event.id}", "/api/v1/events/#{event.id}/submissions", "/api/v1/event_submissions/#{submission.id}" ]

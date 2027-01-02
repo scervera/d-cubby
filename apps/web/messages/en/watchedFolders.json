@@ -135,6 +135,17 @@
       "file": "D-cubby doesn't support this type of file, or the file is damaged."
     }
   },
+  "duplicateDrops": {
+    "title": "Dropped files already in your library",
+    "intro": "The library already had these files, so they weren't added again and were removed from the drop folder. Each one is listed for 30 days, or until you clear the list.",
+    "inLibraryAs": "In the library as “{name}”",
+    "open": "Open",
+    "openNamed": "Open {name}",
+    "clear": "Clear list",
+    "empty": "Nothing here",
+    "loadFailed": "Couldn't load the list",
+    "clearFailed": "Couldn't clear the list"
+  },
   "toasts": {
     "loadFailed": "Couldn't load watched folders",
     "created": "Watched folder added",

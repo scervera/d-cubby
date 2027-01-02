@@ -16,6 +16,8 @@ Les éditeurs, administrateurs et propriétaires peuvent téléverser des fichie
 2. Faites glisser des fichiers dans la fenêtre, ou cliquez pour les choisir. Vous pouvez ajouter des étiquettes que recevra chaque fichier de ce téléversement.
 3. Cliquez sur **Télécharger**.
 
+D-cubby conserve un seul exemplaire de chaque fichier. Si vous téléversez un fichier déjà présent dans la bibliothèque, même sous un autre nom, il n’est pas enregistré à nouveau : vous voyez de quel fichier il s’agit, et les étiquettes choisies lui sont ajoutées. S’il était dans la corbeille, il est restauré. Il en va de même pour les fichiers qui arrivent par les zones de dépôt, le dépôt par le réseau et les dossiers surveillés. Un fichier modifié ou exporté à nouveau compte comme un autre fichier.
+
 Outre les photos, vidéos, fichiers audio, PDF, fichiers texte, livres ePub et documents Office, Pages, Numbers et Keynote, vous pouvez téléverser des fichiers Photoshop (PSD, PSB), Illustrator (AI), InDesign (INDD, IDML), Pixelmator et EPS. La plupart ont un aperçu. Les fichiers InDesign et Pixelmator affichent le petit aperçu enregistré dans le fichier, et un fichier EPS peut ne pas en avoir. Pour modifier un fichier Photoshop ou Pixelmator, ou y ajouter le filigrane, exportez-le d’abord en JPEG ou PNG.
 
 La taille maximale d’un fichier est définie sur le serveur (5 Go sauf si votre administrateur l’a modifiée). Autres façons d’ajouter des fichiers :

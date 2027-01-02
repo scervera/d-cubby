@@ -135,6 +135,17 @@
       "file": "D-cubby unterstützt diesen Dateityp nicht, oder die Datei ist beschädigt."
     }
   },
+  "duplicateDrops": {
+    "title": "Abgelegte Dateien, die schon in der Bibliothek sind",
+    "intro": "Diese Dateien waren schon in der Bibliothek. Sie wurden deshalb nicht noch einmal hinzugefügt und aus dem Ablageordner entfernt. Jede bleibt 30 Tage in der Liste, oder bis du die Liste leerst.",
+    "inLibraryAs": "In der Bibliothek als „{name}“",
+    "open": "Öffnen",
+    "openNamed": "{name} öffnen",
+    "clear": "Liste leeren",
+    "empty": "Hier ist nichts",
+    "loadFailed": "Die Liste konnte nicht geladen werden",
+    "clearFailed": "Die Liste konnte nicht geleert werden"
+  },
   "toasts": {
     "loadFailed": "Überwachte Ordner konnten nicht geladen werden",
     "created": "Überwachter Ordner hinzugefügt",

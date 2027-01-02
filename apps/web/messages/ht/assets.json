@@ -256,6 +256,13 @@
     "failedToUpload": "Pa t reyisi telechaje {count} fichye",
     "uploadFailed": "Telechajman echwe",
     "waitingForConnection": "Koneksyon an koupe. N ap eseye ankò…",
+    "checking": "N ap verifye si l deja nan bibliyotèk la…",
+    "alreadyInLibrary": {
+      "title": "Deja nan bibliyotèk la",
+      "body": "{count, plural, one {Fichye sa a pa t anrejistre ankò. Etikèt ou te chwazi yo ajoute sou sa ki te deja la a.} other {# fichye sa yo pa t anrejistre ankò. Etikèt ou te chwazi yo ajoute sou sa ki te deja la yo.}}",
+      "open": "Louvri",
+      "openFile": "Louvri {name}"
+    },
     "finishing": "N ap ajoute l nan bibliyotèk la…",
     "connectionLost": "Koneksyon an te koupe. Eseye ankò.",
     "serverError": "Sèvè a jwenn yon erè. Jounal li di poukisa (docker compose logs api sou sèvè a).",

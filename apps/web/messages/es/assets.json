@@ -60,6 +60,13 @@
     "failedToUpload": "No se pudieron subir {count, plural, one {# archivo} other {# archivos}}",
     "uploadFailed": "Falló la carga",
     "waitingForConnection": "Se perdió la conexión. Reintentando…",
+    "checking": "Comprobando si ya está en la biblioteca…",
+    "alreadyInLibrary": {
+      "title": "Ya está en la biblioteca",
+      "body": "{count, plural, one {Este archivo no se guardó de nuevo. Las etiquetas que elegiste se añadieron al que ya estaba.} other {Estos # archivos no se guardaron de nuevo. Las etiquetas que elegiste se añadieron a los que ya estaban.}}",
+      "open": "Abrir",
+      "openFile": "Abrir {name}"
+    },
     "finishing": "Añadiendo a la biblioteca…",
     "connectionLost": "Se perdió la conexión. Inténtalo de nuevo.",
     "serverError": "El servidor tuvo un error. Su registro indica el motivo (docker compose logs api en el servidor).",

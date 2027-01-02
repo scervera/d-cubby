@@ -19,6 +19,7 @@ const typeClass: Record<string, string> = {
   file_dropped: 'text-success-text',
   drop_refused: 'text-danger-text',
   drop_quarantined: 'text-danger-text',
+  duplicate_removed: 'text-muted',
 }
 
 /** The last 50 notifications of a folder: imports, import errors, network drops and refused sign-ins. */

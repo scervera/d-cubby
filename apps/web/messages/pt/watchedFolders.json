@@ -135,6 +135,17 @@
       "file": "O D-cubby não aceita este tipo de arquivo, ou o arquivo está danificado."
     }
   },
+  "duplicateDrops": {
+    "title": "Arquivos entregues que já estão na biblioteca",
+    "intro": "A biblioteca já tinha estes arquivos, por isso eles não foram adicionados de novo e foram removidos da pasta de entrega. Cada um fica na lista por 30 dias, ou até você limpar a lista.",
+    "inLibraryAs": "Na biblioteca como \"{name}\"",
+    "open": "Abrir",
+    "openNamed": "Abrir {name}",
+    "clear": "Limpar lista",
+    "empty": "Nada aqui",
+    "loadFailed": "Não foi possível carregar a lista",
+    "clearFailed": "Não foi possível limpar a lista"
+  },
   "toasts": {
     "loadFailed": "Não foi possível carregar as pastas monitoradas",
     "created": "Pasta monitorada adicionada",

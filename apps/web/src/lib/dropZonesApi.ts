@@ -1,7 +1,7 @@
 
 import { api } from './api'
 import { API_ENDPOINTS } from './config'
-import { UploadError, uploadInPieces } from './uploads'
+import { UploadError, uploadInPieces, type DuplicateFile } from './uploads'
 
 export type DropZoneFileType = 'image' | 'video' | 'audio' | 'document'
 export const DROP_ZONE_FILE_TYPES: DropZoneFileType[] = ['image', 'video', 'audio', 'document']
@@ -109,22 +109,25 @@ export const dropZonesApi = {
 
 /**
  * Uploads files one after another, in pieces (see uploadInPieces), reporting overall progress
- * (0-100). Returns how many were stored and the error messages for those that were not.
+ * (0-100). Returns how many were stored, those the
+ * library already had (now in this drop zone too), and the error messages for the others.
  */
 export async function uploadToDropZone(
   id: number | string,
   files: File[],
   onProgress: (percent: number) => void,
   fallbackError: string,
-): Promise<{ uploaded: number; errors: string[] }> {
+): Promise<{ uploaded: number; duplicates: DuplicateFile[]; errors: string[] }> {
   let uploaded = 0
+  const duplicates: DuplicateFile[] = []
   const errors: string[] = []
   for (const [index, file] of files.entries()) {
     try {
-      await uploadInPieces(file, { dropZoneId: id }, {
+      const { assetId, duplicate } = await uploadInPieces(file, { dropZoneId: id }, {
         onProgress: (sent) => onProgress(Math.round(((index + (file.size ? sent / file.size : 1)) / files.length) * 100)),
       })
-      uploaded += 1
+      if (duplicate) duplicates.push({ name: file.name, assetId })
+      else uploaded += 1
     } catch (error) {
       // The server's reason (a file type the drop zone doesn't take, no space), or the generic one.
       const reason = error instanceof UploadError && error.code !== 'network' && error.code !== 'timeout' ? error.message : fallbackError
@@ -132,5 +135,5 @@ export async function uploadToDropZone(
     }
     onProgress(Math.round(((index + 1) / files.length) * 100))
   }
-  return { uploaded, errors }
+  return { uploaded, duplicates, errors }
 }

@@ -288,6 +288,13 @@
     "failedToUpload": "Falha ao enviar {count} arquivo(s)",
     "uploadFailed": "Falha no envio",
     "waitingForConnection": "Conexão perdida. Tentando de novo…",
+    "checking": "Verificando se já está na biblioteca…",
+    "alreadyInLibrary": {
+      "title": "Já está na biblioteca",
+      "body": "{count, plural, one {Este arquivo não foi salvo de novo. As etiquetas escolhidas foram adicionadas ao que já estava lá.} other {Estes # arquivos não foram salvos de novo. As etiquetas escolhidas foram adicionadas aos que já estavam lá.}}",
+      "open": "Abrir",
+      "openFile": "Abrir {name}"
+    },
     "finishing": "Adicionando à biblioteca…",
     "connectionLost": "A conexão caiu. Tente de novo.",
     "serverError": "O servidor encontrou um erro. O registro dele diz o motivo (docker compose logs api no servidor).",

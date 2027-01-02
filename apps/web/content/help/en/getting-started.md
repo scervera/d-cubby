@@ -16,6 +16,8 @@ Editors, admins and owners can upload. Viewers can't.
 2. Drag files into the window, or click to choose them. You can add tags that every file in this upload gets.
 3. Click **Upload**.
 
+D-cubby keeps one copy of each file. If you upload a file that's already in the library, even under another name, it isn't stored again: you see which file it is, and the tags you chose are added to it. If it was in the recycle bin, it's restored. The same goes for files that arrive through drop zones, network drops and watched folders. A file that was edited or exported again counts as a different file.
+
 Besides photos, videos, audio, PDFs, text files, ePub books and documents from Office, Pages, Numbers and Keynote, you can upload Photoshop (PSD, PSB), Illustrator (AI), InDesign (INDD, IDML), Pixelmator and EPS files. Most get a preview. InDesign and Pixelmator files show the small preview saved inside them, and an EPS file may have none. To edit or watermark a Photoshop or Pixelmator file, export it as a JPEG or PNG first.
 
 The largest file you can upload is set on the server (5 GB unless your administrator changed it). Other ways to add files:

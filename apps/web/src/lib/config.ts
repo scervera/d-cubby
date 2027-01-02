@@ -110,6 +110,8 @@ export const API_ENDPOINTS = {
     LIST: '/quarantined_drops',
     DELETE: (id: string) => `/quarantined_drops/${id}`,
   },
+  /** The user's network drops that the library already had. */
+  DUPLICATE_DROPS: '/duplicate_drops',
   SMART_FOLDERS: {
     LIST: '/smart_folders',
     CREATE: '/smart_folders',

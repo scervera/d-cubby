@@ -22,6 +22,8 @@ import { smartFoldersApi, type SmartFolder } from '@/lib/smartFoldersApi'
 
 import AssetGrid from './AssetGrid'
 import FileUpload from './FileUpload'
+import AlreadyInLibrary from '@/components/shared/AlreadyInLibrary'
+import type { DuplicateFile } from '@/lib/uploads'
 import LibraryDropZone from './LibraryDropZone'
 import { formatFileSize, getAssetTags, tagName, withUploaderId } from './assetUtils'
 
@@ -81,6 +83,7 @@ export default function Dashboard({ initial = {} }: { initial?: DashboardInitial
   const [showUpload, setShowUpload] = useState(false)
   /** Files dropped on the grid, for the upload dialog to open with. */
   const [droppedFiles, setDroppedFiles] = useState<File[] | undefined>()
+  const [duplicates, setDuplicates] = useState<DuplicateFile[]>([])
   const requestIdRef = useRef(0)
 
   const selectedCategory = smartFolderId ? `${SMART_FOLDER_PREFIX}${smartFolderId}` : fileCategory
@@ -298,6 +301,7 @@ export default function Dashboard({ initial = {} }: { initial?: DashboardInitial
           // FileUpload calls onUploadSuccess again after a few seconds to pick up thumbnails.
           <FileUpload
             onUploadSuccess={handleAssetsChange}
+            onDuplicates={setDuplicates}
             onClose={() => {
               setShowUpload(false)
               setDroppedFiles(undefined)
@@ -305,6 +309,7 @@ export default function Dashboard({ initial = {} }: { initial?: DashboardInitial
             initialFiles={droppedFiles}
           />
         )}
+        <AlreadyInLibrary files={duplicates} onClose={() => setDuplicates([])} />
       </SharedLayout>
     </ThumbnailSizeProvider>
   )

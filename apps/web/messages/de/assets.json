@@ -60,6 +60,13 @@
     "failedToUpload": "Fehler beim Hochladen von {count, plural, one {# Datei} other {# Dateien}}",
     "uploadFailed": "Upload fehlgeschlagen",
     "waitingForConnection": "Verbindung unterbrochen. Neuer Versuch…",
+    "checking": "Es wird geprüft, ob die Datei schon in der Bibliothek ist…",
+    "alreadyInLibrary": {
+      "title": "Bereits in der Bibliothek",
+      "body": "{count, plural, one {Diese Datei wurde nicht noch einmal gespeichert. Ausgewählte Tags wurden der vorhandenen Datei hinzugefügt.} other {Diese # Dateien wurden nicht noch einmal gespeichert. Ausgewählte Tags wurden den vorhandenen Dateien hinzugefügt.}}",
+      "open": "Öffnen",
+      "openFile": "{name} öffnen"
+    },
     "finishing": "Wird zur Bibliothek hinzugefügt…",
     "connectionLost": "Die Verbindung wurde unterbrochen. Bitte versuchen Sie es erneut.",
     "serverError": "Auf dem Server ist ein Fehler aufgetreten. Sein Protokoll nennt den Grund (docker compose logs api auf dem Server).",

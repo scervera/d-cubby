@@ -135,6 +135,17 @@
       "file": "D-cubby pa aksepte kalite fichye sa a, oswa fichye a domaje."
     }
   },
+  "duplicateDrops": {
+    "title": "Fichye ou depoze ki deja nan bibliyotèk la",
+    "intro": "Bibliyotèk la te deja gen fichye sa yo, kidonk yo pa ajoute ankò e yo retire nan dosye depo a. Chak fichye rete nan lis la pandan 30 jou, oswa jiskaske ou vide lis la.",
+    "inLibraryAs": "Nan bibliyotèk la sou non \"{name}\"",
+    "open": "Louvri",
+    "openNamed": "Louvri {name}",
+    "clear": "Vide lis la",
+    "empty": "Pa gen anyen isit la",
+    "loadFailed": "Nou pa t ka chaje lis la",
+    "clearFailed": "Nou pa t ka vide lis la"
+  },
   "toasts": {
     "loadFailed": "Nou pa t ka chaje dosye siveye yo",
     "created": "Dosye siveye ajoute",

@@ -60,6 +60,13 @@
     "failedToUpload": "Échec du téléchargement de {count, plural, one {# fichier} other {# fichiers}}",
     "uploadFailed": "Échec du téléchargement",
     "waitingForConnection": "Connexion perdue. Nouvel essai…",
+    "checking": "Vérification de sa présence dans la bibliothèque…",
+    "alreadyInLibrary": {
+      "title": "Déjà dans la bibliothèque",
+      "body": "{count, plural, one {Ce fichier n’a pas été enregistré à nouveau. Les étiquettes choisies ont été ajoutées à celui de la bibliothèque.} other {Ces # fichiers n’ont pas été enregistrés à nouveau. Les étiquettes choisies ont été ajoutées à ceux de la bibliothèque.}}",
+      "open": "Ouvrir",
+      "openFile": "Ouvrir {name}"
+    },
     "finishing": "Ajout à la bibliothèque…",
     "connectionLost": "La connexion a été perdue. Réessayez.",
     "serverError": "Le serveur a rencontré une erreur. Son journal en donne la raison (docker compose logs api sur le serveur).",

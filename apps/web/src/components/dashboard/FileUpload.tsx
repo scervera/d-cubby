@@ -4,7 +4,7 @@ import React, { useEffect, useState, useRef } from 'react'
 import { XMarkIcon, CloudArrowUpIcon, DocumentIcon, PhotoIcon, VideoCameraIcon, MusicalNoteIcon } from '@heroicons/react/24/outline'
 import { toast } from '@/lib/toast'
 import { useTranslations } from 'next-intl'
-import { UploadError, uploadInPieces, type UploadDetails, type UploadState } from '@/lib/uploads'
+import { UploadError, uploadInPieces, type DuplicateFile, type UploadDetails, type UploadState } from '@/lib/uploads'
 import { useExifExtraction } from '@/hooks/useExifExtraction'
 import { formatDamMaxFileSizeLabel, isDamFileTooLarge } from '@/lib/damUploadLimits'
 import { useAppConfig } from '@/hooks/useAppConfig'
@@ -17,6 +17,8 @@ import { Button, IconButton } from '@/components/ui/Button'
 interface FileUploadProps {
   onUploadSuccess: () => void
   onUploadComplete?: (assetIds: string[]) => void
+  /** Files that weren't stored because the library has them. */
+  onDuplicates?: (files: DuplicateFile[]) => void
   onClose: () => void
   /** Files dropped on the library before the dialog opened: listed straight away. */
   initialFiles?: File[]
@@ -28,7 +30,7 @@ interface FileWithPreview extends File {
   originalFilename?: string // Store original filename for Safari workaround
 }
 
-export default function FileUpload({ onUploadSuccess, onUploadComplete, onClose, initialFiles }: FileUploadProps) {
+export default function FileUpload({ onUploadSuccess, onUploadComplete, onDuplicates, onClose, initialFiles }: FileUploadProps) {
   const tAssets = useTranslations('assets')
   const tCommon = useTranslations('common')
   const [files, setFiles] = useState<FileWithPreview[]>([])
@@ -241,7 +243,7 @@ export default function FileUpload({ onUploadSuccess, onUploadComplete, onClose,
         })
 
       try {
-        const assetId = await uploadInPieces(file, details, {
+        const { assetId, duplicate } = await uploadInPieces(file, details, {
           onProgress: (sent) => {
             const percent = file.size ? Math.round((sent * 100) / file.size) : 100
             setUploadProgress((prev) => {
@@ -253,7 +255,7 @@ export default function FileUpload({ onUploadSuccess, onUploadComplete, onClose,
           },
           onState: setFileState,
         })
-        return { success: true, file: file.name, assetId: String(assetId) }
+        return { success: true, file: displayName, assetId: String(assetId), duplicate }
       } catch (error: unknown) {
         const errorMessage =
           error instanceof UploadError
@@ -267,7 +269,8 @@ export default function FileUpload({ onUploadSuccess, onUploadComplete, onClose,
           success: false,
           file: file.name,
           error: errorMessage,
-          assetId: null
+          assetId: null,
+          duplicate: false
         }
       }
     }
@@ -284,7 +287,10 @@ export default function FileUpload({ onUploadSuccess, onUploadComplete, onClose,
       const failed = results.filter(r => !r.success)
       
       if (successful.length > 0) {
-        toast.success(tAssets('upload.successfullyUploaded', { count: successful.length }))
+        const duplicates = successful.filter((r) => r.duplicate)
+        const added = successful.length - duplicates.length
+        if (added > 0) toast.success(tAssets('upload.successfullyUploaded', { count: added }))
+        if (duplicates.length > 0) onDuplicates?.(duplicates.map((r) => ({ name: r.file, assetId: Number(r.assetId) })))
         
         const uploadedAssetIds = successful
           .map((result: { assetId?: string | null }) => result.assetId)
@@ -460,6 +466,9 @@ export default function FileUpload({ onUploadSuccess, onUploadComplete, onClose,
                   )}
                   {uploading && uploadStates[index] === 'waiting' && (
                     <p className="text-meta mt-1" role="status">{tAssets('upload.waitingForConnection')}</p>
+                  )}
+                  {uploading && uploadStates[index] === 'checking' && (
+                    <p className="text-meta mt-1" role="status">{tAssets('upload.checking')}</p>
                   )}
                   {uploading && uploadStates[index] === 'finishing' && (
                     <p className="text-meta mt-1" role="status">{tAssets('upload.finishing')}</p>

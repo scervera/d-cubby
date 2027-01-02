@@ -60,6 +60,13 @@
     "failedToUpload": "Impossibile caricare {count, plural, one {# file} other {# file}}",
     "uploadFailed": "Caricamento non riuscito",
     "waitingForConnection": "Connessione persa. Nuovo tentativo…",
+    "checking": "Verifica se è già nella libreria…",
+    "alreadyInLibrary": {
+      "title": "Già nella libreria",
+      "body": "{count, plural, one {Questo file non è stato salvato di nuovo. I tag scelti sono stati aggiunti a quello già presente.} other {Questi # file non sono stati salvati di nuovo. I tag scelti sono stati aggiunti a quelli già presenti.}}",
+      "open": "Apri",
+      "openFile": "Apri {name}"
+    },
     "finishing": "Aggiunta alla libreria…",
     "connectionLost": "La connessione si è interrotta. Riprova.",
     "serverError": "Il server ha avuto un errore. Il suo log ne indica il motivo (docker compose logs api sul server).",

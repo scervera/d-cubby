@@ -6,8 +6,8 @@ RSpec.describe "DAM inside D-cubby", type: :request do
   let(:editor) { create_user(role: "editor") }
   let(:viewer) { create_user(role: "viewer") }
 
-  def upload(user, name: "sample.png")
-    post "/api/v1/assets", params: { asset: { name: name, file: fixture_file_upload("sample.png", "image/png") } },
+  def upload(user, name: "sample.png", file: fixture_file_upload("sample.png", "image/png"))
+    post "/api/v1/assets", params: { asset: { name: name, file: file } },
                            headers: auth_headers(user)
   end
 
@@ -74,7 +74,8 @@ RSpec.describe "DAM inside D-cubby", type: :request do
 
   it "hands out stream URLs that stream one asset and stop working when the user is disabled", :disk_storage do
     upload(editor)
-    upload(editor, name: "other.png")
+    different = StringIO.new(file_fixture("sample.png").binread + "other")
+    upload(editor, name: "other.png", file: Rack::Test::UploadedFile.new(different, "image/png", true, original_filename: "other.png"))
     asset, other = Dam::Asset.order(:id).to_a
     token = AuthToken.issue(viewer)
 

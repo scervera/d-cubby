@@ -135,6 +135,17 @@
       "file": "D-cubby no admite este tipo de archivo, o el archivo está dañado."
     }
   },
+  "duplicateDrops": {
+    "title": "Archivos entregados que ya están en la biblioteca",
+    "intro": "La biblioteca ya tenía estos archivos, así que no se añadieron de nuevo y se quitaron de la carpeta de entrega. Cada uno aparece aquí durante 30 días, o hasta que vacíes la lista.",
+    "inLibraryAs": "En la biblioteca como «{name}»",
+    "open": "Abrir",
+    "openNamed": "Abrir {name}",
+    "clear": "Vaciar lista",
+    "empty": "No hay nada aquí",
+    "loadFailed": "No se pudo cargar la lista",
+    "clearFailed": "No se pudo vaciar la lista"
+  },
   "toasts": {
     "loadFailed": "No se pudieron cargar las carpetas vigiladas",
     "created": "Carpeta vigilada añadida",

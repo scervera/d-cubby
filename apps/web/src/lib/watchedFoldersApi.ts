@@ -77,6 +77,19 @@ export interface QuarantinedDrop {
   dropped_by?: { id: number; name?: string; email?: string } | null
 }
 
+/** The user's network drops that the library already had: the latest, and how many in all. */
+export interface DuplicateDrops {
+  items: {
+    id: number
+    /** The dropped file's name; the asset may have another. */
+    name: string
+    asset_id: number
+    asset_name: string
+    dropped_at: string
+  }[]
+  total: number
+}
+
 export interface WatchedFolderInput {
   name: string
   path: string
@@ -163,6 +176,16 @@ export const watchedFoldersApi = {
 
   deleteQuarantined: async (id: string, folderId?: number): Promise<void> => {
     await api.delete(API_ENDPOINTS.QUARANTINED_DROPS.DELETE(id), { params: { watched_folder_id: folderId } })
+  },
+
+  duplicateDrops: async (): Promise<DuplicateDrops> => {
+    const { data } = await api.get<DuplicateDrops>(API_ENDPOINTS.DUPLICATE_DROPS)
+    return data
+  },
+
+  /** Takes them off the list; the library stays as it is. */
+  clearDuplicateDrops: async (ids: number[]): Promise<void> => {
+    await api.delete(API_ENDPOINTS.DUPLICATE_DROPS, { params: { ids } })
   },
 
   notifications: async (id: number): Promise<{ notifications: WatchFolderNotification[]; unread_count: number }> => {
