@@ -134,6 +134,21 @@ RSpec.describe "Backups", :pg_tools do
       expect(stored(kept.file.blob)).to eq("second file")
     end
 
+    it "includes a document's older versions" do
+      document = make_asset("a.txt", "first version")
+      old = document.file.blob
+      latest = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("second version"), filename: "a.txt", content_type: "text/plain")
+      Dam::DocumentVersions.check_in(document, latest, user: owner, filename: "a.txt")
+      expect(backup.copied).to eq(2)
+      storage.delete(old.key)
+
+      result = Backups::Restore.new(source: root).restore_files
+
+      expect(result).to include(files_restored: 1, files_present: 1, missing: [])
+      expect(Dam::AssetVersion.find_by!(number: 1).file.download).to eq("first version")
+      expect(Dam::Asset.find(document.id).file.download).to eq("second version")
+    end
+
     describe "moving the library into this server's storage" do
       let(:this_storage) { ActiveStorage::Blob.service.name.to_s }
       # A kind of storage this server doesn't use, as a backup from another server would name.

@@ -21,6 +21,14 @@ export interface UploadDetails {
   imageHeight?: number
   collectionId?: number | string
   dropZoneId?: number | string
+  /** Makes the file the next version of a document instead of an asset of its own. */
+  checkIn?: {
+    assetId: number | string
+    /** What changed. */
+    note?: string
+    /** The version the sender started from: refused (newer_version) when there's a newer one. */
+    baseVersion?: number
+  }
 }
 
 export interface UploadPart {
@@ -40,9 +48,13 @@ export interface ServerUpload {
   asset_id: number | null
   /** The library already had the file: asset_id is the asset that has it. */
   duplicate: boolean
+  /** The document's version the file became, or the one that already had it. */
+  version?: number | null
   /** In the answer to announce: the library has a file of this size, so its checksum is worth sending. */
   checksum_wanted?: boolean
   error: string | null
+  /** Why a check-in failed (checked_out, newer_version, ...). */
+  error_code?: string | null
   /** bucket, while receiving: the parts the bucket has. */
   parts?: UploadPart[]
 }
@@ -57,6 +69,8 @@ export class UploadError extends Error {
     readonly code: string | null,
     readonly status = 0,
     readonly receivedBytes: number | null = null,
+    /** The document's latest version, with newer_version. */
+    readonly currentVersion: number | null = null,
   ) {
     super(message)
     this.name = 'UploadError'
@@ -85,8 +99,8 @@ function toUploadError(error: unknown): UploadError {
     if (error.code === 'ERR_CANCELED' || error.code === 'ECONNABORTED') return new UploadError('The request took too long.', 'timeout')
     const response = error.response
     if (!response) return new UploadError(error.message, 'network')
-    const data = (response.data ?? {}) as { error?: string; code?: string; received_bytes?: number }
-    return new UploadError(data.error || error.message, data.code ?? null, response.status, data.received_bytes ?? null)
+    const data = (response.data ?? {}) as { error?: string; code?: string; received_bytes?: number; current_version?: number }
+    return new UploadError(data.error || error.message, data.code ?? null, response.status, data.received_bytes ?? null, data.current_version ?? null)
   }
   return new UploadError(error instanceof Error ? error.message : String(error), null)
 }
@@ -159,6 +173,8 @@ export interface UploadedFile {
   assetId: number
   /** Nothing was stored: the library already had the file, as this asset. */
   duplicate: boolean
+  /** The document's version that is this file. */
+  version: number | null
 }
 
 /** A file that was already in the library, and the asset that has it. */
@@ -222,7 +238,7 @@ export async function uploadInPieces(file: File, details: UploadDetails, options
   }
 
   // The same file into the same place resumes, also after the page was reloaded.
-  const clientId = `${await fingerprint(file)}:${details.dropZoneId ?? ''}:${details.collectionId ?? ''}`
+  const clientId = `${await fingerprint(file)}:${details.dropZoneId ?? ''}:${details.collectionId ?? ''}${details.checkIn ? `:v${details.checkIn.assetId}` : ''}`
   let upload = await keepTrying(() =>
     client.announce({
       client_id: clientId,
@@ -236,6 +252,9 @@ export async function uploadInPieces(file: File, details: UploadDetails, options
       image_height: details.imageHeight,
       collection_id: details.collectionId,
       drop_zone_id: details.dropZoneId,
+      check_in_asset_id: details.checkIn?.assetId,
+      note: details.checkIn?.note || undefined,
+      base_version: details.checkIn?.baseVersion,
     }),
   )
   const { id } = upload
@@ -345,6 +364,6 @@ export async function uploadInPieces(file: File, details: UploadDetails, options
     await sleep(pollInterval)
     upload = await keepTrying(() => client.get(id), 'finishing')
   }
-  if (upload.status === 'done' && upload.asset_id) return { assetId: upload.asset_id, duplicate: upload.duplicate }
-  throw new UploadError(upload.error ?? 'The file could not be added.', 'failed')
+  if (upload.status === 'done' && upload.asset_id) return { assetId: upload.asset_id, duplicate: upload.duplicate, version: upload.version ?? null }
+  throw new UploadError(upload.error ?? 'The file could not be added.', upload.error_code ?? 'failed')
 }

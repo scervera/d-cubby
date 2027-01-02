@@ -31,10 +31,12 @@ import { assetsApi, type AssetLineageResponse, type ImageDerivativeRequest } fro
 import { canRestoreAsset, canWrite } from '@/lib/auth/permissions'
 import { API_ENDPOINTS } from '@/lib/config'
 import type { Asset, Tag } from '@/lib/dam/types'
+import { isCheckedOut } from '@/lib/documentVersions'
 import { formatPhotoTime, formatShutterSpeed } from '@/lib/format'
 import { retryWithStreamUrl, usePlayableUrl } from '@/lib/streamUrl'
 import toast from '@/lib/toast'
 
+import DocumentVersions from './DocumentVersions'
 import FaceNamePopover from './FaceNamePopover'
 import FaceOverlay, { type FaceDetectionData } from './FaceOverlay'
 import ImageEditorModal from './ImageEditorModal'
@@ -179,7 +181,7 @@ export default function AssetDetailModal({
 
   // Lineage for images
   useEffect(() => {
-    if (!isImage(asset)) {
+    if (!isEditableImage(asset)) {
       setLineage(null)
       return
     }
@@ -263,7 +265,10 @@ export default function AssetDetailModal({
   /** Show a newer copy of an asset; keeps the uploader when a response omits it. */
   const applyAssetResponse = (payload: unknown) => {
     const next = extractAssetFromApiPayload(payload)
-    if (!next) return
+    if (next) applyAsset(next)
+  }
+
+  const applyAsset = (next: Asset) => {
     setAsset((prev) =>
       next.id === prev.id && next.attributes.user_id == null
         ? { ...next, attributes: { ...next.attributes, user_id: prev.attributes.user_id } }
@@ -541,8 +546,8 @@ export default function AssetDetailModal({
         <Button
           variant="danger-ghost"
           onClick={handleDelete}
-          disabled={deletingAssetId === asset.id}
-          title={tAssets('details.actions.deleteTooltip')}
+          disabled={deletingAssetId === asset.id || isCheckedOut(asset)}
+          title={isCheckedOut(asset) ? tAssets('versions.deleteRefused') : tAssets('details.actions.deleteTooltip')}
         >
           <TrashIcon className="h-4 w-4" aria-hidden />
           {deletingAssetId === asset.id ? tAssets('grid.bulk.deleting') : tAssets('details.actions.deleteAsset')}
@@ -752,6 +757,17 @@ export default function AssetDetailModal({
             )}
           </dl>
 
+          {attrs.versionable && (
+            <DocumentVersions
+              asset={asset}
+              onChange={(next) => applyAsset(next)}
+              onReload={() => reloadAsset(asset.id)}
+              onPreview={setFullScreenUrl}
+              onOpenAsset={handleOpenRelatedAsset}
+              onLibraryChange={onAssetsChange}
+            />
+          )}
+
           {/* Tags */}
           <section>
             <div className="mb-2 flex items-center justify-between gap-2">
@@ -911,8 +927,8 @@ export default function AssetDetailModal({
             </section>
           )}
 
-          {/* Lineage (versions) */}
-          {isImage(asset) && (
+          {/* Lineage: an image and its edits */}
+          {isEditableImage(asset) && (
             <section>
               <div className="mb-2 flex items-center justify-between gap-2">
                 <h4 className="text-sm font-semibold text-fg">{tAssets('lineage.title')}</h4>

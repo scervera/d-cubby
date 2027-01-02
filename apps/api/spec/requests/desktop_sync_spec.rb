@@ -84,6 +84,24 @@ RSpec.describe "Desktop sync", type: :request, if: Gem.loaded_specs.key?("dam-sy
     expect(response).to have_http_status(:not_found)
   end
 
+  it "lists a document again when it's checked out and when it has a new version" do
+    document = Dam::Asset.new(name: "notes.txt", tenant: organization, user: owner)
+    document.file.attach(io: StringIO.new("first"), filename: "notes.txt", content_type: "text/plain")
+    document.save!
+    device = device_headers(pair(viewer))
+    get "/api/v1/sync/changes", headers: device
+    cursor = json["cursor"]
+
+    post "/api/v1/assets/#{document.id}/check_out", headers: auth_headers(owner)
+    get "/api/v1/sync/changes", params: { cursor: cursor }, headers: device
+    expect(json["changes"].sole["data"]).to include("version" => 1, "checked_out_by" => a_hash_including("id" => owner.id, "name" => owner.name))
+
+    blob = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("second"), filename: "notes.txt", content_type: "text/plain")
+    Dam::DocumentVersions.check_in(Dam::Asset.find(document.id), blob, user: owner, filename: "notes.txt")
+    get "/api/v1/sync/changes", params: { cursor: cursor }, headers: device
+    expect(json["changes"].sole["data"]).to include("version" => 2, "checked_out_by" => nil, "checksum" => Digest::MD5.base64digest("second"))
+  end
+
   context "without a license" do
     before { DamSync.license_key = nil }
 

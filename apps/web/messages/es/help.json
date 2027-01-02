@@ -57,6 +57,10 @@
     "backups": {
       "title": "Copias de seguridad",
       "summary": "Qué contiene una copia, la programación, la frase de contraseña y la restauración."
+    },
+    "document-versions": {
+      "title": "Versiones de documentos",
+      "summary": "Reserva un documento para editarlo, devuelve la versión nueva y vuelve a una anterior."
     }
   }
 }

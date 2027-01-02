@@ -78,7 +78,22 @@
     "addTag": "Aggiungi",
     "supportsHintNoLimit": "Supporta immagini, video, audio, documenti e file di progettazione grafica (Photoshop, Illustrator, InDesign, Pixelmator)",
     "pixelmatorFolder": "{name} è salvato come cartella, che un browser non può caricare. Esportalo da Pixelmator come file Photoshop (PSD).",
-    "iworkFolder": "{name} è salvato come cartella, che un browser non può caricare. Aprilo in Pages, Numbers o Keynote, scegli File > Avanzate > Cambia tipo di file > File singolo e salvalo."
+    "iworkFolder": "{name} è salvato come cartella, che un browser non può caricare. Aprilo in Pages, Numbers o Keynote, scegli File > Avanzate > Cambia tipo di file > File singolo e salvalo.",
+    "sameName": {
+      "title": "Nuova versione o nuovo file?",
+      "body": "{count, plural, one {La libreria ha già un documento con questo nome. Il tuo file ne è una nuova versione?} other {La libreria ha già documenti con questi # nomi. I tuoi file ne sono nuove versioni?}}",
+      "allVersions": "Sono tutte nuove versioni",
+      "allNew": "Sono tutti nuovi file",
+      "newVersion": "Nuova versione di {name} (diventa la versione {number})",
+      "document": "Ora alla versione {number} · aggiunto il {date} · risorsa {id}",
+      "taken": "{name} lo ha prenotato, quindi ora non può ricevere una nuova versione.",
+      "separate": "Un nuovo file separato",
+      "separateHint": "La libreria avrà allora più di un documento con questo nome.",
+      "continue": "Continua",
+      "failed": "Impossibile verificare se la libreria ha documenti con questi nomi. Riprova.",
+      "added": "{count, plural, one {Aggiunta # nuova versione} other {Aggiunte # nuove versioni}}",
+      "unchanged": "{count, plural, one {# file era uguale all’ultima versione, quindi non è stato aggiunto nulla} other {# file erano uguali all’ultima versione, quindi non è stato aggiunto nulla}}"
+    }
   },
   "grid": {
     "emptyTitle": "Nessuna risorsa trovata",
@@ -123,7 +138,8 @@
       "tagsAdded": "{tags, plural, one {# tag aggiunto} other {# tag aggiunti}} a {count, plural, one {# risorsa} other {# risorse}}",
       "tagsFailed": "{count, plural, one {Impossibile aggiungere tag a # risorsa} other {Impossibile aggiungere tag a # risorse}}",
       "deleteSkips": "{count, plural, one {# risorsa selezionata è stata caricata da un'altra persona, quindi resta.} other {# risorse selezionate sono state caricate da altre persone, quindi restano.}}",
-      "compare": "Confronta"
+      "compare": "Confronta",
+      "deleteSkipsCheckedOut": "{count, plural, one {# documento selezionato è prenotato, quindi resta.} other {# documenti selezionati sono prenotati, quindi restano.}}"
     }
   },
   "details": {
@@ -248,10 +264,10 @@
     }
   },
   "lineage": {
-    "title": "Versioni correlate",
+    "title": "Modifiche",
     "summary": "{count, plural, one {# immagine correlata} other {# immagini correlate}}",
-    "loading": "Caricamento delle versioni correlate...",
-    "none": "Nessuna versione correlata.",
+    "loading": "Caricamento delle modifiche…",
+    "none": "Nessuna modifica di questa immagine.",
     "open": "Apri",
     "opening": "Apertura in corso...",
     "failedToLoad": "Impossibile caricare l'immagine correlata",
@@ -303,5 +319,79 @@
     "differs": "diverso",
     "keysSlider": "S cambia vista · ← → spostano il divisore · + − 0 zoom · Esc chiude",
     "keysSide": "S cambia vista · + − 0 zoom · Esc chiude"
+  },
+  "versions": {
+    "title": "Versioni",
+    "latest": "Ultima",
+    "number": "Versione {number}",
+    "short": "v{number}",
+    "someone": "Qualcuno",
+    "checkOut": "Prenota",
+    "checkOutHint": "Scarica il file per modificarlo e mostra a tutti che ci stai lavorando",
+    "checkIn": "Consegna",
+    "checkInHint": "Aggiungi il tuo file modificato come versione successiva",
+    "release": "Libera",
+    "loading": "Caricamento delle versioni…",
+    "loadFailed": "Impossibile caricare le versioni.",
+    "restoredFrom": "Stesso file della versione {number}",
+    "preview": "Anteprima",
+    "previewVersion": "Anteprima della versione {number}",
+    "downloadVersion": "Scarica la versione {number}",
+    "restoreVersion": "Ripristina la versione {number}",
+    "deleteVersion": "Elimina la versione {number}",
+    "restore": "Ripristina",
+    "deleteRefused": "Questo documento è prenotato. Prima va consegnato o liberato, poi si può eliminare.",
+    "checkedOutBy": "Prenotato da {name}",
+    "checkedOutByYou": "Prenotato da te",
+    "checkInTitle": "Consegna {name}",
+    "checkInBody": "Scegli il file che hai modificato. Diventa l’ultima versione e le precedenti vengono conservate. Deve avere il nome originale: {name}",
+    "dropHint": "Trascina qui il file o sceglilo.",
+    "chooseFile": "Scegli file",
+    "chooseAnother": "Scegli un altro",
+    "note": "Che cosa è cambiato? (facoltativo)",
+    "noteHint": "Tutti lo vedono nell’elenco delle versioni.",
+    "uploadAsNew": "Carica come nuovo file",
+    "checkInAnyway": "Consegna comunque",
+    "newer": "La versione {number} è stata aggiunta dopo che hai iniziato dalla versione {base}. Se continui, il tuo file diventa la versione {next}, senza le modifiche della versione {number}. La versione {number} resta nell’elenco.",
+    "comparing": "Confronto con l’ultima versione…",
+    "checkingIn": "Consegna in corso…",
+    "status": {
+      "none": "Nessuno ha prenotato questo documento. Prenotalo prima di modificarlo, così nessun altro ci lavora nello stesso momento.",
+      "noneViewer": "Nessuno ha prenotato questo documento.",
+      "you": "Hai prenotato questo documento il {since}, a partire dalla versione {number}. Consegna il tuo file modificato, o liberalo se non hai cambiato nulla.",
+      "other": "{name} ha prenotato questo documento il {since}, a partire dalla versione {number}. Nel frattempo nessun altro può aggiungere una versione."
+    },
+    "otherName": {
+      "title": "Il nome del file deve essere quello originale",
+      "body": "Questo file si chiama {file}, ma il documento si chiama {name}. Un file con un altro nome non può esserne una versione. Rinomina il file e sceglilo di nuovo, oppure caricalo come nuovo file.",
+      "release": "Libera anche {name}, così altri possono modificarlo"
+    },
+    "errors": {
+      "checked_out": "Un’altra persona ha prenotato {name}.",
+      "newer_version": "Nel frattempo qualcuno ha aggiunto una versione più recente di {name}.",
+      "filename_mismatch": "Il nome del file deve essere quello originale, {name}.",
+      "not_versionable": "Solo i documenti e i file di progettazione hanno versioni.",
+      "invalid_file": "Il contenuto di questo file non corrisponde al suo tipo. Potrebbe essere danneggiato.",
+      "deleted": "Nel frattempo questo documento è stato eliminato.",
+      "current_version": "Ora questa è l’ultima versione.",
+      "no_space": "Il server non ha abbastanza spazio libero per questo file."
+    },
+    "toasts": {
+      "checkedOut": "Prenotato per te. Il file è in download.",
+      "released": "Liberato. Ora altri possono prenotarlo.",
+      "unchanged": "Questo file è uguale all’ultima versione, quindi non ne è stata aggiunta una nuova.",
+      "checkedIn": "La versione {number} è stata aggiunta.",
+      "restored": "La versione {number} è tornata, come versione {next}.",
+      "deleted": "La versione {number} è stata eliminata.",
+      "failed": "Non ha funzionato. Riprova."
+    },
+    "confirm": {
+      "restoreTitle": "Ripristinare la versione {number}?",
+      "restoreBody": "Il suo file diventa l’ultima versione, come versione {next}. Non si perde nulla: tutte le altre versioni restano nell’elenco.",
+      "deleteTitle": "Eliminare la versione {number}?",
+      "deleteBody": "Questa versione viene eliminata definitivamente. Non può essere ripristinata.",
+      "releaseTitle": "Liberare questo documento prenotato da {name}?",
+      "releaseBody": "{name} potrebbe avere modifiche non ancora consegnate. Una volta liberato, altri possono aggiungere versioni. Se puoi, chiedi prima."
+    }
   }
 }

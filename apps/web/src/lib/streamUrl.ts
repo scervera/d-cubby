@@ -21,11 +21,12 @@ export function isStreamUrl(url: string | null | undefined): boolean {
 /**
  * A short-lived URL that streams the asset's file without the login token, from
  * GET /assets/:id/stream_url: a presigned storage URL, or /assets/:id/stream?st=<stream token>.
- * Null when the asset has no file or the user can't download it.
+ * Null when the asset has no file or the user can't download it. version: an older version of
+ * a document.
  */
-export async function fetchStreamUrl(assetId: string | number): Promise<string | null> {
+export async function fetchStreamUrl(assetId: string | number, version?: number): Promise<string | null> {
   try {
-    const response = await api.get(API_ENDPOINTS.ASSETS.STREAM_URL(assetId))
+    const response = await api.get(API_ENDPOINTS.ASSETS.STREAM_URL(assetId), { params: { version } })
     const url = response.data?.url
     return typeof url === 'string' && url ? url : null
   } catch {

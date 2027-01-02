@@ -78,7 +78,22 @@
     "addTag": "Añadir",
     "supportsHintNoLimit": "Admite imágenes, videos, audio, documentos y archivos de diseño (Photoshop, Illustrator, InDesign, Pixelmator)",
     "pixelmatorFolder": "{name} está guardado como carpeta, y un navegador no puede subirla. Expórtalo desde Pixelmator como archivo de Photoshop (PSD).",
-    "iworkFolder": "{name} está guardado como carpeta, y un navegador no puede subirla. Ábrelo en Pages, Numbers o Keynote, elige Archivo > Avanzado > Cambiar tipo de archivo > Archivo único y guárdalo."
+    "iworkFolder": "{name} está guardado como carpeta, y un navegador no puede subirla. Ábrelo en Pages, Numbers o Keynote, elige Archivo > Avanzado > Cambiar tipo de archivo > Archivo único y guárdalo.",
+    "sameName": {
+      "title": "¿Versión nueva o archivo nuevo?",
+      "body": "{count, plural, one {La biblioteca ya tiene un documento con este nombre. ¿Tu archivo es una versión nueva de él?} other {La biblioteca ya tiene documentos con estos # nombres. ¿Tus archivos son versiones nuevas de ellos?}}",
+      "allVersions": "Todos son versiones nuevas",
+      "allNew": "Todos son archivos nuevos",
+      "newVersion": "Versión nueva de {name} (será la versión {number})",
+      "document": "Ahora en la versión {number} · añadido el {date} · recurso {id}",
+      "taken": "{name} lo tiene reservado, así que ahora no puede recibir una versión nueva.",
+      "separate": "Un archivo nuevo aparte",
+      "separateHint": "La biblioteca tendrá entonces más de un documento con este nombre.",
+      "continue": "Continuar",
+      "failed": "No se pudo comprobar si la biblioteca tiene documentos con estos nombres. Inténtalo de nuevo.",
+      "added": "{count, plural, one {Se añadió # versión nueva} other {Se añadieron # versiones nuevas}}",
+      "unchanged": "{count, plural, one {# archivo era igual que la última versión, así que no se añadió nada} other {# archivos eran iguales que la última versión, así que no se añadió nada}}"
+    }
   },
   "grid": {
     "emptyTitle": "No se encontraron recursos",
@@ -123,7 +138,8 @@
       "tagsAdded": "{tags, plural, one {# etiqueta añadida} other {# etiquetas añadidas}} a {count, plural, one {# recurso} other {# recursos}}",
       "tagsFailed": "{count, plural, one {No se pudo etiquetar # recurso} other {No se pudieron etiquetar # recursos}}",
       "deleteSkips": "{count, plural, one {# recurso seleccionado lo subió otra persona, así que se queda.} other {# recursos seleccionados los subieron otras personas, así que se quedan.}}",
-      "compare": "Comparar"
+      "compare": "Comparar",
+      "deleteSkipsCheckedOut": "{count, plural, one {# documento seleccionado está reservado, así que se queda.} other {# documentos seleccionados están reservados, así que se quedan.}}"
     }
   },
   "details": {
@@ -248,10 +264,10 @@
     }
   },
   "lineage": {
-    "title": "Versiones relacionadas",
+    "title": "Ediciones",
     "summary": "{count, plural, one {# imagen relacionada} other {# imágenes relacionadas}}",
-    "loading": "Cargando versiones relacionadas...",
-    "none": "Todavía no hay versiones relacionadas.",
+    "loading": "Cargando ediciones…",
+    "none": "Esta imagen todavía no tiene ediciones.",
     "open": "Abrir",
     "opening": "Abriendo...",
     "failedToLoad": "No se pudo cargar la imagen relacionada",
@@ -303,5 +319,79 @@
     "differs": "diferente",
     "keysSlider": "S cambia la vista · ← → mueven el divisor · + − 0 zoom · Esc cierra",
     "keysSide": "S cambia la vista · + − 0 zoom · Esc cierra"
+  },
+  "versions": {
+    "title": "Versiones",
+    "latest": "Última",
+    "number": "Versión {number}",
+    "short": "v{number}",
+    "someone": "Alguien",
+    "checkOut": "Reservar",
+    "checkOutHint": "Descarga el archivo para editarlo y muestra a todos que estás trabajando en él",
+    "checkIn": "Devolver",
+    "checkInHint": "Añade tu archivo editado como la siguiente versión",
+    "release": "Liberar",
+    "loading": "Cargando versiones…",
+    "loadFailed": "No se pudieron cargar las versiones.",
+    "restoredFrom": "El mismo archivo que la versión {number}",
+    "preview": "Vista previa",
+    "previewVersion": "Vista previa de la versión {number}",
+    "downloadVersion": "Descargar la versión {number}",
+    "restoreVersion": "Restaurar la versión {number}",
+    "deleteVersion": "Eliminar la versión {number}",
+    "restore": "Restaurar",
+    "deleteRefused": "Este documento está reservado. Primero hay que devolverlo o liberarlo; después se puede eliminar.",
+    "checkedOutBy": "Reservado por {name}",
+    "checkedOutByYou": "Reservado por ti",
+    "checkInTitle": "Devolver {name}",
+    "checkInBody": "Elige el archivo que editaste. Será la última versión y las anteriores se conservan. Debe tener el nombre original: {name}",
+    "dropHint": "Arrastra el archivo aquí o elígelo.",
+    "chooseFile": "Elegir archivo",
+    "chooseAnother": "Elegir otro",
+    "note": "¿Qué cambió? (opcional)",
+    "noteHint": "Todos lo ven en la lista de versiones.",
+    "uploadAsNew": "Subir como archivo nuevo",
+    "checkInAnyway": "Devolver de todos modos",
+    "newer": "La versión {number} se añadió después de que empezaras con la versión {base}. Si continúas, tu archivo será la versión {next}, sin los cambios de la versión {number}. La versión {number} sigue en la lista.",
+    "comparing": "Comparando con la última versión…",
+    "checkingIn": "Devolviendo…",
+    "status": {
+      "none": "Nadie tiene reservado este documento. Resérvalo antes de editarlo, para que nadie más trabaje en él a la vez.",
+      "noneViewer": "Nadie tiene reservado este documento.",
+      "you": "Tienes reservado este documento desde el {since}, a partir de la versión {number}. Devuelve tu archivo editado, o libéralo si no cambiaste nada.",
+      "other": "{name} tiene reservado este documento desde el {since}, a partir de la versión {number}. Hasta que termine, nadie más puede añadir una versión."
+    },
+    "otherName": {
+      "title": "El nombre del archivo debe coincidir con el original",
+      "body": "Este archivo se llama {file}, pero el documento se llama {name}. Un archivo con otro nombre no puede ser una versión suya. Cambia el nombre de tu archivo y elígelo de nuevo, o súbelo como archivo nuevo.",
+      "release": "Liberar también {name}, para que otros puedan editarlo"
+    },
+    "errors": {
+      "checked_out": "Otra persona tiene reservado {name}.",
+      "newer_version": "Mientras tanto, alguien añadió una versión más reciente de {name}.",
+      "filename_mismatch": "El nombre del archivo debe coincidir con el original, {name}.",
+      "not_versionable": "Solo los documentos y los archivos de diseño tienen versiones.",
+      "invalid_file": "El contenido de este archivo no corresponde a su tipo. Puede estar dañado.",
+      "deleted": "Mientras tanto, este documento se eliminó.",
+      "current_version": "Esta es ahora la última versión.",
+      "no_space": "El servidor no tiene espacio suficiente para este archivo."
+    },
+    "toasts": {
+      "checkedOut": "Reservado para ti. El archivo se está descargando.",
+      "released": "Liberado. Ahora otros pueden reservarlo.",
+      "unchanged": "Este archivo es igual que la última versión, así que no se añadió ninguna.",
+      "checkedIn": "Se añadió la versión {number}.",
+      "restored": "La versión {number} ha vuelto, como versión {next}.",
+      "deleted": "Se eliminó la versión {number}.",
+      "failed": "No funcionó. Inténtalo de nuevo."
+    },
+    "confirm": {
+      "restoreTitle": "¿Restaurar la versión {number}?",
+      "restoreBody": "Su archivo será la última versión, como versión {next}. No se pierde nada: todas las demás versiones siguen en la lista.",
+      "deleteTitle": "¿Eliminar la versión {number}?",
+      "deleteBody": "Esta versión se elimina definitivamente. No se puede restaurar.",
+      "releaseTitle": "¿Liberar este documento, reservado por {name}?",
+      "releaseBody": "Puede que {name} tenga cambios sin devolver. Una vez liberado, otros pueden añadir versiones. Si puedes, pregúntale antes."
+    }
   }
 }

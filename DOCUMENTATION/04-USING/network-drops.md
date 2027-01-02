@@ -77,6 +77,8 @@ disables their account.
   away with the folder's **Scan now** button. A file is imported only once it has been unchanged for about 10
   seconds, so a copy that is still running is never imported half-written. The asset is
   credited to the person who dropped it and gets the folder's tags.
+- **New versions:** if you have a document checked out and drop a file with the same filename,
+  it's checked in as the document's new version. Otherwise it becomes a separate asset.
 - **Originals:** once imported, the dropped file is deleted from the drop folder, whatever
   the folder's keep-originals setting.
 - **Hidden files:** files the computer adds on its own (`._*` and `.DS_Store` from a Mac,

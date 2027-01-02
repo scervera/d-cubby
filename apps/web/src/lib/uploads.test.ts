@@ -23,7 +23,7 @@ class FakeServer implements UploadsApi {
   failNext: { error: UploadError; arrives: number } | null = null
   announceError: UploadError | null = null
   finishesAfterPolls = 1
-  result: { asset_id: number } | { error: string } = { asset_id: 42 }
+  result: { asset_id: number; version?: number } | { error: string; error_code?: string } = { asset_id: 42 }
   pieces: number[] = []
   polls = 0
   /** Checksums of files the library has, with their assets; a file of any size then wants one. */
@@ -109,15 +109,15 @@ class FakeServer implements UploadsApi {
   get = async (id: number) => {
     const upload = this.uploads[id - 1]
     if (upload.status === 'finishing' && ++this.polls >= this.finishesAfterPolls) {
-      if ('asset_id' in this.result) Object.assign(upload, { status: 'done', asset_id: this.result.asset_id })
-      else Object.assign(upload, { status: 'failed', error: this.result.error })
+      if ('asset_id' in this.result) Object.assign(upload, { status: 'done', asset_id: this.result.asset_id, version: this.result.version })
+      else Object.assign(upload, { status: 'failed', error: this.result.error, error_code: this.result.error_code })
     }
     return this.view(upload)
   }
 
   private view(upload: FakeUpload): ServerUpload {
-    const { id, status, destination, piece_size, byte_size, received_bytes, asset_id, duplicate, error } = upload
-    if (destination !== 'bucket' || status !== 'receiving') return { id, status, destination, piece_size, byte_size, received_bytes, asset_id, duplicate, error }
+    const { id, status, destination, piece_size, byte_size, received_bytes, asset_id, duplicate, error, version, error_code } = upload
+    if (destination !== 'bucket' || status !== 'receiving') return { id, status, destination, piece_size, byte_size, received_bytes, asset_id, duplicate, error, version, error_code }
 
     const parts = [...upload.bucketParts.entries()].map(([part_number, bytes]) => ({ part_number, etag: `"etag-${part_number}"`, size: bytes.length }))
     return { id, status, destination, piece_size, byte_size, asset_id, duplicate, error, parts, received_bytes: parts.reduce((total, part) => total + part.size, 0) }
@@ -143,7 +143,7 @@ describe('a file the library may have', () => {
     const server = new FakeServer(destination)
     server.library = { [md5]: 7 }
     const states: UploadState[] = []
-    expect(await uploadInPieces(file(data), {}, { ...fast, api: server, onState: (s) => states.push(s) })).toEqual({ assetId: 7, duplicate: true })
+    expect(await uploadInPieces(file(data), {}, { ...fast, api: server, onState: (s) => states.push(s) })).toEqual({ assetId: 7, duplicate: true, version: null })
     expect(server.pieces).toEqual([])
     expect(server.putParts).toEqual([])
     expect(states[0]).toBe('checking')
@@ -155,7 +155,7 @@ describe('a file the library may have', () => {
       server.library = { other: 7 }
       server.checksumError = checksumError
       vi.spyOn(console, 'warn').mockImplementation(() => {})
-      expect(await uploadInPieces(file(data), {}, { ...fast, api: server })).toEqual({ assetId: 42, duplicate: false })
+      expect(await uploadInPieces(file(data), {}, { ...fast, api: server })).toEqual({ assetId: 42, duplicate: false, version: null })
       expect(server.checksums).toEqual(checksumError ? [] : [md5])
       expect(sameBytes(server.uploads[0].data, data)).toBe(true)
     }
@@ -171,7 +171,7 @@ describe('uploadInPieces', () => {
     const uploaded = await uploadInPieces(file(data), { name: 'Clip', tagNames: ['Summer'], dropZoneId: 7 },
                                          { ...fast, api: server, onProgress: (sent) => progress.push(sent), onState: (s) => states.push(s) })
 
-    expect(uploaded).toEqual({ assetId: 42, duplicate: false })
+    expect(uploaded).toEqual({ assetId: 42, duplicate: false, version: null })
     expect(server.checksums).toEqual([])
     const [upload] = server.uploads
     expect(sameBytes(upload.data, data)).toBe(true)
@@ -265,6 +265,34 @@ describe('uploadInPieces', () => {
       message: "The file's contents don't match its type. It may be damaged.",
     })
     expect(server.polls).toBe(3)
+  })
+})
+
+describe('a new version of a document', () => {
+  const pdf = () => file(contents(10), 'Brochure.pdf', 'application/pdf')
+  const checkIn = { assetId: 9, note: 'New prices', baseVersion: 2 }
+
+  it('is announced with the document, the note and the version it started from', async () => {
+    const server = new FakeServer()
+    server.result = { asset_id: 9, version: 3 }
+    expect(await uploadInPieces(pdf(), { checkIn }, { ...fast, api: server })).toEqual({ assetId: 9, duplicate: false, version: 3 })
+    expect(server.uploads[0].body).toMatchObject({ filename: 'Brochure.pdf', check_in_asset_id: 9, note: 'New prices', base_version: 2 })
+  })
+
+  it('doesn’t resume an upload of the same file as an asset of its own', async () => {
+    const server = new FakeServer()
+    await uploadInPieces(pdf(), {}, { ...fast, api: server })
+    await uploadInPieces(pdf(), { checkIn }, { ...fast, api: server })
+    expect(server.uploads).toHaveLength(2)
+  })
+
+  it('says why it was refused, also once the file has arrived', async () => {
+    const server = new FakeServer()
+    server.announceError = new UploadError('newer', 'newer_version', 409, null, 4)
+    await expect(uploadInPieces(pdf(), { checkIn }, { ...fast, api: server })).rejects.toMatchObject({ code: 'newer_version', currentVersion: 4 })
+
+    server.result = { error: 'Someone else has this document checked out.', error_code: 'checked_out' }
+    await expect(uploadInPieces(pdf(), { checkIn }, { ...fast, api: server })).rejects.toMatchObject({ code: 'checked_out' })
   })
 })
 

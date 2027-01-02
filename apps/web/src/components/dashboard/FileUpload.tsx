@@ -9,10 +9,15 @@ import { useExifExtraction } from '@/hooks/useExifExtraction'
 import { formatDamMaxFileSizeLabel, isDamFileTooLarge } from '@/lib/damUploadLimits'
 import { useAppConfig } from '@/hooks/useAppConfig'
 import { documentFoldersFromDrop, filesFromDrop, isSafariTempImage } from '@/lib/droppedFiles'
+import { fileChecksum } from '@/lib/fileChecksum'
+import { filenameKey, mayHaveVersions, refusalKey, versionsApi } from '@/lib/documentVersions'
+import type { Asset } from '@/lib/dam/types'
 import { canUpload, hasLocalPreview, UPLOAD_ACCEPT } from '@/lib/fileTypes'
 import TagAutocompleteInput from '@/components/shared/TagAutocompleteInput'
 import Modal from '@/components/ui/Modal'
 import { Button, IconButton } from '@/components/ui/Button'
+
+import SameNameDialog, { type SameNameAnswer } from './SameNameDialog'
 
 interface FileUploadProps {
   onUploadSuccess: () => void
@@ -39,6 +44,9 @@ export default function FileUpload({ onUploadSuccess, onUploadComplete, onDuplic
   const [uploadProgress, setUploadProgress] = useState<number[]>([])
   const [uploadStates, setUploadStates] = useState<UploadState[]>([])
   const [dragOver, setDragOver] = useState(false)
+  // Looking for documents with the same names, and the files to ask about (indexes into files).
+  const [lookingUp, setLookingUp] = useState(false)
+  const [questions, setQuestions] = useState<{ index: number; name: string; documents: Asset[] }[] | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const { extractExifData, extracting } = useExifExtraction()
   const { config } = useAppConfig()
@@ -198,7 +206,39 @@ export default function FileUpload({ onUploadSuccess, onUploadComplete, onDuplic
     setUploadStates(prev => prev.filter((_, i) => i !== index))
   }
 
-  const handleUpload = async () => {
+  /**
+   * Starts the upload, after asking about the files that have the name of a document in the
+   * library. A file that is the same as that document isn't asked about: it's in the library.
+   */
+  const startUpload = async () => {
+    const candidates = files.flatMap((file, index) => (mayHaveVersions(file) ? [{ file, index }] : []))
+    if (candidates.length === 0) return handleUpload()
+    setLookingUp(true)
+    try {
+      const found = await versionsApi.sameNames([...new Set(candidates.map(({ file }) => file.name))])
+      const asked = []
+      for (const { file, index } of candidates) {
+        const documents = found.filter(({ filename }) => filenameKey(filename) === filenameKey(file.name)).map(({ asset }) => asset)
+        if (documents.length === 0) continue
+        const sameSize = documents.filter(({ attributes }) => attributes.checksum && attributes.byte_size === file.size)
+        if (sameSize.length > 0) {
+          const checksum = await fileChecksum(file)
+          if (sameSize.some(({ attributes }) => attributes.checksum === checksum)) continue
+        }
+        asked.push({ index, name: file.name, documents })
+      }
+      if (asked.length > 0) setQuestions(asked)
+      else await handleUpload()
+    } catch (error) {
+      console.error('Could not look for documents with the same names', error)
+      toast.error(tAssets('upload.sameName.failed'))
+    } finally {
+      setLookingUp(false)
+    }
+  }
+
+  /** versionOf: for a file's index, the document it is a new version of. */
+  const handleUpload = async (versionOf: Map<number, Asset> = new Map()) => {
     if (files.length === 0) return
 
     setUploading(true)
@@ -219,6 +259,8 @@ export default function FileUpload({ onUploadSuccess, onUploadComplete, onDuplic
         description: `Uploaded ${displayName}`,
         tagNames: uploadTags,
       }
+      const document = versionOf.get(index)
+      if (document) details.checkIn = { assetId: document.id, baseVersion: document.attributes.version }
 
       // Image dimensions, read here so the grid can lay the photo out before its thumbnail exists.
       if (hasLocalPreview(file)) {
@@ -255,7 +297,7 @@ export default function FileUpload({ onUploadSuccess, onUploadComplete, onDuplic
           },
           onState: setFileState,
         })
-        return { success: true, file: displayName, assetId: String(assetId), duplicate }
+        return { success: true, file: displayName, assetId: String(assetId), duplicate, version: !!document }
       } catch (error: unknown) {
         const errorMessage =
           error instanceof UploadError
@@ -263,14 +305,17 @@ export default function FileUpload({ onUploadSuccess, onUploadComplete, onDuplic
               ? tAssets('upload.connectionLost')
               : error.status === 500
                 ? tAssets('upload.serverError')
-                : error.message
+                : document && refusalKey(error.code)
+                  ? tAssets(`versions.errors.${refusalKey(error.code)!}`, { name: document.attributes.name })
+                  : error.message
             : tAssets('upload.uploadFailed')
         return {
           success: false,
           file: file.name,
           error: errorMessage,
           assetId: null,
-          duplicate: false
+          duplicate: false,
+          version: !!document
         }
       }
     }
@@ -287,8 +332,13 @@ export default function FileUpload({ onUploadSuccess, onUploadComplete, onDuplic
       const failed = results.filter(r => !r.success)
       
       if (successful.length > 0) {
-        const duplicates = successful.filter((r) => r.duplicate)
-        const added = successful.length - duplicates.length
+        // A new version that is the same as the latest one changes nothing.
+        const unchanged = successful.filter((r) => r.version && r.duplicate).length
+        const versions = successful.filter((r) => r.version && !r.duplicate).length
+        const duplicates = successful.filter((r) => r.duplicate && !r.version)
+        const added = successful.length - duplicates.length - versions - unchanged
+        if (versions > 0) toast.success(tAssets('upload.sameName.added', { count: versions }))
+        if (unchanged > 0) toast.info(tAssets('upload.sameName.unchanged', { count: unchanged }))
         if (added > 0) toast.success(tAssets('upload.successfullyUploaded', { count: added }))
         if (duplicates.length > 0) onDuplicates?.(duplicates.map((r) => ({ name: r.file, assetId: Number(r.assetId) })))
         
@@ -326,7 +376,6 @@ export default function FileUpload({ onUploadSuccess, onUploadComplete, onDuplic
           setFiles([])
           setUploadProgress([])
           setUploadStates([])
-        setUploadStates([])
           onClose()
         }
       }
@@ -387,13 +436,13 @@ export default function FileUpload({ onUploadSuccess, onUploadComplete, onDuplic
       title={tAssets('upload.modalTitle')}
       onClose={onClose}
       size="lg"
-      dismissable={!uploading}
+      dismissable={!uploading && !lookingUp}
       footer={
         <>
-          <Button variant="secondary" onClick={onClose} disabled={uploading}>
+          <Button variant="secondary" onClick={onClose} disabled={uploading || lookingUp}>
             {tCommon('cancel')}
           </Button>
-          <Button onClick={handleUpload} disabled={files.length === 0 || extracting} loading={uploading}>
+          <Button onClick={startUpload} disabled={files.length === 0 || extracting} loading={uploading || lookingUp}>
             {uploading
               ? tAssets('upload.uploading')
               : extracting
@@ -474,13 +523,28 @@ export default function FileUpload({ onUploadSuccess, onUploadComplete, onDuplic
                     <p className="text-meta mt-1" role="status">{tAssets('upload.finishing')}</p>
                   )}
                 </div>
-                <IconButton aria-label={tAssets('upload.removeFile')} size="sm" onClick={() => removeFile(index)} disabled={uploading}>
+                <IconButton aria-label={tAssets('upload.removeFile')} size="sm" onClick={() => removeFile(index)} disabled={uploading || lookingUp}>
                   <XMarkIcon className="h-4 w-4" aria-hidden />
                 </IconButton>
               </li>
             ))}
           </ul>
         </div>
+      )}
+
+      {questions && (
+        <SameNameDialog
+          questions={questions}
+          onCancel={() => setQuestions(null)}
+          onAnswer={(answers: SameNameAnswer[]) => {
+            const versionOf = new Map<number, Asset>()
+            answers.forEach((document, i) => {
+              if (document) versionOf.set(questions[i].index, document)
+            })
+            setQuestions(null)
+            void handleUpload(versionOf)
+          }}
+        />
       )}
     </Modal>
   )

@@ -2,6 +2,8 @@
 
 import { api } from '@/lib/api'
 import { API_ENDPOINTS } from '@/lib/config'
+import type { Asset } from '@/lib/dam/types'
+import { fetchStreamUrl } from '@/lib/streamUrl'
 
 /** The filename in a Content-Disposition header (RFC 6266 filename* first). */
 export function dispositionFilename(header: string | undefined | null): string | null {
@@ -53,6 +55,19 @@ export function useDownloadSettings() {
   }
 
   /**
+   * Downloads an asset's original, or an older version of a document. Returns false when there
+   * is no URL for it. Documents come from a link that names the file as the next version must be
+   * named; "Brochure (v2).indd" for an older one.
+   */
+  const downloadAsset = async (asset: Asset, version?: number): Promise<boolean> => {
+    const { file_url, download_url, name, download_filename, versionable } = asset.attributes
+    const url = versionable ? await fetchStreamUrl(asset.id, version) : file_url || download_url
+    if (!url) return false
+    // An older version's name comes with the response.
+    return downloadFile(url, version === undefined ? download_filename || name : '')
+  }
+
+  /**
    * Downloads a copy of an image with the organization's watermark (GET /assets/:id/watermarked).
    * The endpoint needs the Authorization header, so the file is fetched and saved from memory.
    */
@@ -76,5 +91,5 @@ export function useDownloadSettings() {
     saveBlob(response.data, dispositionFilename(header) ?? fileName)
   }
 
-  return { downloadFile, downloadWatermarked }
+  return { downloadFile, downloadAsset, downloadWatermarked }
 }

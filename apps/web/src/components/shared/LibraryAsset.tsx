@@ -11,6 +11,7 @@ import { useDownloadSettings } from '@/hooks/useDownloadSettings'
 import { api, apiErrorMessage } from '@/lib/api'
 import { API_ENDPOINTS } from '@/lib/config'
 import type { Asset } from '@/lib/dam/types'
+import { apiErrorCode } from '@/lib/documentVersions'
 import { toast } from '@/lib/toast'
 
 /** The library's asset details, opened by id from outside the library. */
@@ -19,7 +20,7 @@ export default function LibraryAsset({ assetId, onClose }: { assetId: number; on
   const tAssets = useTranslations('assets')
   const tCommon = useTranslations('common')
   const { user } = useAuth()
-  const { downloadFile } = useDownloadSettings()
+  const { downloadAsset } = useDownloadSettings()
   const [asset, setAsset] = useState<Asset | null>(null)
   const [confirming, setConfirming] = useState<{ asset: Asset; resolve: (deleted: boolean) => void } | null>(null)
   const [deleting, setDeleting] = useState(false)
@@ -48,9 +49,7 @@ export default function LibraryAsset({ assetId, onClose }: { assetId: number; on
   if (!asset) return null
 
   const download = async (target: Asset) => {
-    const url = target.attributes.file_url || target.attributes.download_url
-    if (url) await downloadFile(url, target.attributes.name)
-    else toast.error(tAssets('download.noUrl'))
+    if (!(await downloadAsset(target))) toast.error(tAssets('download.noUrl'))
   }
 
   const confirmDelete = async () => {
@@ -60,7 +59,7 @@ export default function LibraryAsset({ assetId, onClose }: { assetId: number; on
       await api.delete(API_ENDPOINTS.ASSETS.DELETE(confirming.asset.id))
       confirming.resolve(true)
     } catch (error) {
-      toast.error(apiErrorMessage(error, tAssets('grid.deleteFailed')))
+      toast.error(apiErrorCode(error) === 'checked_out' ? tAssets('versions.deleteRefused') : apiErrorMessage(error, tAssets('grid.deleteFailed')))
       confirming.resolve(false)
     } finally {
       setDeleting(false)

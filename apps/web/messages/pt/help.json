@@ -57,6 +57,10 @@
     "backups": {
       "title": "Backups",
       "summary": "O que um backup contém, o agendamento, a frase secreta e a restauração."
+    },
+    "document-versions": {
+      "title": "Versões de documentos",
+      "summary": "Reserve um documento para editá-lo, devolva a nova versão e volte a uma anterior."
     }
   }
 }

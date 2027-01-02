@@ -57,6 +57,10 @@
     "backups": {
       "title": "Backup",
       "summary": "Cosa contiene un backup, la pianificazione, la passphrase e il ripristino."
+    },
+    "document-versions": {
+      "title": "Versioni dei documenti",
+      "summary": "Prenota un documento per modificarlo, consegna la nuova versione e torna a una precedente."
     }
   }
 }

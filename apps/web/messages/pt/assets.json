@@ -119,7 +119,8 @@
       "tagsAdded": "{tags, plural, one {# tag adicionada} other {# tags adicionadas}} a {count, plural, one {# recurso} other {# recursos}}",
       "tagsFailed": "{count, plural, one {Não foi possível adicionar tags a # recurso} other {Não foi possível adicionar tags a # recursos}}",
       "deleteSkips": "{count, plural, one {# recurso selecionado foi enviado por outra pessoa, então continua.} other {# recursos selecionados foram enviados por outras pessoas, então continuam.}}",
-      "compare": "Comparar"
+      "compare": "Comparar",
+      "deleteSkipsCheckedOut": "{count, plural, one {# documento selecionado está reservado, então continua.} other {# documentos selecionados estão reservados, então continuam.}}"
     }
   },
   "details": {
@@ -244,10 +245,10 @@
     }
   },
   "lineage": {
-    "title": "Versões relacionadas",
+    "title": "Edições",
     "summary": "{count, plural, one {# imagem relacionada} other {# imagens relacionadas}}",
-    "loading": "Carregando versões relacionadas...",
-    "none": "Ainda não há versões relacionadas.",
+    "loading": "Carregando edições…",
+    "none": "Ainda não há edições desta imagem.",
     "open": "Abrir",
     "opening": "Abrindo...",
     "failedToLoad": "Falha ao carregar imagem relacionada",
@@ -306,7 +307,22 @@
     "supportsHintNoLimit": "Suporta imagens, vídeos, áudio, documentos e arquivos de design (Photoshop, Illustrator, InDesign, Pixelmator)",
     "pixelmatorFolder": "{name} está salvo como pasta, que o navegador não consegue enviar. Exporte-o do Pixelmator como arquivo do Photoshop (PSD).",
     "iworkFolder": "{name} está salvo como pasta, que o navegador não consegue enviar. Abra-o no Pages, Numbers ou Keynote, escolha Arquivo > Avançado > Alterar Tipo de Arquivo > Arquivo Único e salve.",
-    "fileTooLarge": "O arquivo deve ter menos de {maxSize}"
+    "fileTooLarge": "O arquivo deve ter menos de {maxSize}",
+    "sameName": {
+      "title": "Nova versão ou arquivo novo?",
+      "body": "{count, plural, one {A biblioteca já tem um documento com este nome. Seu arquivo é uma nova versão dele?} other {A biblioteca já tem documentos com estes # nomes. Seus arquivos são novas versões deles?}}",
+      "allVersions": "Todos são novas versões",
+      "allNew": "Todos são arquivos novos",
+      "newVersion": "Nova versão de {name} (vira a versão {number})",
+      "document": "Agora na versão {number} · adicionado em {date} · recurso {id}",
+      "taken": "{name} o reservou, então ele não pode receber uma nova versão agora.",
+      "separate": "Um arquivo novo separado",
+      "separateHint": "A biblioteca terá então mais de um documento com este nome.",
+      "continue": "Continuar",
+      "failed": "Não foi possível verificar se a biblioteca tem documentos com estes nomes. Tente de novo.",
+      "added": "{count, plural, one {# nova versão adicionada} other {# novas versões adicionadas}}",
+      "unchanged": "{count, plural, one {# arquivo era igual à versão mais recente, então nada foi adicionado} other {# arquivos eram iguais à versão mais recente, então nada foi adicionado}}"
+    }
   },
   "faces": {
     "show": "Mostrar rostos",
@@ -335,5 +351,79 @@
     "differs": "diferente",
     "keysSlider": "S troca a visualização · ← → movem o divisor · + − 0 zoom · Esc fecha",
     "keysSide": "S troca a visualização · + − 0 zoom · Esc fecha"
+  },
+  "versions": {
+    "title": "Versões",
+    "latest": "Mais recente",
+    "number": "Versão {number}",
+    "short": "v{number}",
+    "someone": "Alguém",
+    "checkOut": "Reservar",
+    "checkOutHint": "Baixe o arquivo para editá-lo e mostre a todos que você está trabalhando nele",
+    "checkIn": "Devolver",
+    "checkInHint": "Adicione o arquivo editado como a próxima versão",
+    "release": "Liberar",
+    "loading": "Carregando versões…",
+    "loadFailed": "Não foi possível carregar as versões.",
+    "restoredFrom": "Mesmo arquivo da versão {number}",
+    "preview": "Visualizar",
+    "previewVersion": "Visualizar a versão {number}",
+    "downloadVersion": "Baixar a versão {number}",
+    "restoreVersion": "Restaurar a versão {number}",
+    "deleteVersion": "Excluir a versão {number}",
+    "restore": "Restaurar",
+    "deleteRefused": "Este documento está reservado. Primeiro ele precisa ser devolvido ou liberado; depois pode ser excluído.",
+    "checkedOutBy": "Reservado por {name}",
+    "checkedOutByYou": "Reservado por você",
+    "checkInTitle": "Devolver {name}",
+    "checkInBody": "Escolha o arquivo que você editou. Ele passa a ser a versão mais recente, e as anteriores são mantidas. Ele precisa ter o nome original: {name}",
+    "dropHint": "Arraste o arquivo para cá ou escolha-o.",
+    "chooseFile": "Escolher arquivo",
+    "chooseAnother": "Escolher outro",
+    "note": "O que mudou? (opcional)",
+    "noteHint": "Todos veem isto na lista de versões.",
+    "uploadAsNew": "Enviar como arquivo novo",
+    "checkInAnyway": "Devolver mesmo assim",
+    "newer": "A versão {number} foi adicionada depois que você começou pela versão {base}. Se continuar, seu arquivo vira a versão {next}, sem as mudanças da versão {number}. A versão {number} continua na lista.",
+    "comparing": "Comparando com a versão mais recente…",
+    "checkingIn": "Devolvendo…",
+    "status": {
+      "none": "Ninguém reservou este documento. Reserve-o antes de editar, para que ninguém mais trabalhe nele ao mesmo tempo.",
+      "noneViewer": "Ninguém reservou este documento.",
+      "you": "Você reservou este documento em {since}, a partir da versão {number}. Devolva o arquivo editado, ou libere-o se não mudou nada.",
+      "other": "{name} reservou este documento em {since}, a partir da versão {number}. Enquanto isso, ninguém mais pode adicionar uma versão."
+    },
+    "otherName": {
+      "title": "O nome do arquivo precisa ser igual ao original",
+      "body": "Este arquivo se chama {file}, mas o documento se chama {name}. Um arquivo com outro nome não pode ser uma versão dele. Renomeie o arquivo e escolha-o de novo, ou envie-o como arquivo novo.",
+      "release": "Liberar também {name}, para que outros possam editá-lo"
+    },
+    "errors": {
+      "checked_out": "Outra pessoa reservou {name}.",
+      "newer_version": "Nesse meio-tempo, alguém adicionou uma versão mais recente de {name}.",
+      "filename_mismatch": "O nome do arquivo precisa ser igual ao original, {name}.",
+      "not_versionable": "Só documentos e arquivos de design têm versões.",
+      "invalid_file": "O conteúdo deste arquivo não corresponde ao tipo dele. Ele pode estar danificado.",
+      "deleted": "Nesse meio-tempo, este documento foi excluído.",
+      "current_version": "Esta agora é a versão mais recente.",
+      "no_space": "O servidor não tem espaço livre suficiente para este arquivo."
+    },
+    "toasts": {
+      "checkedOut": "Reservado para você. O arquivo está sendo baixado.",
+      "released": "Liberado. Agora outros podem reservá-lo.",
+      "unchanged": "Este arquivo é igual à versão mais recente, então nenhuma versão foi adicionada.",
+      "checkedIn": "A versão {number} foi adicionada.",
+      "restored": "A versão {number} voltou, como versão {next}.",
+      "deleted": "A versão {number} foi excluída.",
+      "failed": "Não funcionou. Tente de novo."
+    },
+    "confirm": {
+      "restoreTitle": "Restaurar a versão {number}?",
+      "restoreBody": "O arquivo dela passa a ser a versão mais recente, como versão {next}. Nada se perde: todas as outras versões continuam na lista.",
+      "deleteTitle": "Excluir a versão {number}?",
+      "deleteBody": "Esta versão é excluída definitivamente. Ela não pode ser restaurada.",
+      "releaseTitle": "Liberar este documento reservado por {name}?",
+      "releaseBody": "{name} pode ter mudanças ainda não devolvidas. Depois de liberado, outros podem adicionar versões. Se puder, pergunte antes."
+    }
   }
 }

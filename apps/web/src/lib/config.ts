@@ -80,9 +80,16 @@ export const API_ENDPOINTS = {
     LINEAGE: (id: string | number) => `/assets/${id}/lineage`,
     STREAM: (id: string | number) => `/assets/${id}/stream`,
     STREAM_URL: (id: string | number) => `/assets/${id}/stream_url`,
+    CHECK_OUT: (id: string | number) => `/assets/${id}/check_out`,
+    RELEASE: (id: string | number) => `/assets/${id}/release`,
+    VERSIONS: (id: string | number) => `/assets/${id}/versions`,
+    VERSION: (id: string | number, number: number) => `/assets/${id}/versions/${number}`,
+    RESTORE_VERSION: (id: string | number, number: number) => `/assets/${id}/versions/${number}/restore`,
     WATERMARKED: (id: string | number) => `/assets/${id}/watermarked`,
     POSTER_FRAME: (id: string | number) => `/assets/${id}/generate_poster_frame`,
   },
+  /** Which documents have these filenames, to ask whether a file is a new version. */
+  UPLOADS_SAME_NAMES: '/uploads/same_names',
   COLLECTIONS: {
     LIST: '/collections',
     CREATE: '/collections',

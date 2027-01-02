@@ -18,6 +18,8 @@ Editè, administratè ak pwopriyetè ka voye fichye. Lektè pa kapab.
 
 D-cubby kenbe yon sèl kopi chak fichye. Si ou voye yon fichye ki deja nan bibliyotèk la, menm sou yon lòt non, li pa anrejistre ankò: w ap wè ki fichye li ye, epi etikèt ou te chwazi yo ajoute sou li. Si l te nan poubèl la, li retounen nan bibliyotèk la. Se menm bagay pou fichye ki antre pa zòn depo, depo sou rezo ak dosye siveye. Yon fichye ki modifye oswa ekspòte ankò konte kòm yon lòt fichye.
 
+Si ou voye yon dokiman ki gen menm non ak youn ki nan bibliyotèk la, D-cubby mande ou si se yon nouvo vèsyon li. Pou modifye dokiman ansanm ak lòt moun, gade [Vèsyon dokiman](/help/document-versions).
+
 Anplis foto, videyo, odyo, PDF, fichye tèks, liv ePub ak dokiman Office, Pages, Numbers ak Keynote, ou ka voye fichye Photoshop (PSD, PSB), Illustrator (AI), InDesign (INDD, IDML), Pixelmator ak EPS. Pifò ladan yo gen yon apèsi. Fichye InDesign ak Pixelmator montre ti apèsi ki anrejistre andedan yo, e yon fichye EPS ka pa gen okenn. Pou modifye yon fichye Photoshop oswa Pixelmator, oswa mete filigran sou li, ekspòte l an JPEG oswa PNG anvan.
 
 Pi gwo fichye ou ka voye a depann de sèvè a (5 GB sof si administratè ou a chanje l). Lòt fason pou ajoute fichye:

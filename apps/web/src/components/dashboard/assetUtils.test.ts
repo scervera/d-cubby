@@ -25,6 +25,17 @@ describe('assetUtils', () => {
     expect(asset).toMatchObject({ id: '7', attributes: { name: 'x.jpg', file_type: 'image/jpeg', image_dimensions: { width: 4, height: 3 } } })
   })
 
+  it('keeps who has a document checked out, and what its download is called', () => {
+    const attributes = { version: 3, versionable: true, download_filename: 'Brochure.indd', checked_out_by: { id: 4, name: 'Ana' }, checked_out_at: '2027-01-01', checked_out_version: 2 }
+    expect(extractAssetFromApiPayload({ id: 7, name: 'Brochure', ...attributes })?.attributes).toMatchObject(attributes)
+    expect(extractAssetFromApiPayload({ id: 7, name: 'x.jpg' })?.attributes).toMatchObject({ version: 1, versionable: false, checked_out_by: null })
+  })
+
+  it('keeps the checksum and size that tell whether a file is already there', () => {
+    const attributes = { checksum: 'kAFQmDzST7DWlj99KOF/cg==', byte_size: 614 }
+    expect(extractAssetFromApiPayload({ id: 7, name: 'Menu.pdf', ...attributes })?.attributes).toMatchObject(attributes)
+  })
+
   it('takes the uploader id from the serialized user', () => {
     expect(extractAssetFromApiPayload({ id: 1, name: 'a', user: { id: 9, name: 'Ed' } })?.attributes.user_id).toBe(9)
     expect(
