@@ -3,8 +3,9 @@
  * uses the utilities generated from them in globals.css (bg-surface, text-muted, …).
  * See DOCUMENTATION/03-DEVELOPMENT/design-system.md.
  *
- * Light surfaces and text are pure grey (R = G = B). Dark surfaces are a warm grey built on the
- * page background #2f2a27, each step the same amount lighter or darker in R, G and B. Deep teal is the one accent; red, amber and green are for status only.
+ * Surfaces and text are pure grey (R = G = B) in both themes. Dark surfaces are steps lighter or
+ * darker than the page background, charcoal #1e1e1e. Deep teal is the one accent; red, amber and
+ * green are for status only.
  *
  * Light mode always uses Deep teal. In dark mode the person can choose another colour:
  * src/lib/appColor.ts derives the accent family from it and sets --user-* variables on <html>,
@@ -74,37 +75,37 @@
 }
 
 .dark {
-  --canvas: #2f2a27;
-  --surface: #37322f;
-  --raised: #3f3a37;
-  --sunken: #27221f;
-  --hover: #433e3b;
+  --canvas: #1e1e1e;
+  --surface: #262626;
+  --raised: #2e2e2e;
+  --sunken: #161616;
+  --hover: #323232;
 
-  --line: #504b48;
-  --line-strong: #8a8582;
+  --line: #3d3d3d;
+  --line-strong: #7e7e7e;
 
   --fg: #ededed;
-  --muted: #c4bfbc;
-  --subtle: #b5b0ad;
+  --muted: #bcbcbc;
+  --subtle: #a6a6a6;
 
   --accent: var(--user-accent, #14857a);
   --accent-hover: var(--user-accent-hover, #12756b);
   --accent-text: var(--user-accent-text, #72b6af);
-  --accent-subtle: var(--user-accent-subtle, #323e39);
-  --accent-line: var(--user-accent-line, #2e4742);
+  --accent-subtle: var(--user-accent-subtle, #233332);
+  --accent-line: var(--user-accent-line, #213e3b);
   --on-accent: var(--user-on-accent, #ffffff);
 
   --danger: #d93a3a;
   --danger-hover: #c22f2f;
   --on-danger: #ffffff;
   --danger-text: #ff8a80;
-  --danger-subtle: #522826;
+  --danger-subtle: #411c1d;
   --warning: #e0a030;
   --warning-text: #f2b34c;
-  --warning-subtle: #4a3a20;
+  --warning-subtle: #392e17;
   --success: #3fa968;
   --success-text: #5fcb85;
-  --success-subtle: #2b4434;
+  --success-subtle: #1a382b;
 
   /* The accent itself is too dark to see against panels. */
   --focus: var(--accent-text);

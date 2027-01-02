@@ -37,7 +37,7 @@ How the web UI (`apps/web`) is styled. The look is media-first: flat neutral sur
 | `backdrop` | Behind a dialog |
 | `scrim`, `on-scrim` | Behind and on controls drawn over media |
 
-In dark mode the page background (`canvas`) is the warm grey `#2F2A27`, and the other surfaces and lines are lighter or darker steps of it. If you change it, move them all together, update `DARK_SURFACE` in `src/lib/appColor.ts` and the colours in `src/app/manifest.ts`, and check the contrast again. The focus outline uses `accent-text` in dark mode, because the accent is too dark against panels.
+In dark mode the page background (`canvas`) is charcoal `#1E1E1E`, a pure grey, and the other surfaces and lines are lighter or darker steps of it. If you change it, move them all together, update `DARK_SURFACE` in `src/lib/appColor.ts` and the colours in `src/app/manifest.ts`, and check the contrast again. The focus outline uses `accent-text` in dark mode, because the accent is too dark against panels.
 
 Use them with any colour utility: `bg-surface`, `text-muted`, `border-line-strong`, `divide-line`. A bare `border` is already `line`.
 
