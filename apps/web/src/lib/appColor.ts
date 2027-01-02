@@ -52,7 +52,7 @@ export function userColorVariables(colorText: string | null, glowText: string | 
   const WHITE: RGB = [255, 255, 255]
   const BLACK: RGB = [0, 0, 0]
   const DARK_BACKGROUND: RGB = [30, 30, 30]
-  const DARK_SURFACE: RGB = [55, 50, 47] // --surface in dark mode
+  const DARK_SURFACE: RGB = [38, 38, 38] // --surface in dark mode
   const mix = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
   // Halves round down, which gives the same values as the Mac app.
   const hex = (c: RGB) => '#' + c.map((part) => Math.ceil(part - 0.5).toString(16).padStart(2, '0')).join('')
