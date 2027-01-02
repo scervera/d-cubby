@@ -30,6 +30,10 @@
         "title": "Carpetas vigiladas",
         "description": "Importa archivos desde carpetas del servidor."
       },
+      "duplicates": {
+        "title": "Duplicados",
+        "description": "Encuentra archivos que están más de una vez en la biblioteca y combínalos."
+      },
       "system": {
         "title": "Estado del sistema",
         "description": "Almacenamiento, correo, etiquetado con IA y detección de rostros."
@@ -387,6 +391,46 @@
         "rose": "Rosa",
         "white": "Blanco"
       }
+    }
+  },
+  "duplicates": {
+    "title": "Duplicados",
+    "description": "Archivos que están más de una vez en la biblioteca y el espacio que ocupan las copias sobrantes.",
+    "loading": "Buscando duplicados…",
+    "loadFailed": "No se pudieron cargar los duplicados.",
+    "tryAgain": "Reintentar",
+    "emptyTitle": "No hay duplicados",
+    "emptyBody": "Cada archivo está una sola vez en la biblioteca.",
+    "stats": {
+      "groups": "Archivos con copias",
+      "copies": "Copias sobrantes",
+      "space": "Espacio que ocupan"
+    },
+    "explanation": "Al combinar se conserva la copia más antigua, o la que tiene versiones anteriores, y recibe las etiquetas de las demás. Las demás van a la papelera, y su espacio queda libre cuando se eliminan definitivamente después de {days, plural, one {# día} other {# días}}.",
+    "merge": "Combinar",
+    "mergeAll": "Combinar todo",
+    "mergeGroup": "Combinar las copias de {name}",
+    "confirmTitle": "¿Combinar estos archivos?",
+    "confirmOne": "{count, plural, one {Un archivo se queda y recibe las etiquetas del otro. El otro va a la papelera.} other {Un archivo se queda y recibe las etiquetas de los demás. Los otros # van a la papelera.}}",
+    "confirmAll": "{groups, plural, one {Se combinarán las copias de # archivo.} other {Se combinarán las copias de # archivos.}} {copies, plural, one {# copia sobrante va a la papelera.} other {# copias sobrantes van a la papelera.}}",
+    "space": "El espacio queda libre cuando se eliminan definitivamente después de {days, plural, one {# día} other {# días}}. Hasta entonces se pueden restaurar.",
+    "progress": "Combinando… {done} de {total}. Mantén esta página abierta.",
+    "merged": "{count, plural, one {Combinado. # copia está en la papelera.} other {Combinado. # copias están en la papelera.}}",
+    "mergedAll": "{groups, plural, one {# archivo combinado.} other {# archivos combinados.}} {copies, plural, one {# copia está en la papelera.} other {# copias están en la papelera.}}",
+    "skipped": "{count, plural, one {# se dejó como estaba.} other {# se dejaron como estaban.}}",
+    "mergeFailed": "No se pudieron combinar los archivos.",
+    "group": "{count, plural, one {# copia} other {# copias}}, {size} cada una",
+    "groupExtra": "Las copias sobrantes ocupan {size}.",
+    "blocked": "No se puede combinar",
+    "kept": "Se conserva",
+    "added": "Añadido el {date}",
+    "addedBy": "Añadido el {date} por {name}",
+    "more": "{count, plural, one {Y # copia más.} other {Y # copias más.}}",
+    "refusals": {
+      "versions": "Más de uno de estos documentos tiene versiones anteriores, así que se dejan como están. Elimina el que no necesites.",
+      "checked_out": "Uno de estos documentos está reservado. Primero hay que devolverlo o liberarlo.",
+      "file_missing": "El archivo que se iba a conservar no está en el almacenamiento, así que no se combinó nada.",
+      "not_found": "Estos archivos ya no son duplicados."
     }
   }
 }

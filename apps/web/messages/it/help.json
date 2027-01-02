@@ -61,6 +61,10 @@
     "document-versions": {
       "title": "Versioni dei documenti",
       "summary": "Prenota un documento per modificarlo, consegna la nuova versione e torna a una precedente."
+    },
+    "duplicates": {
+      "title": "Duplicati",
+      "summary": "Trova i file presenti più di una volta nella libreria e unisci le copie in una sola."
     }
   }
 }

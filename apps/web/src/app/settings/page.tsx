@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { ArchiveBoxIcon, BuildingOfficeIcon, EyeIcon, ServerStackIcon, UsersIcon } from '@heroicons/react/24/outline'
+import { ArchiveBoxIcon, BuildingOfficeIcon, DocumentDuplicateIcon, EyeIcon, ServerStackIcon, UsersIcon } from '@heroicons/react/24/outline'
 
 import SettingsPage, { Panel } from '@/components/settings/SettingsPage'
 import { TABLE } from '@/components/ui/table'
@@ -23,6 +23,7 @@ const SECTIONS = [
   { key: 'users', icon: UsersIcon },
   { key: 'organization', icon: BuildingOfficeIcon },
   { key: 'watched-folders', icon: EyeIcon },
+  { key: 'duplicates', icon: DocumentDuplicateIcon },
   { key: 'backups', icon: ArchiveBoxIcon },
   { key: 'system', icon: ServerStackIcon },
 ] as const

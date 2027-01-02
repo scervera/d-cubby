@@ -30,6 +30,10 @@
         "title": "Pastas monitoradas",
         "description": "Importe arquivos de pastas do servidor."
       },
+      "duplicates": {
+        "title": "Duplicados",
+        "description": "Encontre arquivos que estão mais de uma vez na biblioteca e mescle-os."
+      },
       "system": {
         "title": "Status do sistema",
         "description": "Armazenamento, e-mail, marcação por IA e detecção de rostos."
@@ -387,6 +391,46 @@
         "rose": "Rosa",
         "white": "Branco"
       }
+    }
+  },
+  "duplicates": {
+    "title": "Duplicados",
+    "description": "Arquivos que estão mais de uma vez na biblioteca e o espaço que as cópias extras ocupam.",
+    "loading": "Procurando duplicados…",
+    "loadFailed": "Não foi possível carregar os duplicados.",
+    "tryAgain": "Tentar novamente",
+    "emptyTitle": "Nenhum duplicado",
+    "emptyBody": "Cada arquivo está na biblioteca uma única vez.",
+    "stats": {
+      "groups": "Arquivos com cópias",
+      "copies": "Cópias extras",
+      "space": "Espaço ocupado"
+    },
+    "explanation": "Ao mesclar, fica a cópia mais antiga, ou a que tem versões anteriores, e ela recebe as etiquetas das outras. As outras vão para a lixeira, e o espaço é liberado quando são removidas definitivamente depois de {days, plural, one {# dia} other {# dias}}.",
+    "merge": "Mesclar",
+    "mergeAll": "Mesclar tudo",
+    "mergeGroup": "Mesclar as cópias de {name}",
+    "confirmTitle": "Mesclar estes arquivos?",
+    "confirmOne": "{count, plural, one {Um arquivo fica e recebe as etiquetas do outro. O outro vai para a lixeira.} other {Um arquivo fica e recebe as etiquetas dos outros. Os outros # vão para a lixeira.}}",
+    "confirmAll": "{groups, plural, one {As cópias de # arquivo serão mescladas.} other {As cópias de # arquivos serão mescladas.}} {copies, plural, one {# cópia extra vai para a lixeira.} other {# cópias extras vão para a lixeira.}}",
+    "space": "O espaço é liberado quando são removidas definitivamente depois de {days, plural, one {# dia} other {# dias}}. Até lá, podem ser restauradas.",
+    "progress": "Mesclando… {done} de {total}. Mantenha esta página aberta.",
+    "merged": "{count, plural, one {Mesclado. # cópia está na lixeira.} other {Mesclado. # cópias estão na lixeira.}}",
+    "mergedAll": "{groups, plural, one {# arquivo mesclado.} other {# arquivos mesclados.}} {copies, plural, one {# cópia está na lixeira.} other {# cópias estão na lixeira.}}",
+    "skipped": "{count, plural, one {# ficou como estava.} other {# ficaram como estavam.}}",
+    "mergeFailed": "Não foi possível mesclar os arquivos.",
+    "group": "{count, plural, one {# cópia} other {# cópias}}, {size} cada",
+    "groupExtra": "As cópias extras ocupam {size}.",
+    "blocked": "Não dá para mesclar",
+    "kept": "Fica",
+    "added": "Adicionado em {date}",
+    "addedBy": "Adicionado em {date} por {name}",
+    "more": "{count, plural, one {E mais # cópia.} other {E mais # cópias.}}",
+    "refusals": {
+      "versions": "Mais de um destes documentos tem versões anteriores, por isso eles ficam como estão. Exclua o que você não precisa.",
+      "checked_out": "Um destes documentos está reservado. Primeiro ele precisa ser devolvido ou liberado.",
+      "file_missing": "O arquivo que ficaria não está no armazenamento, então nada foi mesclado.",
+      "not_found": "Estes arquivos não são mais duplicados."
     }
   }
 }

@@ -30,6 +30,10 @@
         "title": "Dosye ki sou siveyans",
         "description": "Enpòte fichye nan dosye ki sou sèvè a."
       },
+      "duplicates": {
+        "title": "Kopi doub",
+        "description": "Jwenn fichye ki plis pase yon fwa nan bibliyotèk la, epi fizyone yo."
+      },
       "system": {
         "title": "Eta sistèm nan",
         "description": "Stokaj, imèl, etikètaj ak AI ak deteksyon figi."
@@ -387,6 +391,46 @@
         "rose": "Woz",
         "white": "Blan"
       }
+    }
+  },
+  "duplicates": {
+    "title": "Kopi doub",
+    "description": "Fichye ki plis pase yon fwa nan bibliyotèk la, ak espas kopi anplis yo pran.",
+    "loading": "Ap chèche kopi doub…",
+    "loadFailed": "Kopi doub yo pa t ka chaje.",
+    "tryAgain": "Eseye ankò",
+    "emptyTitle": "Pa gen kopi doub",
+    "emptyBody": "Chak fichye nan bibliyotèk la yon sèl fwa.",
+    "stats": {
+      "groups": "Fichye ki gen kopi",
+      "copies": "Kopi anplis",
+      "space": "Espas yo pran"
+    },
+    "explanation": "Lè ou fizyone yo, kopi ki pi ansyen an rete, oswa sa ki gen vèsyon anvan yo, epi li resevwa etikèt lòt yo. Lòt yo ale nan poubèl la, epi espas yo vin lib lè yo efase nèt apre {days, plural, one {# jou} other {# jou}}.",
+    "merge": "Fizyone",
+    "mergeAll": "Fizyone tout",
+    "mergeGroup": "Fizyone kopi {name} yo",
+    "confirmTitle": "Fizyone fichye sa yo?",
+    "confirmOne": "{count, plural, one {Yon fichye rete epi li resevwa etikèt lòt la. Lòt la ale nan poubèl la.} other {Yon fichye rete epi li resevwa etikèt lòt yo. # lòt yo ale nan poubèl la.}}",
+    "confirmAll": "{groups, plural, one {Kopi # fichye ap fizyone.} other {Kopi # fichye ap fizyone.}} {copies, plural, one {# kopi anplis ale nan poubèl la.} other {# kopi anplis ale nan poubèl la.}}",
+    "space": "Espas la vin lib lè yo efase nèt apre {days, plural, one {# jou} other {# jou}}. Anvan sa, ou ka retabli yo.",
+    "progress": "Ap fizyone… {done} sou {total}. Kite paj sa a louvri.",
+    "merged": "{count, plural, one {Fizyon an fini. # kopi nan poubèl la.} other {Fizyon an fini. # kopi nan poubèl la.}}",
+    "mergedAll": "{groups, plural, one {# fichye fizyone.} other {# fichye fizyone.}} {copies, plural, one {# kopi nan poubèl la.} other {# kopi nan poubèl la.}}",
+    "skipped": "{count, plural, one {# rete jan l te ye.} other {# rete jan yo te ye.}}",
+    "mergeFailed": "Fichye yo pa t ka fizyone.",
+    "group": "{count, plural, one {# kopi} other {# kopi}}, {size} chak",
+    "groupExtra": "Kopi anplis yo pran {size}.",
+    "blocked": "Pa ka fizyone",
+    "kept": "Ap rete",
+    "added": "Ajoute {date}",
+    "addedBy": "{name} ajoute l {date}",
+    "more": "{count, plural, one {Ak # lòt kopi.} other {Ak # lòt kopi.}}",
+    "refusals": {
+      "versions": "Plis pase youn nan dokiman sa yo gen vèsyon anvan, kidonk yo rete jan yo ye. Efase sa ou pa bezwen an.",
+      "checked_out": "Youn nan dokiman sa yo rezève. Fòk yo remèt li oswa libere l anvan.",
+      "file_missing": "Fichye ki ta dwe rete a pa nan depo a, kidonk anyen pa t fizyone.",
+      "not_found": "Fichye sa yo pa kopi doub ankò."
     }
   }
 }

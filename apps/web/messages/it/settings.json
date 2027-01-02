@@ -30,6 +30,10 @@
         "title": "Cartelle monitorate",
         "description": "Importa file dalle cartelle sul server."
       },
+      "duplicates": {
+        "title": "Duplicati",
+        "description": "Trova i file presenti più di una volta nella libreria e uniscili."
+      },
       "system": {
         "title": "Stato del sistema",
         "description": "Archiviazione, email, tag con IA e rilevamento dei volti."
@@ -387,6 +391,46 @@
         "rose": "Rosa",
         "white": "Bianco"
       }
+    }
+  },
+  "duplicates": {
+    "title": "Duplicati",
+    "description": "I file presenti più di una volta nella libreria e lo spazio occupato dalle copie in più.",
+    "loading": "Ricerca dei duplicati…",
+    "loadFailed": "Impossibile caricare i duplicati.",
+    "tryAgain": "Riprova",
+    "emptyTitle": "Nessun duplicato",
+    "emptyBody": "Ogni file è presente una sola volta nella libreria.",
+    "stats": {
+      "groups": "File con copie",
+      "copies": "Copie in più",
+      "space": "Spazio occupato"
+    },
+    "explanation": "Unendo i file resta la copia più vecchia, o quella con versioni precedenti, che riceve i tag delle altre. Le altre vanno nel cestino e il loro spazio si libera quando vengono rimosse definitivamente dopo {days, plural, one {# giorno} other {# giorni}}.",
+    "merge": "Unisci",
+    "mergeAll": "Unisci tutto",
+    "mergeGroup": "Unisci le copie di {name}",
+    "confirmTitle": "Unire questi file?",
+    "confirmOne": "{count, plural, one {Un file resta e riceve i tag dell’altro. L’altro va nel cestino.} other {Un file resta e riceve i tag degli altri. Gli altri # vanno nel cestino.}}",
+    "confirmAll": "{groups, plural, one {Verranno unite le copie di # file.} other {Verranno unite le copie di # file.}} {copies, plural, one {# copia in più va nel cestino.} other {# copie in più vanno nel cestino.}}",
+    "space": "Lo spazio si libera quando vengono rimosse definitivamente dopo {days, plural, one {# giorno} other {# giorni}}. Fino ad allora si possono ripristinare.",
+    "progress": "Unione in corso… {done} di {total}. Tieni aperta questa pagina.",
+    "merged": "{count, plural, one {Uniti. # copia è nel cestino.} other {Uniti. # copie sono nel cestino.}}",
+    "mergedAll": "{groups, plural, one {# file unito.} other {# file uniti.}} {copies, plural, one {# copia è nel cestino.} other {# copie sono nel cestino.}}",
+    "skipped": "{count, plural, one {# è rimasto com’era.} other {# sono rimasti com’erano.}}",
+    "mergeFailed": "Impossibile unire i file.",
+    "group": "{count, plural, one {# copia} other {# copie}}, {size} ciascuna",
+    "groupExtra": "Le copie in più occupano {size}.",
+    "blocked": "Non si può unire",
+    "kept": "Resta",
+    "added": "Aggiunto il {date}",
+    "addedBy": "Aggiunto il {date} da {name}",
+    "more": "{count, plural, one {E un’altra copia.} other {E altre # copie.}}",
+    "refusals": {
+      "versions": "Più di uno di questi documenti ha versioni precedenti, quindi restano come sono. Elimina quello che non ti serve.",
+      "checked_out": "Uno di questi documenti è prenotato. Prima va consegnato o liberato.",
+      "file_missing": "Il file da conservare manca nell’archivio, quindi non è stato unito nulla.",
+      "not_found": "Questi file non sono più duplicati."
     }
   }
 }
