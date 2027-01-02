@@ -1,6 +1,7 @@
 import axios, { isAxiosError } from 'axios'
 
 import { api } from './api'
+import { fileChecksum } from './fileChecksum'
 import { fingerprint, retryDelay } from './guest/uploads'
 
 /**
@@ -37,6 +38,10 @@ export interface ServerUpload {
   byte_size: number
   received_bytes: number
   asset_id: number | null
+  /** The library already had the file: asset_id is the asset that has it. */
+  duplicate: boolean
+  /** In the answer to announce: the library has a file of this size, so its checksum is worth sending. */
+  checksum_wanted?: boolean
   error: string | null
   /** bucket, while receiving: the parts the bucket has. */
   parts?: UploadPart[]
@@ -65,6 +70,7 @@ export class UploadError extends Error {
 
 export interface UploadsApi {
   announce(body: Record<string, unknown>): Promise<ServerUpload>
+  checksum(id: number, checksum: string): Promise<ServerUpload>
   sendPiece(id: number, offset: number, piece: Blob, onProgress: (loaded: number) => void, signal: AbortSignal): Promise<ServerUpload>
   partUrl(id: number, partNumber: number): Promise<{ url: string }>
   /** PUTs a part to its signed link and returns the bucket's ETag for it. */
@@ -100,6 +106,7 @@ async function call<T>(request: () => Promise<{ data: T }>): Promise<T> {
 }
 
 export const uploadsApi: UploadsApi = {
+  checksum: (id, checksum) => call(() => api.post<ServerUpload>(`/uploads/${id}/checksum`, { checksum }, { timeout: REQUEST_TIMEOUT })),
   announce: (body) => call(() => api.post<ServerUpload>('/uploads', { upload: body }, { timeout: REQUEST_TIMEOUT })),
   sendPiece: (id, offset, piece, onProgress, signal) =>
     call(() =>
@@ -145,7 +152,20 @@ export function nextPieceSize(current: number, elapsedMs: number, max: number): 
   return Math.min(current, max)
 }
 
-export type UploadState = 'sending' | 'waiting' | 'finishing'
+/** checking: looking whether the library already has the file, before sending it. */
+export type UploadState = 'checking' | 'sending' | 'waiting' | 'finishing'
+
+export interface UploadedFile {
+  assetId: number
+  /** Nothing was stored: the library already had the file, as this asset. */
+  duplicate: boolean
+}
+
+/** A file that was already in the library, and the asset that has it. */
+export interface DuplicateFile {
+  name: string
+  assetId: number
+}
 
 export interface UploadOptions {
   /** Bytes the server has, including the piece on its way. */
@@ -173,8 +193,8 @@ const waitToRetry = (ms: number) =>
     if (typeof window !== 'undefined') window.addEventListener('online', done)
   })
 
-/** Sends one file and returns the new asset's id. Throws an UploadError when it can't. */
-export async function uploadInPieces(file: File, details: UploadDetails, options: UploadOptions = {}): Promise<number> {
+/** Sends one file, unless the library has it, and returns its asset. Throws an UploadError when it can't. */
+export async function uploadInPieces(file: File, details: UploadDetails, options: UploadOptions = {}): Promise<UploadedFile> {
   const client = options.api ?? uploadsApi
   const retries = options.retries ?? 10
   const delay = options.retryDelay ?? retryDelay
@@ -305,6 +325,18 @@ export async function uploadInPieces(file: File, details: UploadDetails, options
     }
   }
 
+  if (upload.status === 'receiving' && upload.checksum_wanted) {
+    options.onState?.('checking')
+    try {
+      const checksum = await fileChecksum(file)
+      upload = await keepTrying(() => client.checksum(id, checksum), 'checking')
+    } catch (error) {
+      // It only saves sending the file: the server checks again once the file is there.
+      console.warn('Could not check whether the file is already in the library', error)
+    }
+    if (upload.status === 'receiving') options.onState?.('sending')
+  }
+
   if (upload.destination === 'bucket') await sendToBucket()
   else await sendToServer()
 
@@ -313,6 +345,6 @@ export async function uploadInPieces(file: File, details: UploadDetails, options
     await sleep(pollInterval)
     upload = await keepTrying(() => client.get(id), 'finishing')
   }
-  if (upload.status === 'done' && upload.asset_id) return upload.asset_id
+  if (upload.status === 'done' && upload.asset_id) return { assetId: upload.asset_id, duplicate: upload.duplicate }
   throw new UploadError(upload.error ?? 'The file could not be added.', 'failed')
 }

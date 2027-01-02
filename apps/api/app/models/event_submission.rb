@@ -39,19 +39,23 @@ class EventSubmission < ApplicationRecord
   def upload = Events::Upload.new(self)
 
   # Adds it to the library. The reviewer becomes the asset's user: guests have no account,
-  # and the submitter is shown only to owners and admins.
+  # and the submitter is shown only to owners and admins. A file the library already has isn't
+  # stored again: its asset gets the event's tag.
   def approve!(reviewer)
+    spare_blob = nil
     with_lock do
       return false unless pending?
 
       new_asset = Dam::Asset.new(tenant: event.organization, user: reviewer, name: filename)
       new_asset.file.attach(file.blob)
       new_asset.tag_names = [ event.tag_name ].compact
-      new_asset.save!
-      update!(status: "approved", asset: new_asset, reviewed_by: reviewer, reviewed_at: Time.current)
-      # The asset owns the file now: let go of it without deleting it.
+      added = Dam::Deduplication.add(new_asset) or raise ActiveRecord::RecordInvalid, new_asset
+      update!(status: "approved", asset: added.asset, duplicate: added.duplicate?, reviewed_by: reviewer, reviewed_at: Time.current)
+      # A new asset owns the file now: let go of it without deleting it.
+      spare_blob = file.blob if added.duplicate?
       file.detach
     end
+    spare_blob&.purge_later
     preview.purge_later
     true
   end

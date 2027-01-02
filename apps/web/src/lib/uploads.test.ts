@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+
 import { describe, expect, it, vi } from 'vitest'
 
 import { FIRST_PIECE, nextPieceSize, UploadError, uploadInPieces, type ServerUpload, type UploadPart, type UploadsApi, type UploadState } from './uploads'
@@ -24,6 +26,10 @@ class FakeServer implements UploadsApi {
   result: { asset_id: number } | { error: string } = { asset_id: 42 }
   pieces: number[] = []
   polls = 0
+  /** Checksums of files the library has, with their assets; a file of any size then wants one. */
+  library: Record<string, number> = {}
+  checksums: string[] = []
+  checksumError: UploadError | null = null
 
   announce = async (body: Record<string, unknown>) => {
     if (this.announceError) {
@@ -36,9 +42,17 @@ class FakeServer implements UploadsApi {
       const byteSize = body.byte_size as number
       upload = { id: this.uploads.length + 1, clientId: body.client_id as string, body, data: new Uint8Array(byteSize), status: 'receiving',
                  destination: this.destination, piece_size: this.destination === 'bucket' ? 2 * MB : 8 * MB, byte_size: byteSize,
-                 received_bytes: 0, asset_id: null, error: null, bucketParts: new Map() }
+                 received_bytes: 0, asset_id: null, duplicate: false, error: null, bucketParts: new Map() }
       this.uploads.push(upload)
     }
+    return { ...this.view(upload), checksum_wanted: Object.keys(this.library).length > 0 }
+  }
+
+  checksum = async (id: number, checksum: string) => {
+    if (this.checksumError) throw this.checksumError
+    this.checksums.push(checksum)
+    const upload = this.uploads[id - 1]
+    if (this.library[checksum]) Object.assign(upload, { status: 'done', duplicate: true, asset_id: this.library[checksum] })
     return this.view(upload)
   }
 
@@ -102,11 +116,11 @@ class FakeServer implements UploadsApi {
   }
 
   private view(upload: FakeUpload): ServerUpload {
-    const { id, status, destination, piece_size, byte_size, received_bytes, asset_id, error } = upload
-    if (destination !== 'bucket' || status !== 'receiving') return { id, status, destination, piece_size, byte_size, received_bytes, asset_id, error }
+    const { id, status, destination, piece_size, byte_size, received_bytes, asset_id, duplicate, error } = upload
+    if (destination !== 'bucket' || status !== 'receiving') return { id, status, destination, piece_size, byte_size, received_bytes, asset_id, duplicate, error }
 
     const parts = [...upload.bucketParts.entries()].map(([part_number, bytes]) => ({ part_number, etag: `"etag-${part_number}"`, size: bytes.length }))
-    return { id, status, destination, piece_size, byte_size, asset_id, error, parts, received_bytes: parts.reduce((total, part) => total + part.size, 0) }
+    return { id, status, destination, piece_size, byte_size, asset_id, duplicate, error, parts, received_bytes: parts.reduce((total, part) => total + part.size, 0) }
   }
 }
 
@@ -120,16 +134,45 @@ const fast = { retryDelay: () => 0, pollInterval: 0 }
 /** Deep equality is slow on megabytes; compare the bytes directly. */
 const sameBytes = (a: Uint8Array, b: Uint8Array) => a.length === b.length && Buffer.compare(Buffer.from(a), Buffer.from(b)) === 0
 
+describe('a file the library may have', () => {
+  // Across a boundary of the chunks the checksum is read in.
+  const data = contents(4 * MB + 5)
+  const md5 = createHash('md5').update(data).digest('base64')
+
+  it.each(['server', 'bucket'] as const)('isn’t sent to the %s when its checksum is known', async (destination) => {
+    const server = new FakeServer(destination)
+    server.library = { [md5]: 7 }
+    const states: UploadState[] = []
+    expect(await uploadInPieces(file(data), {}, { ...fast, api: server, onState: (s) => states.push(s) })).toEqual({ assetId: 7, duplicate: true })
+    expect(server.pieces).toEqual([])
+    expect(server.putParts).toEqual([])
+    expect(states[0]).toBe('checking')
+  })
+
+  it('is sent when its checksum is another, or can’t be checked', async () => {
+    for (const checksumError of [null, new UploadError('no', 'failed', 422)]) {
+      const server = new FakeServer()
+      server.library = { other: 7 }
+      server.checksumError = checksumError
+      vi.spyOn(console, 'warn').mockImplementation(() => {})
+      expect(await uploadInPieces(file(data), {}, { ...fast, api: server })).toEqual({ assetId: 42, duplicate: false })
+      expect(server.checksums).toEqual(checksumError ? [] : [md5])
+      expect(sameBytes(server.uploads[0].data, data)).toBe(true)
+    }
+  })
+})
+
 describe('uploadInPieces', () => {
   it('sends a file in pieces, waits for the server to add it, and returns the asset', async () => {
     const server = new FakeServer()
     const data = contents(3 * MB + 5)
     const progress: number[] = []
     const states: UploadState[] = []
-    const assetId = await uploadInPieces(file(data), { name: 'Clip', tagNames: ['Summer'], dropZoneId: 7 },
+    const uploaded = await uploadInPieces(file(data), { name: 'Clip', tagNames: ['Summer'], dropZoneId: 7 },
                                          { ...fast, api: server, onProgress: (sent) => progress.push(sent), onState: (s) => states.push(s) })
 
-    expect(assetId).toBe(42)
+    expect(uploaded).toEqual({ assetId: 42, duplicate: false })
+    expect(server.checksums).toEqual([])
     const [upload] = server.uploads
     expect(sameBytes(upload.data, data)).toBe(true)
     expect(upload.body).toMatchObject({ filename: 'Clip.mov', byte_size: data.length, content_type: 'video/quicktime', name: 'Clip',
@@ -164,7 +207,7 @@ describe('uploadInPieces', () => {
       },
     })
     try {
-      await expect(upload).resolves.toBe(42)
+      await expect(upload).resolves.toMatchObject({ assetId: 42 })
       expect(states).toContain('waiting')
     } finally {
       vi.unstubAllGlobals()
@@ -199,7 +242,7 @@ describe('uploadInPieces', () => {
   it('waits out a busy server, but stops at a refusal', async () => {
     const server = new FakeServer()
     server.announceError = new UploadError('Bad Gateway', null, 502)
-    await expect(uploadInPieces(file(contents(10)), {}, { ...fast, api: server })).resolves.toBe(42)
+    await expect(uploadInPieces(file(contents(10)), {}, { ...fast, api: server })).resolves.toMatchObject({ assetId: 42 })
 
     server.announceError = new UploadError("The server doesn't have enough free space for this file.", 'no_space', 507)
     await expect(uploadInPieces(file(contents(20)), {}, { ...fast, api: server })).rejects.toMatchObject({ code: 'no_space' })
@@ -230,7 +273,7 @@ describe('uploadInPieces to the bucket', () => {
     const server = new FakeServer('bucket')
     const data = contents(5 * MB + 7)
     const progress: number[] = []
-    expect(await uploadInPieces(file(data), {}, { ...fast, api: server, onProgress: (sent) => progress.push(sent) })).toBe(42)
+    expect(await uploadInPieces(file(data), {}, { ...fast, api: server, onProgress: (sent) => progress.push(sent) })).toMatchObject({ assetId: 42 })
 
     expect(sameBytes(server.uploads[0].data, data)).toBe(true)
     expect(server.putParts).toEqual([1, 2, 3])

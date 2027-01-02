@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ArrowLeftIcon, CloudArrowUpIcon, DocumentIcon, FolderIcon } from '@heroicons/react/24/outline'
 
+import AlreadyInLibrary from '@/components/shared/AlreadyInLibrary'
 import Badge from '@/components/ui/Badge'
 import { Button, IconButton } from '@/components/ui/Button'
 import { EmptyState, PageHeader } from '@/components/ui/Panel'
@@ -22,12 +23,14 @@ import {
   type DropZoneFileType,
 } from '@/lib/dropZonesApi'
 import { toast } from '@/lib/toast'
+import type { DuplicateFile } from '@/lib/uploads'
 
 /** One drop zone: details, a large upload area and the latest uploads. */
 export default function DropZoneFolderView({ dropZoneId }: { dropZoneId: string }) {
   const t = useTranslations('dropZones')
   const tAssets = useTranslations('assets')
   const router = useRouter()
+  const [duplicates, setDuplicates] = useState<DuplicateFile[]>([])
   const { user } = useAuth()
   const inputRef = useRef<HTMLInputElement | null>(null)
   const [dropZone, setDropZone] = useState<DropZone | null>(null)
@@ -76,9 +79,10 @@ export default function DropZoneFolderView({ dropZoneId }: { dropZoneId: string 
     if (selected.length === 0 || !canUpload) return
     setUploading(true)
     setUploadProgress(0)
-    const { uploaded, errors } = await uploadToDropZone(dropZoneId, selected, setUploadProgress, t('errors.uploadFailedGeneric'))
+    const { uploaded, duplicates, errors } = await uploadToDropZone(dropZoneId, selected, setUploadProgress, t('errors.uploadFailedGeneric'))
     if (uploaded > 0) toast.success(t('uploadedSuccessWithHint', { count: uploaded }))
     errors.forEach((message) => toast.error(message))
+    setDuplicates(duplicates)
     setUploading(false)
     setUploadProgress(0)
     await Promise.all([fetchDropZone(), loadFiles()])
@@ -238,6 +242,8 @@ export default function DropZoneFolderView({ dropZoneId }: { dropZoneId: string 
           </ul>
         </section>
       )}
+
+      <AlreadyInLibrary files={duplicates} onClose={() => setDuplicates([])} />
     </div>
   )
 }

@@ -60,6 +60,13 @@
     "failedToUpload": "Failed to upload {count, plural, one {# file} other {# files}}",
     "uploadFailed": "Upload failed",
     "waitingForConnection": "Connection lost. Trying again…",
+    "checking": "Checking whether it's already in the library…",
+    "alreadyInLibrary": {
+      "title": "Already in your library",
+      "body": "{count, plural, one {This file wasn't stored again. Any tags you chose were added to the one in the library.} other {These # files weren't stored again. Any tags you chose were added to the ones in the library.}}",
+      "open": "Open",
+      "openFile": "Open {name}"
+    },
     "finishing": "Adding to the library…",
     "connectionLost": "The connection was lost. Try again.",
     "serverError": "The server ran into an error. Its log says why (docker compose logs api on the server).",

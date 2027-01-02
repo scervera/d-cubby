@@ -26,6 +26,7 @@
   "account": "Mon compte",
   "devices": "Appareils",
   "notImported": "Non importés",
+  "alreadyInLibrary": "Déjà présents",
   "appPasswords": "Mots de passe d’app",
   "logout": "Se déconnecter",
   "help": "Aide"

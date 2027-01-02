@@ -135,6 +135,17 @@
       "file": "D-cubby non supporta questo tipo di file, oppure il file è danneggiato."
     }
   },
+  "duplicateDrops": {
+    "title": "File rilasciati già nella libreria",
+    "intro": "La libreria conteneva già questi file, quindi non sono stati aggiunti di nuovo e sono stati tolti dalla cartella di rilascio. Ognuno resta nell'elenco per 30 giorni, o finché non svuoti l'elenco.",
+    "inLibraryAs": "Nella libreria come \"{name}\"",
+    "open": "Apri",
+    "openNamed": "Apri {name}",
+    "clear": "Svuota elenco",
+    "empty": "Non c'è nulla qui",
+    "loadFailed": "Impossibile caricare l'elenco",
+    "clearFailed": "Impossibile svuotare l'elenco"
+  },
   "toasts": {
     "loadFailed": "Impossibile caricare le cartelle monitorate",
     "created": "Cartella monitorata aggiunta",

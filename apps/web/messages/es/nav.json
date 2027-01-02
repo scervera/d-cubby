@@ -26,6 +26,7 @@
   "account": "Mi cuenta",
   "devices": "Dispositivos",
   "notImported": "No importados",
+  "alreadyInLibrary": "Ya en la biblioteca",
   "appPasswords": "Contraseñas de apps",
   "logout": "Cerrar sesión",
   "help": "Ayuda"

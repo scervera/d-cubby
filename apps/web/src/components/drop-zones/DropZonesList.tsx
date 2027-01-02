@@ -5,11 +5,13 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { FolderOpenIcon, PlusIcon } from '@heroicons/react/24/outline'
 
+import AlreadyInLibrary from '@/components/shared/AlreadyInLibrary'
 import ConfirmDialog from '@/components/shared/ConfirmDialog'
 import { useAuth } from '@/hooks/useAuth'
 import { canWrite } from '@/lib/auth/permissions'
 import { dropZoneErrors, dropZonesApi, uploadToDropZone, type DropZone, type DropZoneInput } from '@/lib/dropZonesApi'
 import { toast } from '@/lib/toast'
+import type { DuplicateFile } from '@/lib/uploads'
 import { Button } from '@/components/ui/Button'
 import { LoadingBlock } from '@/components/ui/Spinner'
 import { EmptyState, PageHeader } from '@/components/ui/Panel'
@@ -31,6 +33,7 @@ export default function DropZonesList() {
   const [deletingDropZone, setDeletingDropZone] = useState<DropZone | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [uploads, setUploads] = useState<Record<number, UploadState>>({})
+  const [duplicates, setDuplicates] = useState<DuplicateFile[]>([])
 
   // Uploading creates assets, so it follows the same rule as the library: editors and up.
   const writer = canWrite(user)
@@ -94,7 +97,7 @@ export default function DropZonesList() {
   const handleDropFiles = async (dropZoneId: number, files: File[]) => {
     const setUpload = (state: UploadState) => setUploads((prev) => ({ ...prev, [dropZoneId]: state }))
     setUpload({ uploading: true, progress: 0, totalFiles: files.length })
-    const { uploaded, errors } = await uploadToDropZone(
+    const { uploaded, duplicates, errors } = await uploadToDropZone(
       dropZoneId,
       files,
       (progress) => setUpload({ uploading: true, progress, totalFiles: files.length }),
@@ -102,6 +105,8 @@ export default function DropZonesList() {
     )
     if (uploaded > 0) toast.success(t('uploadedSuccess', { count: uploaded }))
     errors.forEach((message) => toast.error(message))
+    // Uploads to several zones can run at once.
+    setDuplicates((shown) => [...shown, ...duplicates])
     await fetchDropZones()
     // Let people see the finished bar briefly.
     setTimeout(() => setUpload({ uploading: false, progress: 0, totalFiles: 0 }), 800)
@@ -173,6 +178,8 @@ export default function DropZonesList() {
           onSave={handleSave}
         />
       )}
+
+      <AlreadyInLibrary files={duplicates} onClose={() => setDuplicates([])} />
 
       <ConfirmDialog
         open={!!deletingDropZone}

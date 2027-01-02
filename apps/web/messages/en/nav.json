@@ -26,6 +26,7 @@
   "account": "My account",
   "devices": "Devices",
   "notImported": "Not imported",
+  "alreadyInLibrary": "Already in library",
   "appPasswords": "App passwords",
   "logout": "Sign out",
   "help": "Help"

@@ -135,6 +135,17 @@
       "file": "D-cubby ne prend pas en charge ce type de fichier, ou le fichier est endommagé."
     }
   },
+  "duplicateDrops": {
+    "title": "Fichiers déposés déjà dans la bibliothèque",
+    "intro": "La bibliothèque contenait déjà ces fichiers : ils n’ont pas été ajoutés de nouveau et ont été retirés du dossier de dépôt. Chacun reste dans la liste pendant 30 jours, ou jusqu’à ce que vous la vidiez.",
+    "inLibraryAs": "Dans la bibliothèque sous le nom « {name} »",
+    "open": "Ouvrir",
+    "openNamed": "Ouvrir {name}",
+    "clear": "Vider la liste",
+    "empty": "Rien ici",
+    "loadFailed": "Impossible de charger la liste",
+    "clearFailed": "Impossible de vider la liste"
+  },
   "toasts": {
     "loadFailed": "Impossible de charger les dossiers surveillés",
     "created": "Dossier surveillé ajouté",

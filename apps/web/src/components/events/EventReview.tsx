@@ -16,7 +16,7 @@ import { eventsApi, REVIEW_STATUSES, type EventDetail, type EventGuest, type Rev
 import { formatBytes, formatDateTime } from '@/lib/format'
 import { toast } from '@/lib/toast'
 
-import LibraryAsset from './LibraryAsset'
+import LibraryAsset from '@/components/shared/LibraryAsset'
 import SubmissionViewer from './SubmissionViewer'
 
 const DONE = { approve: 'approved', reject: 'rejected', restore: 'restored' } as const

@@ -38,7 +38,7 @@ module Api
         asset = Dam::Asset.where(tenant: Current.tenant).find(params[:asset_id])
         authorize asset, :show?
         # An edited version came from the same guest as its original.
-        submission = EventSubmission.includes(:guest, :event).find_by(asset_id: [ asset.id, asset.root_asset.id ])
+        submission = EventSubmission.includes(:guest, :event).find_by(asset_id: [ asset.id, asset.root_asset.id ], duplicate: false)
         return render_success(submitted_by_guest: false) unless submission
 
         json = { submitted_by_guest: true }
